@@ -145,6 +145,8 @@ export function headerMenu(menu: MenuItem[]): MenuItem[] {
         if (t.startsWith("fields")) fields.push(as(child.title));
         else if (t.startsWith("results")) results.push(as(child.title));
         else if (t.includes("calendar")) calendar.push(as(child.title));
+        // Feature race hubs (Racing › AUS › Australian Feature Races) keep their own title.
+        else if (t.includes("feature")) calendar.push({ ...g, flag: child.flag, items: [] });
       }
     }
     if (fields.length) out.push({ title: "Fields", href: null, external: false, flag: null, items: fields });

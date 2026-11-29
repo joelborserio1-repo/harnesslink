@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { draftMode } from "next/headers";
+import StaticPageView from "@/components/StaticPageView";
+import { getPage } from "@/lib/api";
+import { pageSocial, robotsFrom } from "@/lib/seo";
 import RacingBar from "@/components/racing/RacingBar";
 import RaceGrid from "@/components/racing/RaceGrid";
 import Silk from "@/components/racing/Silk";
@@ -13,13 +17,31 @@ type Props = { params: Promise<{ country: string; view: string }>; searchParams:
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { country, view } = await params;
-  if (!isCountry(country) || !isView(view)) return {};
+  if (!isCountry(country) || !isView(view)) {
+    // Not a fields/results view: a page saved under this path (the live site's
+    // /racing/australia/australian-feature-races/).
+    const { isEnabled: draft } = await draftMode();
+    const page = await getPage(`racing/${country}/${view}`, { draft });
+    if (!page) return {};
+    return {
+      title: { absolute: page.seo.title },
+      description: page.seo.description ?? undefined,
+      alternates: { canonical: page.seo.canonical_url },
+      robots: draft ? { index: false, follow: false } : robotsFrom(page.seo.robots),
+      ...pageSocial({ title: page.seo.title, description: page.seo.description, url: page.seo.canonical_url }),
+    };
+  }
   return { title: `${COUNTRY[country].name} harness ${view === "fields" ? "fields" : "results & replays"}` };
 }
 
 export default async function RaceDayPage({ params, searchParams }: Props) {
   const { country, view } = await params;
-  if (!isCountry(country) || !isView(view)) notFound();
+  if (!isCountry(country) || !isView(view)) {
+    const { isEnabled: draft } = await draftMode();
+    const page = await getPage(`racing/${country}/${view}`, { draft });
+    if (!page) notFound();
+    return <StaticPageView page={page} />;
+  }
   const c = COUNTRY[country];
   const today = todayIn(c.tz);
   const days = (await getRacingDays(c.code)).map((d) => d.date).sort();
