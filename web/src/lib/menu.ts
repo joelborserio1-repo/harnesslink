@@ -41,8 +41,8 @@ function relatedHref(r: NonNullable<NavItem["related"]>): string | null {
 // HRA / HRNZ. Fields go to our pages; Results & Replays stay on HRA / HRNZ (as
 // on the WordPress site) until our racing feed carries full results and replays.
 const OWN_RACING: [RegExp, string][] = [
-  [/^https?:\/\/(www\.)?harness\.org\.au\/racing\/fields/i, "/racing/au/fields/"],
-  [/^https?:\/\/infohorse\.hrnz\.co\.nz\/datahrs\/fields/i, "/racing/nz/fields/"],
+  [/^https?:\/\/(www\.)?harness\.org\.au\/racing\/fields/i, "/fields/?country=au"],
+  [/^https?:\/\/infohorse\.hrnz\.co\.nz\/datahrs\/fields/i, "/fields/?country=nz"],
 ];
 
 function toItem(n: NavItem): MenuItem {
@@ -119,43 +119,39 @@ const DEFAULT_FOOTER: MenuItem[] = [
   link("Directory", "/directory/"),
 ];
 
-// The header bar shows the "Racing" menu (still edited in Strapi as one menu:
-// a country with its Fields, Results & Replays and Race Calendar links) as
-// three menus side by side, Fields, Results and Calendar, each listing the
-// countries. Anything that doesn't fit those three stays under Calendar.
-const COUNTRY_NAMES: Record<string, string> = { AUS: "Australia", NZ: "New Zealand", USA: "United States", CA: "Canada" };
+// The header bar: one tab per section, no country menus. News, Fields and
+// Results are single pages with the country as a filter on the page
+// (lib/countryPref.ts), so the bar reads News · Form guide · Fields · Results ·
+// Feature races · More. Strapi's "Main menu" still supplies the race calendars,
+// feature race pages and any other links, which go under Feature races and More.
 export function headerMenu(menu: MenuItem[]): MenuItem[] {
-  const out: MenuItem[] = [];
-  for (const item of menu) {
-    if (item.title.toLowerCase() !== "racing" || !item.items.length) {
-      out.push(item);
-      continue;
-    }
-    const fields: MenuItem[] = [];
-    const results: MenuItem[] = [];
-    const calendar: MenuItem[] = [];
-    for (const child of item.items) {
-      if (!child.items.length) {
-        calendar.push(child);
-        continue;
-      }
-      for (const g of child.items) {
-        const t = g.title.toLowerCase();
-        const as = (title: string): MenuItem => ({ ...g, title: COUNTRY_NAMES[title] || title, flag: child.flag, items: [] });
-        if (t.startsWith("fields")) fields.push(as(child.title));
-        else if (t.startsWith("results")) results.push(as(child.title));
-        else if (t.includes("calendar")) calendar.push(as(child.title));
-        // Feature race hubs (Racing › AUS › Australian Feature Races) keep their own title.
-        else if (t.includes("feature")) calendar.push({ ...g, flag: child.flag, items: [] });
-      }
-    }
-    if (fields.length) out.push({ title: "Fields", href: null, external: false, flag: null, items: fields });
-    if (results.length) out.push({ title: "Results", href: null, external: false, flag: null, items: results });
-    if (calendar.length) out.push({ title: "Calendar", href: null, external: false, flag: null, items: calendar });
-  }
-  // Form Guide sits straight after News, as the day's racing starts there.
-  const fg = out.findIndex((i) => i.href === "/form-guide/");
-  const news = out.findIndex((i) => i.title.toLowerCase() === "news");
-  if (fg > news + 1 && news >= 0) out.splice(news + 1, 0, ...out.splice(fg, 1));
-  return out;
+  const flat = (items: MenuItem[]): MenuItem[] => items.flatMap((i) => (i.items.length ? flat(i.items) : [i]));
+  const racing = menu.find((i) => i.title.toLowerCase() === "racing");
+  const racingLinks = racing ? flat(racing.items) : [];
+  const features = racingLinks.filter((i) => /feature/i.test(i.title) && !/calendar/i.test(i.title));
+  const calendars = racingLinks.filter((i) => /calendar/i.test(i.title));
+  const formGuide = menu.find((i) => i.href === "/form-guide/");
+  const skip = (i: MenuItem) =>
+    ["news", "racing", "login"].includes(i.title.toLowerCase()) || i.href === "/form-guide/";
+  const more: MenuItem[] = [
+    ...calendars,
+    link("Podcasts", "/podcasts/"),
+    link("The Insider", "/the-insider/"),
+    link("Writers", "/writers/"),
+    ...menu.filter((i) => !skip(i)).flatMap((i) => (i.items.length ? i.items : [i])),
+  ];
+  const seen = new Set<string>();
+  const moreUnique = more.filter((i) => (i.href && !seen.has(i.href) ? (seen.add(i.href), true) : false));
+  return [
+    link("News", "/news/"),
+    formGuide ? { ...formGuide, title: "Form Guide" } : link("Form Guide", "/form-guide/"),
+    link("Fields", "/fields/"),
+    link("Results", "/results/"),
+    ...(features.length === 1
+      ? [{ ...features[0], title: "Feature Races" }]
+      : features.length > 1
+        ? [heading("Feature Races", features)]
+        : []),
+    heading("More", moreUnique),
+  ];
 }

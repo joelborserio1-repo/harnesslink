@@ -13,23 +13,29 @@ export default function RegionLanding({
   name,
   slug,
   articles,
+  kicker = "Explore by country",
+  nav,
+  intro,
 }: {
   name: string;
   slug: string;
   articles: ArticleSummary[];
+  kicker?: string;
+  nav?: React.ReactNode; // the News page's country filter, in place of the links to each country's page
+  intro?: string;
 }) {
   const [lead, ...rest] = articles;
 
   return (
     <div className="wrap py-7">
       <header className="mb-6">
-        <p className="kicker kicker-gold">Explore by country</p>
+        <p className="kicker kicker-gold">{kicker}</p>
         <h1 className="font-headline mt-1 text-[40px] font-bold leading-none text-navy sm:text-[52px]">{name}</h1>
         <p className="mt-3 max-w-[64ch] text-[15px] text-[#474b54]">
-          The latest {name} harness racing news, results and features from Harnesslink.
+          {intro ?? `The latest ${name} harness racing news, results and features from Harnesslink.`}
         </p>
         <div className="mt-5">
-          <RegionNav activeSlug={slug} />
+          {nav ?? <RegionNav activeSlug={slug} />}
         </div>
       </header>
 

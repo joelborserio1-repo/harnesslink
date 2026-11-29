@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { COUNTRY, dayHref, dayLabel, type RacingCountry, type RacingView } from "@/lib/racingLinks";
+import CountryTabs from "@/components/CountryTabs";
+import { RACING_COUNTRIES } from "@/lib/countryPref";
+import { dayHref, dayLabel, type RacingView } from "@/lib/racingLinks";
 
 // Country + Fields/Results switch and the date strip. Only days we hold racing for are offered,
 // so a reader can't land on an empty day; arrows step to the previous/next racing day.
@@ -10,13 +12,14 @@ export default function RacingBar({
   days,
   today,
 }: {
-  country: RacingCountry;
+  country: string; // au | nz, or a country whose racing is on its official site
   view: RacingView;
-  date: string;
-  days: string[]; // ascending
-  today: string;
+  date?: string;
+  days?: string[]; // ascending; none for countries we don't carry
+  today?: string;
 }) {
-  const i = days.indexOf(date);
+  if (!days || !date) days = [];
+  const i = date ? days.indexOf(date) : -1;
   const prev = i > 0 ? days[i - 1] : null;
   const next = i >= 0 && i < days.length - 1 ? days[i + 1] : null;
   const start = Math.max(0, Math.min(i - 3, days.length - 7));
@@ -35,13 +38,6 @@ export default function RacingBar({
           </h1>
         </div>
         <div className="flex flex-wrap gap-3">
-          <nav className="flex overflow-hidden rounded-[4px] border border-white/25" aria-label="Country">
-            {(Object.keys(COUNTRY) as RacingCountry[]).map((c) => (
-              <Link key={c} href={dayHref(c, view)} className={tab(c === country)} aria-current={c === country ? "page" : undefined}>
-                {COUNTRY[c].label}
-              </Link>
-            ))}
-          </nav>
           <nav className="flex overflow-hidden rounded-[4px] border border-white/25" aria-label="View">
             <Link href={dayHref(country, "fields", date)} className={tab(view === "fields")} aria-current={view === "fields" ? "page" : undefined}>Fields</Link>
             <Link href={dayHref(country, "results", date)} className={tab(view === "results")} aria-current={view === "results" ? "page" : undefined}>Results</Link>
@@ -49,6 +45,11 @@ export default function RacingBar({
         </div>
       </div>
 
+      <div className="wrap">
+        <CountryTabs options={RACING_COUNTRIES} active={country} href={(k) => dayHref(k, view)} dark />
+      </div>
+
+      {days.length > 0 && (
       <div className="border-t border-white/15">
         <div className="wrap flex items-stretch">
           <DayArrow href={prev && dayHref(country, view, prev)} label="Previous racing day" dir="prev" />
@@ -56,7 +57,7 @@ export default function RacingBar({
             {strip.map((d, k) => {
               const active = d === date;
               // Phones show the chosen day with one either side; wider screens show the full week.
-              const near = Math.abs(k - strip.indexOf(date)) <= 1 || strip.indexOf(date) === -1;
+              const near = Math.abs(k - strip.indexOf(date ?? "")) <= 1 || strip.indexOf(date ?? "") === -1;
               return (
                 <li key={d} className={`min-w-[88px] flex-1 snap-start ${near ? "" : "hidden sm:block"}`}>
                   <Link
@@ -76,6 +77,7 @@ export default function RacingBar({
           <DayArrow href={next && dayHref(country, view, next)} label="Next racing day" dir="next" />
         </div>
       </div>
+      )}
     </div>
   );
 }

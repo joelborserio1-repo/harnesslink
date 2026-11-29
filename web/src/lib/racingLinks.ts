@@ -11,8 +11,10 @@ export const COUNTRY: Record<RacingCountry, { code: "NZ" | "AU"; label: string; 
 export const isCountry = (c: string): c is RacingCountry => c === "nz" || c === "au";
 export const isView = (v: string): v is RacingView => v === "fields" || v === "results";
 
-export const dayHref = (country: RacingCountry, view: RacingView, date?: string) =>
-  `/racing/${country}/${view}/${date ? `?date=${date}` : ""}`;
+// Fields and results are one page each (/fields/, /results/) with the country
+// as a filter; the old /racing/{au|nz}/{view}/ addresses redirect here.
+export const dayHref = (country: string, view: RacingView, date?: string) =>
+  `/${view}/?country=${country}${date ? `&date=${date}` : ""}`;
 export const raceHref = (id: number) => `/racing/race/${id}/`;
 export const horseHref = (id: number) => `/racing/horse/${id}/`;
 export const personHref = (id: number) => `/racing/people/${id}/`;
