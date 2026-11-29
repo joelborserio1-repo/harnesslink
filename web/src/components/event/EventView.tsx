@@ -47,6 +47,24 @@ const snapshotTime = (iso: string) =>
     .replace(/\b(am|pm)\b/i, (m) => m.toLowerCase());
 
 function Hero({ event }: { event: EventPage }) {
+  // A banner with no logo already carries the race name and date (Blacks A
+  // Fake): show it whole, uncropped, with the title for screen readers only.
+  if (event.hero && !event.logo) {
+    return (
+      <section className="bg-navy">
+        <h1 className="sr-only">{event.title}</h1>
+        <div className="wrap py-0">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={event.hero.src} alt={event.hero.alt || event.title} width={event.hero.width ?? undefined} height={event.hero.height ?? undefined} className="block h-auto w-full" />
+        </div>
+        {event.start && (
+          <div className="wrap flex justify-end py-4">
+            <Countdown start={event.start} finishedText={event.finishedText} />
+          </div>
+        )}
+      </section>
+    );
+  }
   return (
     <section className="relative overflow-hidden bg-navy">
       {event.hero && (

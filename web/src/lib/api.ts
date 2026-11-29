@@ -1091,7 +1091,7 @@ export async function getEventPage(slug: string) {
     news: {
       show: e.showNews !== false && news.length > 0,
       category: e.newsCategory ? catRef(e.newsCategory) : null,
-      moreUrl: tagSlugs.length ? `/tag/${tagSlugs[0]}/` : e.newsCategory ? catRef(e.newsCategory).url : null,
+      moreUrl: tagSlugs.length ? `/tag/${tagSlugs[0]}/` : e.newsCategory ? (catRef(e.newsCategory)?.url ?? null) : null,
       title: tagSlugs.length ? `Latest ${e.title} news` : "Latest news",
       articles: news,
     },
