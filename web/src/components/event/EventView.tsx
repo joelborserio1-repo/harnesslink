@@ -80,6 +80,7 @@ function NavBand({ event }: { event: EventPage }) {
     event.about.show && ["about", "About"],
     event.slotHolders.show && ["slot-holders", "Slot holders"],
     event.associates.show && ["associates", "Associates"],
+    event.track.show && ["track", "Track guide"],
   ].filter(Boolean) as [string, string][];
   const f = event.facts;
   const facts = [
@@ -205,16 +206,20 @@ function SocialPanel({ event }: { event: EventPage }) {
 }
 
 function Results({ event }: { event: EventPage }) {
-  const cols: [keyof EventPage["results"]["rows"][number], string][] = [
+  const allCols: [keyof EventPage["results"]["rows"][number], string][] = [
     ["driver", "Driver"],
     ["trainer", "Trainer"],
+    ["prizeMoney", "Prize money"],
     ["slotHolder", "Slot holder"],
     ["barrier", "Barrier"],
     ["odds", "Odds"],
     ["time", "Time"],
+    ["mileRate", "Mile rate"],
     ["second", "Second"],
     ["third", "Third"],
   ];
+  // Only the columns this race fills (The Eureka has slot holders; Blacks A Fake has prize money and mile rates).
+  const cols = allCols.filter(([key]) => event.results.rows.some((r) => String(r[key] ?? "").trim()));
   return (
     <section className="sheet px-5 py-6 sm:px-8">
       <SectionHead
@@ -344,6 +349,42 @@ function SlotHolders({ event }: { event: EventPage }) {
   );
 }
 
+function RankingsPanel({ event }: { event: EventPage }) {
+  const k = event.rankings;
+  return (
+    <section className="sheet" aria-labelledby="event-rankings">
+      <div className="bg-navy px-4 py-3 text-white">
+        {k.label && <p className="font-ui text-[10px] font-bold uppercase tracking-[0.18em] text-amber">{k.label}</p>}
+        <h2 id="event-rankings" className="font-headline text-[19px] font-semibold leading-tight">
+          {k.title}
+        </h2>
+      </div>
+      <ol className="text-[13px]">
+        {k.rows.map((r, i) => (
+          <li key={`${r.horse}-${i}`} className="flex items-baseline gap-2 border-b border-line px-4 py-2 last:border-0">
+            <span className="inline-block w-5 shrink-0 text-right text-muted tabular-nums">{i + 1}</span>
+            <span className="font-semibold text-ink">{r.horse}</span>
+            {r.note && <span className="ml-auto text-[12px] text-muted">{r.note}</span>}
+          </li>
+        ))}
+      </ol>
+      {k.note && <p className="border-t border-line px-4 py-3 text-[11px] leading-snug text-muted">{k.note}</p>}
+    </section>
+  );
+}
+
+// Track guide: the oval, start positions and track records, kept as HTML in
+// the CMS (styles in globals.css under .hl-track).
+function Track({ event }: { event: EventPage }) {
+  return (
+    <section className="sheet px-5 py-6 sm:px-8">
+      <SectionHead id="track" title={event.track.heading} />
+      {event.track.subheading && <p className="-mt-2 mb-5 text-[13px] text-muted">{event.track.subheading}</p>}
+      <div className="hl-track" dangerouslySetInnerHTML={{ __html: event.track.html || "" }} />
+    </section>
+  );
+}
+
 function Associates({ event }: { event: EventPage }) {
   return (
     <section className="sheet px-5 py-6 sm:px-8">
@@ -370,7 +411,7 @@ function Associates({ event }: { event: EventPage }) {
 
 export default function EventView({ event, odds }: { event: EventPage; odds: EventOdds | null }) {
   const showOdds = event.odds.show && !!odds?.runners.length;
-  const aside = showOdds || event.social.show;
+  const aside = showOdds || event.rankings.show || event.social.show;
   return (
     <>
       <Hero event={event} />
@@ -382,10 +423,10 @@ export default function EventView({ event, odds }: { event: EventPage; odds: Eve
               <section className="sheet px-5 py-6 sm:px-8">
                 <SectionHead
                   id="news"
-                  title="Latest news"
+                  title={event.news.title}
                   aside={
-                    event.news.category && (
-                      <Link href={event.news.category.url} className="font-ui text-[12px] font-bold uppercase tracking-[0.1em] text-navy hover:text-blue">
+                    event.news.moreUrl && (
+                      <Link href={event.news.moreUrl} className="font-ui text-[12px] font-bold uppercase tracking-[0.1em] text-navy hover:text-blue">
                         All news →
                       </Link>
                     )
@@ -409,6 +450,11 @@ export default function EventView({ event, odds }: { event: EventPage; odds: Eve
                       <OddsPanel title={event.odds.title} odds={odds!} />
                     </div>
                   )}
+                  {event.rankings.show && (
+                    <div className="shrink-0">
+                      <RankingsPanel event={event} />
+                    </div>
+                  )}
                   {event.social.show && <SocialPanel event={event} />}
                 </aside>
               </div>
@@ -419,6 +465,7 @@ export default function EventView({ event, odds }: { event: EventPage; odds: Eve
         {event.about.show && <About event={event} />}
         {event.slotHolders.show && <SlotHolders event={event} />}
         {event.associates.show && <Associates event={event} />}
+        {event.track.show && <Track event={event} />}
       </div>
     </>
   );

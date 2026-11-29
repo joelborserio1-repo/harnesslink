@@ -988,6 +988,7 @@ type SEventPage = {
   showNews?: boolean;
   newsCategory?: SRef | null;
   newsCount?: number | null;
+  newsTags?: { name: string; slug: string }[] | null;
   showOdds?: boolean;
   oddsTitle?: string | null;
   showSocial?: boolean;
@@ -1010,6 +1011,15 @@ type SEventPage = {
   showAssociates?: boolean;
   associatesHeading?: string | null;
   associates?: Array<{ name: string; logo?: SEventMedia; url?: string | null }>;
+  showRankings?: boolean;
+  rankingsLabel?: string | null;
+  rankingsTitle?: string | null;
+  rankingsNote?: string | null;
+  rankings?: Array<{ horse: string; note?: string | null }>;
+  showTrack?: boolean;
+  trackHeading?: string | null;
+  trackSubheading?: string | null;
+  trackHtml?: string | null;
   seo?: SSeo;
   updatedAt?: string | null;
 };
@@ -1037,6 +1047,8 @@ export async function getEventPage(slug: string) {
       organiserLogo: img,
       aboutImage: img,
       newsCategory: { fields: ["name", "slug"] },
+      newsTags: { fields: ["name", "slug"] },
+      rankings: "*",
       results: { populate: { winnerSilks: img, winnerPhoto: img } },
       slotHolders: { populate: { silks: img } },
       associates: { populate: { logo: img } },
@@ -1046,10 +1058,16 @@ export async function getEventPage(slug: string) {
   });
   const e = data?.data?.[0];
   if (!e) return null;
+  // News by tag when tags are set (Blacks A Fake), else by category (The Eureka).
+  const tagSlugs = (e.newsTags || []).map((t) => t.slug);
   const news =
-    e.showNews !== false && e.newsCategory
-      ? (await articleList({ categories: { slug: { $eq: e.newsCategory.slug } } }, 1, e.newsCount || 6)).articles
-      : [];
+    e.showNews === false
+      ? []
+      : tagSlugs.length
+        ? (await articleList({ tags: { slug: { $in: tagSlugs } } }, 1, e.newsCount || 6)).articles
+        : e.newsCategory
+          ? (await articleList({ categories: { slug: { $eq: e.newsCategory.slug } } }, 1, e.newsCount || 6)).articles
+          : [];
   const seo = e.seo || {};
   return {
     title: e.title,
@@ -1070,7 +1088,26 @@ export async function getEventPage(slug: string) {
       eligibility: e.eligibility ?? null,
     },
     organiser: e.organiserLogo ? { label: e.organiserLabel || "", logo: eventImage(e.organiserLogo, e.organiserLabel || "") } : null,
-    news: { show: e.showNews !== false && news.length > 0, category: e.newsCategory ? catRef(e.newsCategory) : null, articles: news },
+    news: {
+      show: e.showNews !== false && news.length > 0,
+      category: e.newsCategory ? catRef(e.newsCategory) : null,
+      moreUrl: tagSlugs.length ? `/tag/${tagSlugs[0]}/` : e.newsCategory ? catRef(e.newsCategory).url : null,
+      title: tagSlugs.length ? `Latest ${e.title} news` : "Latest news",
+      articles: news,
+    },
+    rankings: {
+      show: !!e.showRankings && !!e.rankings?.length,
+      label: e.rankingsLabel ?? null,
+      title: e.rankingsTitle || "Provisional rankings",
+      note: e.rankingsNote ?? null,
+      rows: (e.rankings || []).map((x) => ({ horse: x.horse, note: x.note || null })),
+    },
+    track: {
+      show: !!e.showTrack && !!e.trackHtml,
+      heading: e.trackHeading || "Track guide",
+      subheading: e.trackSubheading ?? null,
+      html: e.trackHtml ?? null,
+    },
     odds: { show: e.showOdds !== false, title: e.oddsTitle || "Futures" },
     social: {
       show: e.showSocial !== false && !!(e.curatorFeedId || e.xHandle),
@@ -1089,6 +1126,8 @@ export async function getEventPage(slug: string) {
         photo: eventImage(r.winnerPhoto, r.winner || ""),
         driver: r.driver || "",
         trainer: r.trainer || "",
+        prizeMoney: r.prizeMoney || "",
+        mileRate: r.mileRate || "",
         slotHolder: r.slotHolder || "",
         barrier: r.barrier || "",
         odds: r.odds || "",

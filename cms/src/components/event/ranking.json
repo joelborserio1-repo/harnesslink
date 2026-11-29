@@ -1,0 +1,18 @@
+{
+  "collectionName": "components_event_rankings",
+  "info": {
+    "displayName": "Ranked horse",
+    "icon": "bulletList",
+    "description": "One horse in a rankings list (e.g. Racing Queensland's provisional rankings)"
+  },
+  "options": {},
+  "attributes": {
+    "horse": {
+      "type": "string",
+      "required": true
+    },
+    "note": {
+      "type": "string"
+    }
+  }
+}

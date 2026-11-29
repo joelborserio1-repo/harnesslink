@@ -824,3 +824,25 @@ body {
 .prose-article table.hl-data td { padding: 9px 10px 9px 0; border-bottom: 1px solid var(--color-line); vertical-align: top; }
 .prose-article table.hl-data td:first-child { font-weight: 600; color: var(--color-ink); }
 @media (max-width: 600px) { .prose-article table.hl-data { font-size: 14px; } }
+
+/* Event page track guide (Blacks A Fake: Albion Park), the live plugin's
+   track styles scoped to .hl-track. Markup is kept in the CMS (trackHtml). */
+.hl-track .hlpp-table-scroll{overflow-x:auto}
+.hl-track table{border-collapse:collapse}
+.hl-track .hlpp-baf-track-map{background:#F3F6FB;border:1px solid #dce2ea;border-radius:10px;padding:12px 12px 6px;margin-bottom:18px}
+.hl-track .hlpp-baf-track-map svg{display:block;width:100%;height:auto}
+.hl-track .hlpp-baf-legend{display:flex;flex-wrap:wrap;gap:6px 18px;list-style:none;margin:8px 4px 4px;padding:0;font-size:.8rem;color:#4D5750}
+.hl-track .hlpp-baf-legend li{display:flex;align-items:center;gap:6px}
+.hl-track .hlpp-baf-legend i{display:inline-block;width:18px;height:6px;border-radius:3px}
+.hl-track .hlpp-baf-legend i.is-pole{width:6px;height:14px;border-radius:1px;background:repeating-linear-gradient(#D0202E 0 3px,#fff 3px 6px);outline:1px solid #7A1018}
+.hl-track .hlpp-baf-track-grid{display:grid;grid-template-columns:minmax(220px,.8fr) minmax(0,1.2fr) minmax(0,1.3fr);gap:18px;align-items:start}
+.hl-track .hlpp-baf-track-grid h3{margin:0 0 8px;font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:#0A5BC4}
+.hl-track .hlpp-baf-info{width:100%;border-collapse:collapse;background:#fff;border:1px solid #dce2ea;border-radius:8px;overflow:hidden;font-size:.85rem}
+.hl-track .hlpp-baf-info th,.hl-track .hlpp-baf-info td{padding:7px 12px;border-bottom:1px solid #e8edf4;text-align:left;font-weight:500;color:#4D5750;background:#fff}
+.hl-track .hlpp-baf-info td{text-align:right;font-weight:700;color:#13223b}
+.hl-track .hlpp-baf-records{width:100%;border-collapse:collapse;font-size:.82rem;min-width:0}
+.hl-track .hlpp-baf-records th{background:#0A4FA8;color:#fff;font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;padding:7px 9px;text-align:left}
+.hl-track .hlpp-baf-records td{padding:7px 9px;border-bottom:1px solid #e8edf4;white-space:nowrap}
+.hl-track .hlpp-baf-records td:nth-child(3){color:#0A5BC4;font-weight:600;white-space:normal}
+.hl-track .hlpp-baf-track-note{margin:14px 0 0;font-size:.75rem;color:#5b6772}
+@media(max-width:1000px){.hl-track .hlpp-baf-track-grid{grid-template-columns:1fr}}
