@@ -33,7 +33,7 @@ export const COUNTRY_OPTIONS: CountryOption[] = [
       { name: "France (LeTrot)", fields: "https://www.letrot.com/courses/aujourd-hui", results: "https://www.letrot.com/courses/hier" },
     ],
   },
-  { key: "uk-ire", label: "UK / IRE", name: "UK / IRE", news: "uk-ire", racing: null },
+  { key: "uk-ire", label: "UK / IRE", name: "UK & Ireland", news: "uk-ire", racing: null },
 ];
 
 export const NEWS_COUNTRIES = COUNTRY_OPTIONS;

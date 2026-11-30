@@ -27,7 +27,7 @@ export default async function NewsPage({ searchParams }: Props) {
       articles={articles}
       kicker="News"
       intro={`Harness racing news, results and features from ${c.key === "all" ? "around the world" : c.name}, updated daily by Harnesslink.`}
-      nav={<CountryTabs options={NEWS_COUNTRIES} active={c.key} href={(k) => `/news/?country=${k}`} />}
+      nav={<CountryTabs label="Show news from" options={NEWS_COUNTRIES} active={c.key} href={(k) => `/news/?country=${k}`} />}
     />
   );
 }

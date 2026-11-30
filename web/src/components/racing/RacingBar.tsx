@@ -46,7 +46,7 @@ export default function RacingBar({
       </div>
 
       <div className="wrap">
-        <CountryTabs options={RACING_COUNTRIES} active={country} href={(k) => dayHref(k, view)} dark />
+        <CountryTabs label="Country" options={RACING_COUNTRIES} active={country} href={(k) => dayHref(k, view)} dark />
       </div>
 
       {days.length > 0 && (
