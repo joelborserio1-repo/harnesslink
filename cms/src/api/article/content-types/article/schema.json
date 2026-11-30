@@ -70,6 +70,13 @@
         "images"
       ]
     },
+    "gallery": {
+      "type": "media",
+      "multiple": true,
+      "allowedTypes": [
+        "images"
+      ]
+    },
     "legacyImage": {
       "type": "component",
       "repeatable": false,

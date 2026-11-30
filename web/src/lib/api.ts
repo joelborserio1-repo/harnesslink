@@ -66,6 +66,7 @@ export type ArticleFull = ArticleSummary & {
   categories: Ref[];
   tags: Ref[];
   featured_image: Thumb;
+  gallery: NonNullable<Thumb>[]; // "Gallery" images in Strapi: shown with the lead photo as a carousel
   seo: ArticleSeo;
   related: ArticleSummary[];
   previous: { title: string; url: string } | null;
@@ -343,6 +344,7 @@ type SArticle = {
   publishedAt?: string | null;
   updatedAt?: string | null;
   featuredImage?: SMedia;
+  gallery?: SMedia[] | null;
   legacyImage?: SLegacyImage;
   primaryCategory?: SRef | null;
   categories?: SRef[];
@@ -549,6 +551,7 @@ export async function getArticle(slug: string, { draft = false } = {}): Promise<
     filters: { slug: { $eq: slug } },
     populate: {
       featuredImage: { fields: IMAGE_FIELDS },
+      gallery: { fields: IMAGE_FIELDS },
       legacyImage: "*",
       primaryCategory: { fields: ["name", "slug"] },
       categories: { fields: ["name", "slug"] },
@@ -600,6 +603,9 @@ export async function getArticle(slug: string, { draft = false } = {}): Promise<
     })),
     tags: (a.tags || []).map((t) => ({ name: t.name, slug: t.slug, url: `/tag/${t.slug}/` })),
     featured_image: thumbFrom(a),
+    gallery: (a.gallery || [])
+      .map((m) => thumbFrom({ featuredImage: m, title: a.title }))
+      .filter((t): t is NonNullable<Thumb> => !!t?.src),
     seo: {
       title: seo.metaTitle || `${a.title} - Harnesslink`,
       description: seo.metaDescription ?? a.excerpt ?? null,

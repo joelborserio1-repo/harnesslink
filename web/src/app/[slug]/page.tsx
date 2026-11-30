@@ -17,6 +17,7 @@ import RegistrationWall from "@/components/article/RegistrationWall";
 import Comments from "@/components/article/Comments";
 import AdSlot from "@/components/AdSlot";
 import ArticleTile from "@/components/home/ArticleTile";
+import PhotoCarousel from "@/components/article/PhotoCarousel";
 import ShareLinks from "@/components/article/ShareLinks";
 import PreviewBanner from "@/components/PreviewBanner";
 import { DEFAULT_SHARE_IMAGE, pageSocial, robotsFrom, shareImages, SITE_NAME } from "@/lib/seo";
@@ -181,6 +182,13 @@ export default async function ArticlePage({ params }: Params) {
   // so legacy stories keep the same image count they have today.
   const bodyHasImage = /<img\b/i.test(article.body_html ?? "");
   const lead = !bodyHasImage ? article.featured_image : null;
+  // Gallery photos turn the lead into a carousel: the lead photo first (unless
+  // the body already prints it), then the gallery, without repeats.
+  const carousel: NonNullable<typeof lead>[] = article.gallery.length
+    ? [...(article.featured_image?.src && !(article.body_html ?? "").includes(article.featured_image.src) ? [article.featured_image] : []), ...article.gallery]
+        .filter((p, i, all) => all.findIndex((q) => q.src === p.src) === i)
+    : [];
+  const single = carousel.length === 1 ? carousel[0] : lead;
 
   return (
     <>
@@ -237,23 +245,25 @@ export default async function ArticlePage({ params }: Params) {
                 <ShareLinks url={article.seo.canonical_url} title={article.title} />
               </div>
 
-              {lead?.src && (
+              {carousel.length > 1 ? (
+                <PhotoCarousel photos={carousel} title={article.title} />
+              ) : single?.src && (
                 <figure className="mt-7">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={lead.src}
-                    srcSet={lead.srcset}
+                    src={single.src}
+                    srcSet={single.srcset}
                     sizes="(max-width: 768px) 100vw, 720px"
-                    alt={lead.alt || article.title}
-                    width={lead.width ?? undefined}
-                    height={lead.height ?? undefined}
+                    alt={single.alt || article.title}
+                    width={single.width ?? undefined}
+                    height={single.height ?? undefined}
                     fetchPriority="high"
                     className="w-full"
                   />
-                  {(lead.caption || lead.credit) && (
+                  {(single.caption || single.credit) && (
                     <figcaption className="mt-2 border-l-2 border-navy pl-2.5 text-[13px] text-muted">
-                      {lead.caption}
-                      {lead.credit && <span> ({lead.credit})</span>}
+                      {single.caption}
+                      {single.credit && <span> ({single.credit})</span>}
                     </figcaption>
                   )}
                 </figure>
