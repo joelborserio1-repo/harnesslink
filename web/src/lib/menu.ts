@@ -119,10 +119,10 @@ const DEFAULT_FOOTER: MenuItem[] = [
   link("Directory", "/directory/"),
 ];
 
-// The header bar: one tab per section, no country menus. News, Fields and
+// The header bar: News · Racing · More, no country menus. News, Fields and
 // Results are single pages with the country as a filter on the page
-// (lib/countryPref.ts), so the bar reads News · Form guide · Fields · Results ·
-// Feature races · More. Strapi's "Main menu" still supplies the race calendars,
+// (lib/countryPref.ts); Racing opens Fields, Results, Form Guide and Feature
+// Races. Strapi's "Main menu" still supplies the race calendars,
 // feature race pages and any other links, which go under Feature races and More.
 export function headerMenu(menu: MenuItem[]): MenuItem[] {
   const flat = (items: MenuItem[]): MenuItem[] => items.flatMap((i) => (i.items.length ? flat(i.items) : [i]));
@@ -142,16 +142,20 @@ export function headerMenu(menu: MenuItem[]): MenuItem[] {
   ];
   const seen = new Set<string>();
   const moreUnique = more.filter((i) => (i.href && !seen.has(i.href) ? (seen.add(i.href), true) : false));
-  return [
-    link("News", "/news/"),
-    formGuide ? { ...formGuide, title: "Form Guide" } : link("Form Guide", "/form-guide/"),
-    link("Fields", "/fields/"),
-    link("Results", "/results/"),
-    ...(features.length === 1
+  const featureItem: MenuItem[] =
+    features.length === 1
       ? [{ ...features[0], title: "Feature Races" }]
       : features.length > 1
         ? [heading("Feature Races", features)]
-        : []),
+        : [];
+  return [
+    link("News", "/news/"),
+    heading("Racing", [
+      link("Fields", "/fields/"),
+      link("Results", "/results/"),
+      formGuide ? { ...formGuide, title: "Form Guide" } : link("Form Guide", "/form-guide/"),
+      ...featureItem,
+    ]),
     heading("More", moreUnique),
   ];
 }
