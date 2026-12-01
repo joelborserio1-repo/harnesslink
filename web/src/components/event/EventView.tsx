@@ -468,7 +468,8 @@ export default function EventView({ event, odds }: { event: EventPage; odds: Eve
                       <OddsPanel title={event.odds.title} odds={odds!} />
                     </div>
                   )}
-                  {event.rankings.show && (
+                  {/* The TAB market replaces the rankings once it has prices. */}
+                  {event.rankings.show && !showOdds && (
                     <div className="shrink-0">
                       <RankingsPanel event={event} />
                     </div>
