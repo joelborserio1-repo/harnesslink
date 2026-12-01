@@ -35,6 +35,10 @@
       "type": "boolean",
       "default": false
     },
+    "commentOnly": {
+      "type": "boolean",
+      "default": false
+    },
     "cards": {
       "type": "component",
       "repeatable": true,

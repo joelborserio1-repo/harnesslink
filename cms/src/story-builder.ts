@@ -78,6 +78,18 @@ export const TEMPLATES: Template[] = [
     components: ['runnerGuide'],
   },
   {
+    id: 'runner-analysis',
+    name: 'Runner analysis',
+    category: 'Race Analysis & Previews',
+    description: 'The HarnessLink runner analysis: race header, jump links, and a card per runner with career, last start, record in this race, TAB odds and our comment. No For / Against.',
+    status: 'live',
+    needs: 'race',
+    data: ['Race details (TAB)', 'Field, drivers and trainers', 'TAB fixed odds', 'Silks', 'Last start (racing data)', 'Emergencies'],
+    ai: 'The HL comment for every runner',
+    example: '/blacks-a-fake-harnesslink-runner-analysis/',
+    components: ['runnerGuide'],
+  },
+  {
     id: 'feature-race-preview',
     name: 'Feature race preview',
     category: 'Major Race & Series Coverage',
@@ -325,6 +337,7 @@ export function registerStoryBuilderRoutes(strapi: Core.Strapi) {
             const titles: Record<string, string> = {
               'race-map': `Race map: ${race.name}`,
               'runner-guide': `${race.name}: the case for and against every runner`,
+              'runner-analysis': `${race.name}: HarnessLink runner analysis`,
               'feature-race-preview': `${race.name} preview`,
             };
             const title = String(b.title || '').trim() || titles[t.id];
@@ -336,7 +349,8 @@ export function registerStoryBuilderRoutes(strapi: Core.Strapi) {
               importFlags: { source: 'story-builder', template: t.id },
             };
             if (t.components.includes('raceMap')) data.raceMap = { ...where, draftWithClaude: claude, runners: [] };
-            if (t.components.includes('runnerGuide')) data.runnerGuide = { ...where, addWholeField: true, draftWithClaude: claude, cards: [] };
+            if (t.components.includes('runnerGuide'))
+              data.runnerGuide = { ...where, addWholeField: true, draftWithClaude: claude, commentOnly: t.id === 'runner-analysis', cards: [] };
             const doc: any = await strapi.documents(ARTICLE as any).create({ data } as any);
             ctx.body = { documentId: doc.documentId, editor: `/content-manager/collection-types/${ARTICLE}/${doc.documentId}` };
           } catch (e) {

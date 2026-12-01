@@ -49,13 +49,14 @@ type Guide = Record<string, any> & {
 
 // A horse's TAB record (colour and sex), from the racing API. Cached for the
 // life of the process: these do not change.
-const horseCache = new Map<number, { colour: string | null; sex: string | null }>();
+type Run = { meeting_date?: string; venue?: string; race_name?: string; race_number?: number; distance_m?: number; placing?: string | number | null; scratched?: boolean };
+const horseCache = new Map<number, { colour: string | null; sex: string | null; runs: Run[] }>();
 export async function horseInfo(id: number | null | undefined) {
   if (!id) return null;
   if (horseCache.has(id)) return horseCache.get(id)!;
   try {
     const h = await api(`/horses/${id}`);
-    const v = { colour: h.colour ? String(h.colour).toUpperCase() : null, sex: h.sex ? String(h.sex).toLowerCase() : null };
+    const v = { colour: h.colour ? String(h.colour).toUpperCase() : null, sex: h.sex ? String(h.sex).toLowerCase() : null, runs: Array.isArray(h.runs) ? h.runs : [] };
     horseCache.set(id, v);
     return v;
   } catch {
@@ -73,6 +74,21 @@ export function coatFromTab(code: string | null | undefined) {
   if (c.includes('BR') || c.includes('/')) return 'baybrown';
   if (c.startsWith('B')) return 'bay';
   return null;
+}
+
+const ORD = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'}`;
+// "3rd Sunshine Sprint, Albion Park 1660m, 28 November 2026": the horse's last
+// run with a result before the race date, from the racing data.
+export function lastStartText(runs: Run[], before: string) {
+  const r = [...runs]
+    .filter((x) => !x.scratched && x.placing != null && String(x.placing).trim() !== '' && String(x.meeting_date || '').slice(0, 10) < before)
+    .sort((a, b) => String(b.meeting_date).localeCompare(String(a.meeting_date)))[0];
+  if (!r) return null;
+  const n = Number(r.placing);
+  const place = Number.isInteger(n) && n > 0 ? ORD(n) : String(r.placing);
+  const name = String(r.race_name || (r.race_number ? `Race ${r.race_number}` : '')).replace(/\s+(Ms|Ss)$/i, '').trim();
+  const date = new Date(`${String(r.meeting_date).slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  return [`${place} ${name}`.trim(), `${r.venue || ''}${r.distance_m ? ` ${r.distance_m}m` : ''}`.trim(), date].filter(Boolean).join(', ');
 }
 
 export const blank = (v: unknown) => v == null || String(v).trim() === '';
@@ -220,9 +236,10 @@ export async function fillRunnerGuide(guide: Guide | null | undefined) {
       const e = match(card, race.entries);
       if (e) {
         fillCard(card, e);
-        if (blank(card.ageSex)) {
+        if (blank(card.ageSex) || blank(card.lastStart)) {
           const h = await horseInfo(e.horseId);
-          if (h?.sex) card.ageSex = h.sex;
+          if (blank(card.ageSex) && h?.sex) card.ageSex = h.sex;
+          if (blank(card.lastStart) && h?.runs.length) card.lastStart = lastStartText(h.runs, found.date);
         }
         filled++;
       } else if (!blank(card.horse)) missing.push(String(card.horse));
@@ -231,7 +248,7 @@ export async function fillRunnerGuide(guide: Guide | null | undefined) {
       `${found.venue} race ${race.no}, ${found.date}: ${race.name}. ${filled} of ${guide.cards.length} card(s) matched to the field` +
       (missing.length ? `; not in the field: ${missing.join(', ')}` : '') +
       `. Checked ${new Date().toLocaleString('en-NZ', { timeZone: 'Pacific/Auckland', dateStyle: 'medium', timeStyle: 'short' })} NZ time.` +
-      (guide.draftWithClaude ? ' Claude is drafting For / Against / Comment; reload in a minute or two.' : '');
+      (guide.draftWithClaude ? ` Claude is drafting ${guide.commentOnly ? 'the comments' : 'For / Against / Comment'}; reload in a minute or two.` : '');
   } catch (err) {
     guide.status = `Could not reach the racing data: ${(err as Error).message}`;
   }
@@ -352,12 +369,13 @@ export function draftRunnerGuide(strapi: Core.Strapi, documentId: string) {
       const found = await findRace(g);
       if (typeof found === 'string') throw new Error(found);
       const cards = g.cards || [];
+      const commentOnly = !!g.commentOnly; // Runner analysis: the HL comment, no For / Against
       const wanted = cards
-        .filter((c) => blank(c.forCase) || blank(c.againstCase) || blank(c.comment))
+        .filter((c) => (commentOnly ? blank(c.comment) : blank(c.forCase) || blank(c.againstCase) || blank(c.comment)))
         .map((c) => match(c, found.race.entries)?.no)
         .filter((n): n is number => !!n);
       if (!wanted.length) {
-        await save((x) => (x.status = `${x.status || ''} Claude: every card already has its For, Against and Comment.`.trim()));
+        await save((x) => (x.status = `${x.status || ''} Claude: every card already has ${commentOnly ? 'its comment' : 'its For, Against and Comment'}.`.trim()));
         return;
       }
       const out = await ask(found.race, cards, wanted);
@@ -367,8 +385,8 @@ export function draftRunnerGuide(strapi: Core.Strapi, documentId: string) {
           const e = match(c, found.race.entries);
           const r = e && out.find((o) => o.no === e.no);
           if (!r) continue;
-          if (blank(c.forCase)) c.forCase = r.for.trim();
-          if (blank(c.againstCase)) c.againstCase = r.against.trim();
+          if (!commentOnly && blank(c.forCase)) c.forCase = r.for.trim();
+          if (!commentOnly && blank(c.againstCase)) c.againstCase = r.against.trim();
           if (blank(c.comment)) c.comment = r.comment.trim();
           n++;
         }
