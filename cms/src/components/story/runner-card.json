@@ -7,19 +7,62 @@
   },
   "options": {},
   "attributes": {
-    "horse": { "type": "string" },
-    "saddlecloth": { "type": "integer", "min": 1, "max": 30 },
-    "barrier": { "type": "string" },
-    "ageSex": { "type": "string" },
-    "odds": { "type": "string" },
-    "driver": { "type": "string" },
-    "trainer": { "type": "string" },
-    "slotHolder": { "type": "string" },
-    "silksImage": { "type": "media", "multiple": false, "allowedTypes": ["images"] },
-    "forCase": { "type": "text" },
-    "againstCase": { "type": "text" },
-    "comment": { "type": "text" },
-    "silk": { "type": "string" },
-    "colours": { "type": "string" }
+    "horse": {
+      "type": "string"
+    },
+    "saddlecloth": {
+      "type": "integer",
+      "min": 1,
+      "max": 30
+    },
+    "barrier": {
+      "type": "string"
+    },
+    "ageSex": {
+      "type": "string"
+    },
+    "odds": {
+      "type": "string"
+    },
+    "driver": {
+      "type": "string"
+    },
+    "trainer": {
+      "type": "string"
+    },
+    "slotHolder": {
+      "type": "string"
+    },
+    "career": {
+      "type": "string"
+    },
+    "lastStart": {
+      "type": "string"
+    },
+    "raceHistory": {
+      "type": "string"
+    },
+    "silksImage": {
+      "type": "media",
+      "multiple": false,
+      "allowedTypes": [
+        "images"
+      ]
+    },
+    "forCase": {
+      "type": "text"
+    },
+    "againstCase": {
+      "type": "text"
+    },
+    "comment": {
+      "type": "text"
+    },
+    "silk": {
+      "type": "string"
+    },
+    "colours": {
+      "type": "string"
+    }
   }
 }

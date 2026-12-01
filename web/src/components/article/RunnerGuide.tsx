@@ -125,6 +125,11 @@ function Card({ c }: { c: RunnerCard }) {
     ["Trainer", c.trainer],
     ["Slot", c.slotHolder],
   ].filter(([, v]) => v) as [string, string][];
+  const record = [
+    ["Career", c.career],
+    ["Last start", c.lastStart],
+    ["This race", c.raceHistory],
+  ].filter(([, v]) => v) as [string, string][];
   const comment = paras(c.comment);
   return (
     <article className="hl-rc" id={anchor(c)}>
@@ -149,6 +154,16 @@ function Card({ c }: { c: RunnerCard }) {
       {people.length > 0 && (
         <dl className="hl-rc__people" style={people.length !== 3 ? { gridTemplateColumns: `repeat(${people.length}, minmax(0, 1fr))` } : undefined}>
           {people.map(([k, v]) => (
+            <div key={k}>
+              <dt>{k}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {record.length > 0 && (
+        <dl className="hl-rc__people hl-rc__record" style={record.length !== 3 ? { gridTemplateColumns: `repeat(${record.length}, minmax(0, 1fr))` } : undefined}>
+          {record.map(([k, v]) => (
             <div key={k}>
               <dt>{k}</dt>
               <dd>{v}</dd>

@@ -161,6 +161,9 @@ export type RunnerCard = {
   driver: string | null;
   trainer: string | null;
   slotHolder: string | null;
+  career: string | null; // "72-16-13-7 $210,700"
+  lastStart: string | null;
+  raceHistory: string | null; // this race in past years, e.g. "Won in 2024"
   silksImage: string | null; // uploaded silks, in place of TAB's
   silk: string | null; // TAB silks path
   colours: string | null;
@@ -197,6 +200,9 @@ type SRunnerCard = {
   driver?: string | null;
   trainer?: string | null;
   slotHolder?: string | null;
+  career?: string | null;
+  lastStart?: string | null;
+  raceHistory?: string | null;
   silksImage?: { url: string } | null;
   silk?: string | null;
   colours?: string | null;
@@ -218,6 +224,9 @@ function runnerGuideFrom(g: SRunnerGuide | null | undefined): RunnerGuide | null
       driver: c.driver || null,
       trainer: c.trainer || null,
       slotHolder: c.slotHolder || null,
+      career: c.career || null,
+      lastStart: c.lastStart || null,
+      raceHistory: c.raceHistory || null,
       silksImage: c.silksImage?.url ? media(c.silksImage.url) : null,
       silk: c.silk || null,
       colours: c.colours || null,
