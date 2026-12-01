@@ -158,8 +158,19 @@ function OddsPanel({ title, odds }: { title: string; odds: EventOdds }) {
           {odds.runners.map((r, i) => (
             <tr key={`${r.runner}-${i}`} className="border-b border-line last:border-0">
               <td className="px-4 py-2 font-semibold text-ink">
-                <span className="mr-2 inline-block w-4 text-right text-muted tabular-nums">{i + 1}</span>
-                {r.runner}
+                {/* Runners entered with their TAB number ("2. Leap To Fame") show
+                    that number; otherwise the market position. */}
+                {/^\d+\.\s/.test(r.runner) ? (
+                  <>
+                    <span className="mr-2 inline-block w-5 text-right text-muted tabular-nums">{r.runner.split(".")[0]}</span>
+                    {r.runner.replace(/^\d+\.\s*/, "")}
+                  </>
+                ) : (
+                  <>
+                    <span className="mr-2 inline-block w-5 text-right text-muted tabular-nums">{i + 1}</span>
+                    {r.runner}
+                  </>
+                )}
               </td>
               <td className="px-2 py-2 text-right font-bold text-navy tabular-nums">{r.win}</td>
               <td className="px-4 py-2 text-right text-muted tabular-nums">{r.place}</td>
