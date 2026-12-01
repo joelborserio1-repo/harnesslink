@@ -136,7 +136,7 @@ function NavBand({ event }: { event: EventPage }) {
 
 function OddsPanel({ title, odds }: { title: string; odds: EventOdds }) {
   return (
-    <section className="sheet" aria-labelledby="event-odds">
+    <section className="sheet flex h-full flex-col" aria-labelledby="event-odds">
       <div className="flex items-center justify-between bg-navy px-4 py-3 text-white">
         <div>
           <p className="font-ui text-[10px] font-bold uppercase tracking-[0.18em] text-amber">Harnesslink</p>
@@ -178,7 +178,7 @@ function OddsPanel({ title, odds }: { title: string; odds: EventOdds }) {
           ))}
         </tbody>
       </table>
-      <div className="border-t border-line px-4 py-3 text-[11px] leading-snug text-muted">
+      <div className="mt-auto border-t border-line px-4 py-3 text-[11px] leading-snug text-muted">
         {odds.marketUrl && (
           <a href={odds.marketUrl} target="_blank" rel="noopener noreferrer sponsored" className="mb-2 block font-bold text-navy hover:text-blue">
             Full market at TAB →
@@ -473,9 +473,11 @@ export default function EventView({ event, odds }: { event: EventPage; odds: Eve
               // height: the odds sit at the top and the social feed fills
               // (and scrolls within) the rest, so neither side leaves a gap.
               <div className={`relative min-w-0 ${event.news.show ? "" : "lg:col-start-2"}`}>
-                <aside className={`flex flex-col gap-7 ${event.news.show ? "lg:absolute lg:inset-0" : ""}`}>
+                {/* With the social feed the column is pinned to the news' height and the
+                    feed scrolls; without it the panels stretch to the bottom of the news. */}
+                <aside className={`flex h-full flex-col gap-7 ${event.news.show && event.social.show ? "lg:absolute lg:inset-0" : ""}`}>
                   {showOdds && (
-                    <div className="shrink-0">
+                    <div className={event.social.show ? "shrink-0" : "flex-1"}>
                       <OddsPanel title={event.odds.title} odds={odds!} />
                     </div>
                   )}
