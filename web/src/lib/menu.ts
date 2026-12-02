@@ -119,29 +119,32 @@ const DEFAULT_FOOTER: MenuItem[] = [
   link("Directory", "/directory/"),
 ];
 
-// The header bar: News · Racing · More, no country menus. News, Fields and
-// Results are single pages with the country as a filter on the page
-// (lib/countryPref.ts); Racing opens Fields, Results, Form Guide and Feature
-// Races. Strapi's "Main menu" still supplies the race calendars,
-// feature race pages and any other links, which go under Feature races and More.
+// The header bar: News · Racing · The Insider · Podcasts · Writers · Directory,
+// then More for anything else in Strapi's "Main menu". No country menus: News,
+// Fields and Results are single pages with the country as a filter on the page
+// (lib/countryPref.ts). Racing opens Fields, Results, Feature Races and the race
+// calendars. The form guide is not in the menu (its pages still work).
 export function headerMenu(menu: MenuItem[]): MenuItem[] {
   const flat = (items: MenuItem[]): MenuItem[] => items.flatMap((i) => (i.items.length ? flat(i.items) : [i]));
   const racing = menu.find((i) => i.title.toLowerCase() === "racing");
   const racingLinks = racing ? flat(racing.items) : [];
   const features = racingLinks.filter((i) => /feature/i.test(i.title) && !/calendar/i.test(i.title));
   const calendars = racingLinks.filter((i) => /calendar/i.test(i.title));
-  const formGuide = menu.find((i) => i.href === "/form-guide/");
-  const skip = (i: MenuItem) =>
-    ["news", "racing", "login"].includes(i.title.toLowerCase()) || i.href === "/form-guide/";
-  const more: MenuItem[] = [
-    ...calendars,
-    link("Podcasts", "/podcasts/"),
+  const directory = menu.find((i) => /directory/i.test(i.title) || i.href === "/directory/");
+  const top: MenuItem[] = [
     link("The Insider", "/the-insider/"),
+    link("Podcasts", "/podcasts/"),
     link("Writers", "/writers/"),
-    ...menu.filter((i) => !skip(i)).flatMap((i) => (i.items.length ? i.items : [i])),
+    ...(directory ? [{ ...directory, items: [] as MenuItem[] }] : []),
   ];
+  const taken = new Set(top.map((i) => i.href));
+  const skip = (i: MenuItem) =>
+    ["news", "racing", "login"].includes(i.title.toLowerCase()) || i.href === "/form-guide/" || taken.has(i.href);
   const seen = new Set<string>();
-  const moreUnique = more.filter((i) => (i.href && !seen.has(i.href) ? (seen.add(i.href), true) : false));
+  const more = menu
+    .filter((i) => !skip(i))
+    .flatMap((i) => (i.items.length ? i.items : [i]))
+    .filter((i) => i.href && !taken.has(i.href) && !seen.has(i.href) && (seen.add(i.href), true));
   const featureItem: MenuItem[] =
     features.length === 1
       ? [{ ...features[0], title: "Feature Races" }]
@@ -150,12 +153,8 @@ export function headerMenu(menu: MenuItem[]): MenuItem[] {
         : [];
   return [
     link("News", "/news/"),
-    heading("Racing", [
-      link("Fields", "/fields/"),
-      link("Results", "/results/"),
-      formGuide ? { ...formGuide, title: "Form Guide" } : link("Form Guide", "/form-guide/"),
-      ...featureItem,
-    ]),
-    heading("More", moreUnique),
+    heading("Racing", [link("Fields", "/fields/"), link("Results", "/results/"), ...featureItem, ...calendars]),
+    ...top,
+    ...(more.length ? [heading("More", more)] : []),
   ];
 }
