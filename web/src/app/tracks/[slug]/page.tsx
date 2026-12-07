@@ -96,7 +96,7 @@ export default async function TrackPage({ params }: Params) {
           )}
 
           {t.circumference ? (
-            <TrackGuide track={t} races={startRaces} subtitle="Start positions, track facts and records" />
+            <TrackGuide track={t} races={startRaces} subtitle="Start positions and track records" showInfo={false} stackRecords />
           ) : (
             records.length > 0 && (
               <section className="sheet px-6 py-6 sm:px-8" aria-labelledby="rec-h">

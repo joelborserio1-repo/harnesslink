@@ -83,7 +83,9 @@ function projector(track: Track, iso: boolean) {
 
 const poly = (pts: Pt[]) => `M${pts.map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join("L")}Z`;
 
-export default function TrackGuide({ track, races, subtitle = "Where tonight\u2019s races start" }: { track: Track; races: Race[]; subtitle?: string }) {
+// On a Tracks page the facts sit in their own panel (showInfo false) and the
+// records get the full width, one table above the other (stackRecords).
+export default function TrackGuide({ track, races, subtitle = "Where tonight\u2019s races start", showInfo = true, stackRecords = false }: { track: Track; races: Race[]; subtitle?: string; showInfo?: boolean; stackRecords?: boolean }) {
   const [iso, setIso] = useState(true);
   const g = projector(track, iso);
 
@@ -276,8 +278,8 @@ export default function TrackGuide({ track, races, subtitle = "Where tonight\u20
         </ul>
       </div>
 
-      <div className="tg-cols">
-        <div>
+      <div className={`tg-cols${stackRecords ? " tg-cols--stack" : ""}`}>
+        {showInfo && <div>
           <h4>Track information</h4>
           <table className="tg-table">
             <tbody>
@@ -289,7 +291,7 @@ export default function TrackGuide({ track, races, subtitle = "Where tonight\u20
               {track.frontLineMobile ? <Row k="Front line (mobile)" v={String(track.frontLineMobile)} /> : null}
             </tbody>
           </table>
-        </div>
+        </div>}
         {[
           ["Pacers track records", pace],
           ["Trotters track records", trot],
@@ -301,6 +303,7 @@ export default function TrackGuide({ track, races, subtitle = "Where tonight\u20
                 <thead>
                   <tr>
                     <th>Distance</th>
+                    <th>Start</th>
                     <th>Mile rate</th>
                     <th>Horse</th>
                     <th>Date</th>
@@ -309,9 +312,8 @@ export default function TrackGuide({ track, races, subtitle = "Where tonight\u20
                 <tbody>
                   {(rows as NonNullable<Track["records"]>).map((x, i) => (
                     <tr key={i}>
-                      <td>
-                        {x.distance}m {x.start === "standing" ? "SS" : "MS"}
-                      </td>
+                      <td>{x.distance}m</td>
+                      <td>{x.start === "standing" ? "Standing" : "Mobile"}</td>
                       <td>
                         <strong>{x.mileRate || "–"}</strong>
                       </td>
@@ -326,7 +328,7 @@ export default function TrackGuide({ track, races, subtitle = "Where tonight\u20
         )}
       </div>
       <p className="tg-note">
-        MS = mobile start · SS = standing start. Oval drawn to scale from the track&rsquo;s circumference and straight{iso ? " (3D view not to scale)" : ""}; the finishing
+        Oval drawn to scale from the track&rsquo;s circumference and straight{iso ? " (3D view not to scale)" : ""}; the finishing
         post and grandstand are placed approximately.
       </p>
     </section>
