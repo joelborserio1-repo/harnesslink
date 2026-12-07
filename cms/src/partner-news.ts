@@ -74,7 +74,7 @@ async function racingQueensland(since: Date): Promise<Story[]> {
   const base = 'https://www.racingqueensland.com.au';
   const list = (await get(`${base}/news/category/harness`)) as string;
   // Only the harness story cards: the page also carries a latest-news strip for every code.
-  const cards = list.split('class="c-news-item ').slice(1).filter((c) => c.startsWith('c-news-item--harness'));
+  const cards = list.split(/class="c-news-item\s+/).slice(1).filter((c) => /^c-news-item--harness\b/.test(c));
   const links = [...new Set(cards.map((c) => /href="(\/news\/\d{4}\/[^"#?]+)"/.exec(c)?.[1]).filter(Boolean) as string[])].filter((l) => !/form-analysis/i.test(l));
   const out: Story[] = [];
   for (const path of links.slice(0, 20)) {
