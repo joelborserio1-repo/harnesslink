@@ -13,7 +13,8 @@ import { findOrCreateAuthor, freeSlug, slugify, uploadPhoto } from './email-proc
 // A story is matched by its original address, so it is never imported twice.
 // Racing Queensland's form analyses are skipped (our own form guide covers them).
 
-const UA = 'Mozilla/5.0 (compatible; HarnesslinkNews/1.0; +https://harnesslink.com/contact-us/)';
+// SA Trots' host resets connections for some agent strings; this one names us and gets through.
+const UA = 'Mozilla/5.0 (Harnesslink news; +https://harnesslink.com)';
 const LOOKBACK_DAYS = 7;
 const MAX_PER_RUN = 15;
 
@@ -72,7 +73,9 @@ async function saTrots(since: Date): Promise<Story[]> {
 async function racingQueensland(since: Date): Promise<Story[]> {
   const base = 'https://www.racingqueensland.com.au';
   const list = (await get(`${base}/news/category/harness`)) as string;
-  const links = [...new Set([...list.matchAll(/href="(\/news\/\d{4}\/[^"#?]+)"/g)].map((m) => m[1]))].filter((l) => !/form-analysis/i.test(l));
+  // Only the harness story cards: the page also carries a latest-news strip for every code.
+  const cards = list.split('class="c-news-item ').slice(1).filter((c) => c.startsWith('c-news-item--harness'));
+  const links = [...new Set(cards.map((c) => /href="(\/news\/\d{4}\/[^"#?]+)"/.exec(c)?.[1]).filter(Boolean) as string[])].filter((l) => !/form-analysis/i.test(l));
   const out: Story[] = [];
   for (const path of links.slice(0, 20)) {
     const url = base + path;
