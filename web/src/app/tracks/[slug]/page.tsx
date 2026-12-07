@@ -24,6 +24,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 }
 
 const DIR = { anticlockwise: "Anticlockwise", clockwise: "Clockwise" } as const;
+const STATUS = { metro: "Metropolitan", provincial: "Provincial", country: "Country" } as const;
 
 export default async function TrackPage({ params }: Params) {
   const t = await getTrack((await params).slug);
@@ -32,14 +33,21 @@ export default async function TrackPage({ params }: Params) {
   const weather = Number.isFinite(lat) && Number.isFinite(lng) && (lat || lng) ? await trackWeather(lat, lng) : null;
   const place = (t.venueNames || "").split(",")[0]?.trim() || t.name;
 
+  const mobile = (t.starts || []).filter((s) => s.mobile).map((s) => s.distance).sort((a, b) => a - b);
+  const standing = (t.starts || []).filter((s) => s.standing).map((s) => s.distance).sort((a, b) => a - b);
   const facts = [
     ["Circumference", t.circumference ? `${t.circumference}m` : null],
     ["Home straight", t.straight ? `${t.straight}m` : null],
     ["Direction", t.direction ? DIR[t.direction] : null],
     ["Sprint lane", t.sprintLane == null ? null : t.sprintLane ? "Yes" : "No"],
-    ["Field (mobile)", t.fieldLimitMobile ? `${t.fieldLimitMobile} runners` : null],
-    ["Front line (mobile)", t.frontLineMobile ? `${t.frontLineMobile} gates` : null],
-    ["Region", [t.region, t.country].filter(Boolean).join(", ") || null],
+    ["Radius on turns", t.turnRadius ? `${t.turnRadius}m` : null],
+    ["Field max. (mobile)", t.fieldLimitMobile ? `${t.fieldLimitMobile} runners` : null],
+    ["Front line (mobile)", t.frontLineMobile ? String(t.frontLineMobile) : null],
+    ["Mobile distances", mobile.length ? mobile.map((d) => `${d}m`).join(", ") : null],
+    ["Standing distances", standing.length ? standing.map((d) => `${d}m`).join(", ") : null],
+    ["Status", t.status ? STATUS[t.status] : null],
+    ["TAB code", t.tabCode || null],
+    ["Short name", t.abbreviation || null],
   ].filter(([, v]) => v) as [string, string][];
 
   // The oval is drawn with every start distance the newsroom lists for the track.
@@ -58,16 +66,17 @@ export default async function TrackPage({ params }: Params) {
         <Link href="/tracks/" className="hover:underline">Tracks</Link> <span aria-hidden="true">/</span> {t.name}
       </nav>
       <header className="mb-6">
-        <p className="kicker kicker-gold">{t.tagline || (t.metro ? "Metropolitan track" : "Track")}</p>
+        <p className="kicker kicker-gold">
+          {[t.tagline, t.status ? STATUS[t.status] : t.metro ? "Metropolitan" : null, [t.region, t.country].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}
+        </p>
         <h1 className="font-headline mt-1 text-[38px] font-bold leading-tight text-navy sm:text-[50px]">{t.name}</h1>
-        {t.region && <p className="meta mt-1">{[t.region, t.country].filter(Boolean).join(", ")}</p>}
       </header>
 
       {/* The 3D track first: the picture readers come for. */}
       {/* Drawn only with both measurements: the oval is built from them. */}
       {t.circumference && t.straight ? (
         <div className="mb-7">
-          <TrackGuide track={t} races={startRaces} subtitle="Start positions and quarter poles" showInfo={false} showRecords={false} />
+          <TrackGuide track={t} races={startRaces} showInfo={false} showRecords={false} showHead={false} />
         </div>
       ) : null}
 
@@ -99,6 +108,12 @@ export default async function TrackPage({ params }: Params) {
                         <span className="font-headline text-[19px] font-bold text-navy">{e.name}</span>
                       )}
                       {e.note && <p className="text-[14px] text-muted">{e.note}</p>}
+                      {(e.newsUrl || e.tabUrl) && (
+                        <p className="mt-1 flex flex-wrap gap-x-4 text-[13px] font-semibold">
+                          {e.newsUrl && <Link href={e.newsUrl} className="text-navy hover:underline">Harnesslink news &rarr;</Link>}
+                          {e.tabUrl && <a href={e.tabUrl} target="_blank" rel="noopener noreferrer sponsored" className="text-navy hover:underline">TAB futures market &rarr;</a>}
+                        </p>
+                      )}
                     </div>
                   </li>
                 ))}

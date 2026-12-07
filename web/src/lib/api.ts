@@ -650,7 +650,7 @@ async function trackFor(venue: string): Promise<Track | null> {
 
 // ---- Tracks (public Tracks pages) ----
 
-export type TrackEvent = { name: string; when?: string | null; note?: string | null; url?: string | null };
+export type TrackEvent = { name: string; when?: string | null; note?: string | null; url?: string | null; tabUrl?: string | null; newsUrl?: string | null };
 export type TrackPage = Track & {
   slug: string;
   metro?: boolean | null;
@@ -662,6 +662,10 @@ export type TrackPage = Track & {
   mainEvents?: TrackEvent[];
   notes?: string | null;
   venueNames?: string | null;
+  status?: "metro" | "provincial" | "country" | null;
+  tabCode?: string | null;
+  abbreviation?: string | null;
+  turnRadius?: number | null;
 };
 
 // Every track, metro first in the newsroom's priority order, then the rest by name.

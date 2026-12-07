@@ -19,7 +19,13 @@ function Board({ title, rows }: { title: string; rows: Rec[] }) {
             </div>
             <p className="font-headline text-[22px] font-bold tabular-nums leading-none text-navy">{r.mileRate || "–"}</p>
             <div className="min-w-0">
-              <p className="truncate font-semibold text-ink">{r.horse || "–"}</p>
+              <p className="truncate font-semibold text-ink">
+                {r.newsUrl ? (
+                  <a href={r.newsUrl} className="text-navy hover:underline">{r.horse || "–"}</a>
+                ) : (
+                  r.horse || "–"
+                )}
+              </p>
               <p className="text-[12px] text-muted">{when(r.date)}</p>
             </div>
           </li>

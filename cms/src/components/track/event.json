@@ -18,6 +18,12 @@
     },
     "url": {
       "type": "string"
+    },
+    "tabUrl": {
+      "type": "string"
+    },
+    "newsUrl": {
+      "type": "string"
     }
   }
 }

@@ -20,7 +20,7 @@ export type Track = {
   fieldLimitMobile?: number | null;
   frontLineMobile?: number | null;
   starts?: { distance: number; mobile?: boolean | null; standing?: boolean | null }[];
-  records?: { gait: "pace" | "trot"; distance: number; start?: "mobile" | "standing" | null; mileRate?: string | null; horse?: string | null; date?: string | null }[];
+  records?: { gait: "pace" | "trot"; distance: number; start?: "mobile" | "standing" | null; mileRate?: string | null; horse?: string | null; date?: string | null; newsUrl?: string | null }[];
 };
 
 const START_COLOURS = ["#1f5fd1", "#d0491c", "#2e9a48", "#6b2fa0", "#b58a1a"];
@@ -85,7 +85,7 @@ const poly = (pts: Pt[]) => `M${pts.map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(
 
 // On a Tracks page the facts sit in their own panel (showInfo false) and the
 // records get the full width, one table above the other (stackRecords).
-export default function TrackGuide({ track, races, subtitle = "Where tonight\u2019s races start", showInfo = true, stackRecords = false, showRecords = true }: { track: Track; races: Race[]; subtitle?: string; showInfo?: boolean; stackRecords?: boolean; showRecords?: boolean }) {
+export default function TrackGuide({ track, races, subtitle = "Where tonight\u2019s races start", showInfo = true, stackRecords = false, showRecords = true, showHead = true }: { track: Track; races: Race[]; subtitle?: string; showInfo?: boolean; stackRecords?: boolean; showRecords?: boolean; showHead?: boolean }) {
   const [iso, setIso] = useState(true);
   const g = projector(track, iso);
 
@@ -127,11 +127,15 @@ export default function TrackGuide({ track, races, subtitle = "Where tonight\u20
   return (
     <section className="tg" aria-label={`${track.name} track guide`}>
       <div className="tg-head">
-        <div>
-          <p className="tg-kicker">Track guide{track.region ? ` · ${track.region}` : ""}</p>
-          <h3>{track.name}</h3>
-          <p className="tg-sub">{subtitle}</p>
-        </div>
+        {showHead ? (
+          <div>
+            <p className="tg-kicker">Track guide{track.region ? ` · ${track.region}` : ""}</p>
+            <h3>{track.name}</h3>
+            <p className="tg-sub">{subtitle}</p>
+          </div>
+        ) : (
+          <span />
+        )}
         <div className="tg-views" role="group" aria-label="View">
           <button type="button" aria-pressed={iso} onClick={() => setIso(true)}>
             3D view
@@ -264,6 +268,7 @@ export default function TrackGuide({ track, races, subtitle = "Where tonight\u20
           })}
         </svg>
         <ul className="tg-legend">
+          {!showHead && <li className="font-semibold text-ink">Start positions and quarter poles:</li>}
           {starts.map(([d], i) => (
             <li key={d}>
               <span style={{ background: START_COLOURS[i % START_COLOURS.length] }} /> {d}m start

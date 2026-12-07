@@ -34,6 +34,20 @@
       "type": "boolean",
       "default": false
     },
+    "status": {
+      "type": "enumeration",
+      "enum": [
+        "metro",
+        "provincial",
+        "country"
+      ]
+    },
+    "tabCode": {
+      "type": "string"
+    },
+    "abbreviation": {
+      "type": "string"
+    },
     "priority": {
       "type": "integer",
       "min": 1
@@ -53,6 +67,9 @@
       "type": "integer"
     },
     "straight": {
+      "type": "integer"
+    },
+    "turnRadius": {
       "type": "integer"
     },
     "direction": {
