@@ -4,6 +4,7 @@ import { useState } from "react";
 import MenuLink from "@/components/MenuLink";
 import type { MenuItem } from "@/lib/menu";
 import { Chevron, useDropdown } from "@/components/NavDropdown";
+import TracksMenu, { TracksMobileList, type TrackLink } from "@/components/header/TracksMenu";
 
 // The header bar's menu: plain links, and dropdowns that open on hover, click
 // or keyboard (useDropdown). Computers only; phones use MobileNav.
@@ -29,12 +30,14 @@ function Dropdown({ item }: { item: MenuItem }) {
   );
 }
 
-export default function HeaderNav({ menu }: { menu: MenuItem[] }) {
+export default function HeaderNav({ menu, tracks = [] }: { menu: MenuItem[]; tracks?: TrackLink[] }) {
   return (
     <nav aria-label="Primary" className="hidden lg:block">
       <ul className="flex items-center">
         {menu.map((item, i) => (
-          <li key={`${item.title}-${i}`}>{item.items.length ? <Dropdown item={item} /> : <MenuLink item={item} className={ITEM} />}</li>
+          <li key={`${item.title}-${i}`}>
+            {item.mega === "tracks" && tracks.length ? <TracksMenu tracks={tracks} /> : item.items.length ? <Dropdown item={item} /> : <MenuLink item={item} className={ITEM} />}
+          </li>
         ))}
       </ul>
     </nav>
@@ -43,7 +46,7 @@ export default function HeaderNav({ menu }: { menu: MenuItem[] }) {
 
 // Phones and narrow windows: a menu button that opens the whole menu under the
 // bar, groups folding open one at a time.
-export function MobileNav({ menu, signedIn }: { menu: MenuItem[]; signedIn: boolean }) {
+export function MobileNav({ menu, signedIn, tracks = [] }: { menu: MenuItem[]; signedIn: boolean; tracks?: TrackLink[] }) {
   const [open, setOpen] = useState(false);
   const [group, setGroup] = useState<number | null>(null);
   const close = () => {
@@ -68,7 +71,19 @@ export function MobileNav({ menu, signedIn }: { menu: MenuItem[]; signedIn: bool
           <ul className="wrap">
             {menu.map((item, i) => (
               <li key={`${item.title}-${i}`} className="border-b border-white/10">
-                {item.items.length ? (
+                {item.mega === "tracks" && tracks.length ? (
+                  <>
+                    <button
+                      type="button"
+                      aria-expanded={group === i}
+                      onClick={() => setGroup(group === i ? null : i)}
+                      className="font-ui flex w-full items-center justify-between py-3.5 text-[16px] font-semibold uppercase tracking-[0.04em] text-white"
+                    >
+                      {item.title} <Chevron className={`transition-transform ${group === i ? "rotate-180" : ""}`} />
+                    </button>
+                    {group === i && <TracksMobileList tracks={tracks} onPick={close} />}
+                  </>
+                ) : item.items.length ? (
                   <>
                     <button
                       type="button"

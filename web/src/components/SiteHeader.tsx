@@ -3,6 +3,8 @@ import { cookies } from "next/headers";
 import HeaderNav, { HeaderSearch, MobileNav } from "@/components/header/HeaderNav";
 import { getMenu, headerMenu, type MenuItem } from "@/lib/menu";
 import { READER } from "@/lib/reader";
+import { listTracks } from "@/lib/api";
+import type { TrackLink } from "@/components/header/TracksMenu";
 
 // The masthead: one slim navy bar that stays at the top while reading. The
 // wordmark on the left (it goes home), the menu (edited in Strapi under
@@ -14,6 +16,7 @@ export default async function SiteHeader() {
   const signedIn = !!(await cookies()).get(READER)?.value;
   const isLogin = (i: MenuItem) => i.href === "/login/" || i.title.toLowerCase() === "login";
   const menu = headerMenu((await getMenu("main-menu")).filter((i) => !isLogin(i)));
+  const tracks: TrackLink[] = (await listTracks()).map((t) => ({ name: t.name, slug: t.slug, region: t.region ?? null, country: t.country ?? null, metro: !!t.metro }));
   return (
     <header className="sticky top-0 z-40 bg-navy shadow-[0_1px_0_rgba(255,255,255,0.08)]">
       <div className="wrap flex h-16 items-center gap-4">
@@ -26,7 +29,7 @@ export default async function SiteHeader() {
         </Link>
 
         <div className="ml-4 hidden lg:block xl:ml-8">
-          <HeaderNav menu={menu} />
+          <HeaderNav menu={menu} tracks={tracks} />
         </div>
 
         <div className="ml-auto flex items-center gap-1">
@@ -42,7 +45,7 @@ export default async function SiteHeader() {
               <path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" strokeLinecap="round" />
             </svg>
           </Link>
-          <MobileNav menu={menu} signedIn={signedIn} />
+          <MobileNav menu={menu} signedIn={signedIn} tracks={tracks} />
         </div>
       </div>
     </header>

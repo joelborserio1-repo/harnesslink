@@ -3,7 +3,7 @@
 // article sitemap, a Google News sitemap of the last 48 hours, and an archive
 // sitemap of section, country, page, writer and tag URLs, event pages (The
 // Eureka) and The Insider's past editions (/edition/<slug>/, as on WordPress).
-import { articlePath, isFormGuide, sitemapArchives, sitemapArticles, listArticles, listEventPageSlugs, listInsiderEditions } from "@/lib/api";
+import { articlePath, isFormGuide, sitemapArchives, sitemapArticles, listArticles, listEventPageSlugs, listInsiderEditions, listTracks } from "@/lib/api";
 
 export const PER_PAGE = 10_000;
 const NEWS_WINDOW_MS = 48 * 60 * 60 * 1000;
@@ -70,7 +70,7 @@ ${urls.join("\n")}
 }
 
 export async function archivesXml() {
-  const [a, events, editions] = await Promise.all([sitemapArchives(), listEventPageSlugs(), listInsiderEditions()]);
+  const [a, events, editions, tracks] = await Promise.all([sitemapArchives(), listEventPageSlugs(), listInsiderEditions(), listTracks()]);
   const paths = [
     ...events.map((s) => `/${s}/`),
     "/the-insider/",
@@ -83,6 +83,8 @@ export async function archivesXml() {
     ...a.tags.map((s) => `/tag/${s}/`),
     "/directory/",
     "/form-guide/",
+    "/tracks/",
+    ...tracks.map((t) => `/tracks/${t.slug}/`),
   ];
   const urls = [...new Set(paths)].map((p) => `<url><loc>${SITE}${p}</loc><changefreq>daily</changefreq></url>`);
   return `<?xml version="1.0" encoding="UTF-8"?>

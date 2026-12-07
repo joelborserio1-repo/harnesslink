@@ -10,6 +10,7 @@ export type MenuItem = {
   external: boolean; // another site: opens in a new tab
   flag: string | null;
   items: MenuItem[];
+  mega?: "tracks"; // shown as the Tracks mega menu (components/header/TracksMenu.tsx)
 };
 
 const STRAPI_URL = (process.env.STRAPI_URL || "http://127.0.0.1:1337").replace(/\/$/, "");
@@ -119,7 +120,7 @@ const DEFAULT_FOOTER: MenuItem[] = [
   link("Directory", "/directory/"),
 ];
 
-// The header bar: News · Racing · The Insider · Podcasts · Writers · Directory,
+// The header bar: News · Racing · Tracks (a searchable mega menu of every track) · The Insider · Directory · More (Podcasts, Writers),
 // then More for anything else in Strapi's "Main menu". No country menus: News,
 // Fields and Results are single pages with the country as a filter on the page
 // (lib/countryPref.ts). Racing opens Fields, Results, Feature Races and the race
@@ -133,16 +134,15 @@ export function headerMenu(menu: MenuItem[]): MenuItem[] {
   const directory = menu.find((i) => /directory/i.test(i.title) || i.href === "/directory/");
   const top: MenuItem[] = [
     link("The Insider", "/the-insider/"),
-    link("Podcasts", "/podcasts/"),
-    link("Writers", "/writers/"),
     ...(directory ? [{ ...directory, items: [] as MenuItem[] }] : []),
   ];
+  // Podcasts and Writers are kept off the bar, under More.
+  const extras: MenuItem[] = [link("Podcasts", "/podcasts/"), link("Writers", "/writers/")];
   const taken = new Set(top.map((i) => i.href));
   const skip = (i: MenuItem) =>
     ["news", "racing", "login"].includes(i.title.toLowerCase()) || i.href === "/form-guide/" || taken.has(i.href);
   const seen = new Set<string>();
-  const more = menu
-    .filter((i) => !skip(i))
+  const more = [...extras, ...menu.filter((i) => !skip(i))]
     .flatMap((i) => (i.items.length ? i.items : [i]))
     .filter((i) => i.href && !taken.has(i.href) && !seen.has(i.href) && (seen.add(i.href), true));
   const featureItem: MenuItem[] =
@@ -153,7 +153,8 @@ export function headerMenu(menu: MenuItem[]): MenuItem[] {
         : [];
   return [
     link("News", "/news/"),
-    heading("Racing", [link("Fields", "/fields/"), link("Results", "/results/"), link("Tracks", "/tracks/"), ...featureItem, ...calendars]),
+    heading("Racing", [link("Fields", "/fields/"), link("Results", "/results/"), ...featureItem, ...calendars]),
+    { ...link("Tracks", "/tracks/"), mega: "tracks" as const },
     ...top,
     ...(more.length ? [heading("More", more)] : []),
   ];
