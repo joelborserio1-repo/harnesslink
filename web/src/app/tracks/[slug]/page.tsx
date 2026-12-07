@@ -64,7 +64,8 @@ export default async function TrackPage({ params }: Params) {
       </header>
 
       {/* The 3D track first: the picture readers come for. */}
-      {t.circumference ? (
+      {/* Drawn only with both measurements: the oval is built from them. */}
+      {t.circumference && t.straight ? (
         <div className="mb-7">
           <TrackGuide track={t} races={startRaces} subtitle="Start positions and quarter poles" showInfo={false} showRecords={false} />
         </div>
