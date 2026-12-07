@@ -322,7 +322,7 @@ function About({ event }: { event: EventPage }) {
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:items-start">
         <div>
           {event.about.subheading && <p className="font-headline mb-4 text-[22px] font-semibold leading-snug text-navy">{event.about.subheading}</p>}
-          <div className="text-[15px] leading-[1.7] text-[#33363d] [&_a]:text-navy [&_a]:underline [&_p]:mb-4 [&_p:last-child]:mb-0" dangerouslySetInnerHTML={{ __html: event.about.html || "" }} />
+          <div className="text-[15px] leading-[1.7] text-[#33363d] [&_a]:text-navy [&_a]:underline [&_p]:mb-4 [&_p:last-child]:mb-0 [&_h3]:font-headline [&_h3]:mb-2 [&_h3]:mt-7 [&_h3:first-child]:mt-0 [&_h3]:text-[21px] [&_h3]:font-bold [&_h3]:text-navy [&_ul]:mb-4 [&_ul]:list-disc [&_ul]:pl-5 [&_li]:mb-1.5 [&_strong]:text-ink" dangerouslySetInnerHTML={{ __html: event.about.html || "" }} />
           {boxes.length > 0 && (
             <dl className="mt-6 grid grid-cols-2 border-l border-t border-line">
               {boxes.map(([label, value]) => (
