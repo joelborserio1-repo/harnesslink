@@ -83,7 +83,7 @@ function projector(track: Track, iso: boolean) {
 
 const poly = (pts: Pt[]) => `M${pts.map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join("L")}Z`;
 
-export default function TrackGuide({ track, races }: { track: Track; races: Race[] }) {
+export default function TrackGuide({ track, races, subtitle = "Where tonight\u2019s races start" }: { track: Track; races: Race[]; subtitle?: string }) {
   const [iso, setIso] = useState(true);
   const g = projector(track, iso);
 
@@ -128,7 +128,7 @@ export default function TrackGuide({ track, races }: { track: Track; races: Race
         <div>
           <p className="tg-kicker">Track guide{track.region ? ` · ${track.region}` : ""}</p>
           <h3>{track.name}</h3>
-          <p className="tg-sub">Where tonight&rsquo;s races start</p>
+          <p className="tg-sub">{subtitle}</p>
         </div>
         <div className="tg-views" role="group" aria-label="View">
           <button type="button" aria-pressed={iso} onClick={() => setIso(true)}>

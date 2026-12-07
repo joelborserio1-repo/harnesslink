@@ -123,7 +123,7 @@ const DEFAULT_FOOTER: MenuItem[] = [
 // then More for anything else in Strapi's "Main menu". No country menus: News,
 // Fields and Results are single pages with the country as a filter on the page
 // (lib/countryPref.ts). Racing opens Fields, Results, Feature Races and the race
-// calendars. The form guide is not in the menu (its pages still work).
+// calendars and Tracks. The form guide is not in the menu (its pages still work).
 export function headerMenu(menu: MenuItem[]): MenuItem[] {
   const flat = (items: MenuItem[]): MenuItem[] => items.flatMap((i) => (i.items.length ? flat(i.items) : [i]));
   const racing = menu.find((i) => i.title.toLowerCase() === "racing");
@@ -153,7 +153,7 @@ export function headerMenu(menu: MenuItem[]): MenuItem[] {
         : [];
   return [
     link("News", "/news/"),
-    heading("Racing", [link("Fields", "/fields/"), link("Results", "/results/"), ...featureItem, ...calendars]),
+    heading("Racing", [link("Fields", "/fields/"), link("Results", "/results/"), link("Tracks", "/tracks/"), ...featureItem, ...calendars]),
     ...top,
     ...(more.length ? [heading("More", more)] : []),
   ];

@@ -138,7 +138,8 @@ export default function RaceAnalysis({ data, track }: { data: Data; track?: Trac
 
         <RaceIndex races={races} data={data} tz={meeting.timezone} hasTips={hasTips} />
 
-        {track && (
+        {/* Only a track with its oval measured (circumference) can be drawn. */}
+        {track?.circumference && (
           <details className="ra-fold">
             <summary>
               <span>Track guide: {track.name}</span>

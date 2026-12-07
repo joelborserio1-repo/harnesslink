@@ -1,0 +1,23 @@
+{
+  "collectionName": "components_track_events",
+  "info": {
+    "displayName": "Main event",
+    "description": "A feature race run at the track"
+  },
+  "options": {},
+  "attributes": {
+    "name": {
+      "type": "string",
+      "required": true
+    },
+    "when": {
+      "type": "string"
+    },
+    "note": {
+      "type": "string"
+    },
+    "url": {
+      "type": "string"
+    }
+  }
+}

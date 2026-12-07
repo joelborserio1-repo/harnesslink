@@ -5,28 +5,92 @@
     "singularName": "track",
     "pluralName": "tracks",
     "displayName": "Track",
-    "description": "Track guides shown on Harness Analyst form guides: the oval, start positions, track facts, records and weather."
+    "description": "Track guides: the public Tracks pages (description, main events, weather, facts, records) and the Harness Analyst form guides."
   },
   "options": {
     "draftAndPublish": false
   },
   "pluginOptions": {},
   "attributes": {
-    "name": { "type": "string", "required": true },
-    "slug": { "type": "uid", "targetField": "name" },
-    "venueNames": { "type": "string", "required": true },
-    "country": { "type": "string" },
-    "region": { "type": "string" },
-    "circumference": { "type": "integer" },
-    "straight": { "type": "integer" },
-    "direction": { "type": "enumeration", "enum": ["anticlockwise", "clockwise"], "default": "anticlockwise" },
-    "sprintLane": { "type": "boolean", "default": false },
-    "fieldLimitMobile": { "type": "integer" },
-    "frontLineMobile": { "type": "integer" },
-    "latitude": { "type": "decimal" },
-    "longitude": { "type": "decimal" },
-    "starts": { "type": "component", "repeatable": true, "component": "track.start" },
-    "records": { "type": "component", "repeatable": true, "component": "track.record" },
-    "notes": { "type": "text" }
+    "name": {
+      "type": "string",
+      "required": true
+    },
+    "slug": {
+      "type": "uid",
+      "targetField": "name"
+    },
+    "venueNames": {
+      "type": "string",
+      "required": true
+    },
+    "country": {
+      "type": "string"
+    },
+    "region": {
+      "type": "string"
+    },
+    "metro": {
+      "type": "boolean",
+      "default": false
+    },
+    "priority": {
+      "type": "integer",
+      "min": 1
+    },
+    "tagline": {
+      "type": "string"
+    },
+    "description": {
+      "type": "text"
+    },
+    "mainEvents": {
+      "type": "component",
+      "repeatable": true,
+      "component": "track.event"
+    },
+    "circumference": {
+      "type": "integer"
+    },
+    "straight": {
+      "type": "integer"
+    },
+    "direction": {
+      "type": "enumeration",
+      "enum": [
+        "anticlockwise",
+        "clockwise"
+      ],
+      "default": "anticlockwise"
+    },
+    "sprintLane": {
+      "type": "boolean",
+      "default": false
+    },
+    "fieldLimitMobile": {
+      "type": "integer"
+    },
+    "frontLineMobile": {
+      "type": "integer"
+    },
+    "latitude": {
+      "type": "decimal"
+    },
+    "longitude": {
+      "type": "decimal"
+    },
+    "starts": {
+      "type": "component",
+      "repeatable": true,
+      "component": "track.start"
+    },
+    "records": {
+      "type": "component",
+      "repeatable": true,
+      "component": "track.record"
+    },
+    "notes": {
+      "type": "text"
+    }
   }
 }

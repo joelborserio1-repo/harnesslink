@@ -648,6 +648,44 @@ async function trackFor(venue: string): Promise<Track | null> {
   return (data?.data || []).find((t) => String(t.venueNames || "").split(",").some((n) => n.trim().toLowerCase() === v)) || null;
 }
 
+// ---- Tracks (public Tracks pages) ----
+
+export type TrackEvent = { name: string; when?: string | null; note?: string | null; url?: string | null };
+export type TrackPage = Track & {
+  slug: string;
+  metro?: boolean | null;
+  priority?: number | null;
+  tagline?: string | null;
+  description?: string | null;
+  latitude?: number | string | null;
+  longitude?: number | string | null;
+  mainEvents?: TrackEvent[];
+  notes?: string | null;
+  venueNames?: string | null;
+};
+
+// Every track, metro first in the newsroom's priority order, then the rest by name.
+export async function listTracks(): Promise<TrackPage[]> {
+  const data = await strapi<List<TrackPage>>("/tracks", {
+    populate: { mainEvents: true },
+    pagination: { pageSize: 200 },
+  });
+  return (data?.data || []).filter((t) => t.slug).sort((a, b) =>
+    Number(!!b.metro) - Number(!!a.metro) ||
+    (a.priority ?? 999) - (b.priority ?? 999) ||
+    a.name.localeCompare(b.name)
+  );
+}
+
+export async function getTrack(slug: string): Promise<TrackPage | null> {
+  const data = await strapi<List<TrackPage>>("/tracks", {
+    filters: { slug: { $eq: slug } },
+    populate: { starts: true, records: true, mainEvents: true },
+    pagination: { pageSize: 1 },
+  });
+  return data?.data?.[0] || null;
+}
+
 // The story published just before / after (the live site's Previous / Next).
 async function neighbour(slug: string, published: string, direction: "older" | "newer") {
   const data = await strapi<List<SArticle>>("/articles", {
