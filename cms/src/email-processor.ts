@@ -359,7 +359,7 @@ export async function freeSlug(strapi: Core.Strapi, base: string, table: string,
   return `${root}-${Date.now()}`;
 }
 
-async function uploadPhoto(strapi: Core.Strapi, a: Attachment, caption: string, alt: string) {
+export async function uploadPhoto(strapi: Core.Strapi, a: Attachment, caption: string, alt: string) {
   const dir = await mkdtemp(join(tmpdir(), 'hl-intake-'));
   try {
     const name = (a.filename || `photo.${a.contentType.split('/')[1]}`).replace(/[^\w.-]+/g, '-');
@@ -392,7 +392,7 @@ async function archivePhoto(strapi: Core.Strapi, terms: string[]) {
   return null;
 }
 
-async function findOrCreateAuthor(strapi: Core.Strapi, name: string) {
+export async function findOrCreateAuthor(strapi: Core.Strapi, name: string) {
   const clean = name.replace(/^by\s+/i, '').trim().slice(0, 120);
   if (!clean) return null;
   const existing = await strapi.db.connection('authors').whereRaw('lower(name) = lower(?)', [clean]).first('document_id');

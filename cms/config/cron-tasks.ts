@@ -1,6 +1,7 @@
 import type { Core } from '@strapi/strapi';
 import { buildRoundups, processWaiting } from '../src/email-processor';
 import { sendRecap } from '../src/story-stats';
+import { importPartnerNews } from '../src/partner-news';
 
 // Scheduled publishing on Strapi's built-in cron (Strapi's own Releases
 // scheduler is a paid feature). An editor fills in "Scheduled for" on a draft;
@@ -13,6 +14,14 @@ export default {
       await processWaiting(strapi);
     },
     options: { rule: '*/5 * * * *' },
+  },
+  // Partner news (SA Trots, Racing Queensland): new stories become drafts.
+  // Every 30 minutes, at :07 and :37. src/partner-news.ts.
+  importPartnerNews: {
+    task: async ({ strapi }: { strapi: Core.Strapi }) => {
+      await importPartnerNews(strapi);
+    },
+    options: { rule: '7,37 * * * *' },
   },
   // Minor emailed news → one News Briefs draft per region, Wednesdays 6am Sydney time.
   buildEmailRoundups: {
