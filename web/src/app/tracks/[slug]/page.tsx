@@ -6,6 +6,7 @@ import type { Race } from "@/lib/analysis";
 import { trackWeather } from "@/lib/trackWeather";
 import TrackGuide from "@/components/analysis/TrackGuide";
 import TrackWeatherPanel from "@/components/tracks/TrackWeatherPanel";
+import TrackRecords from "@/components/tracks/TrackRecords";
 
 export const revalidate = 300;
 
@@ -62,6 +63,13 @@ export default async function TrackPage({ params }: Params) {
         {t.region && <p className="meta mt-1">{[t.region, t.country].filter(Boolean).join(", ")}</p>}
       </header>
 
+      {/* The 3D track first: the picture readers come for. */}
+      {t.circumference ? (
+        <div className="mb-7">
+          <TrackGuide track={t} races={startRaces} subtitle="Start positions and quarter poles" showInfo={false} showRecords={false} />
+        </div>
+      ) : null}
+
       <div className="grid gap-7 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
         <div className="min-w-0 space-y-7">
           {paras.length > 0 && (
@@ -74,13 +82,16 @@ export default async function TrackPage({ params }: Params) {
             </section>
           )}
 
+          <TrackRecords records={records} />
+
           {!!t.mainEvents?.length && (
             <section className="sheet px-6 py-6 sm:px-8" aria-labelledby="ev-h">
-              <h2 id="ev-h" className="rule-head">Main events</h2>
-              <ul className="mt-2 divide-y divide-line">
+              <h2 id="ev-h" className="font-headline text-[26px] font-bold text-navy">Main events</h2>
+              <ul className="mt-3 divide-y divide-line border-y border-line">
                 {t.mainEvents.map((e) => (
-                  <li key={e.name} className="grid gap-1 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-baseline sm:gap-4">
-                    <div>
+                  <li key={e.name} className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-4 py-3">
+                    <span className="text-[12px] font-bold uppercase tracking-[0.12em] text-[color:var(--color-accent)]">{e.when || "\u00a0"}</span>
+                    <div className="min-w-0">
                       {e.url ? (
                         <Link href={e.url} className="font-headline text-[19px] font-bold text-navy hover:underline">{e.name}</Link>
                       ) : (
@@ -88,43 +99,15 @@ export default async function TrackPage({ params }: Params) {
                       )}
                       {e.note && <p className="text-[14px] text-muted">{e.note}</p>}
                     </div>
-                    {e.when && <span className="text-[13px] font-semibold uppercase tracking-[0.08em] text-muted">{e.when}</span>}
                   </li>
                 ))}
               </ul>
             </section>
           )}
-
-          {t.circumference ? (
-            <TrackGuide track={t} races={startRaces} subtitle="Start positions and track records" showInfo={false} stackRecords />
-          ) : (
-            records.length > 0 && (
-              <section className="sheet px-6 py-6 sm:px-8" aria-labelledby="rec-h">
-                <h2 id="rec-h" className="rule-head">Track records</h2>
-                <table className="mt-2 w-full text-[14px]">
-                  <thead>
-                    <tr className="text-left text-[11px] uppercase tracking-[0.1em] text-muted">
-                      <th className="py-1">Distance</th><th className="py-1">Mile rate</th><th className="py-1">Horse</th><th className="py-1">Date</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {records.map((r, i) => (
-                      <tr key={i} className="border-t border-line">
-                        <td className="py-1.5">{r.distance}m {r.start === "standing" ? "SS" : "MS"}{r.gait === "trot" ? " (trot)" : ""}</td>
-                        <td className="py-1.5 font-semibold">{r.mileRate}</td>
-                        <td className="py-1.5">{r.horse}</td>
-                        <td className="py-1.5 text-muted">{r.date ? new Date(`${r.date}T12:00:00Z`).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : ""}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </section>
-            )
-          )}
         </div>
 
         <aside className="space-y-7">
-          {weather !== undefined && (Number.isFinite(lat) && (lat || lng) ? <TrackWeatherPanel weather={weather} place={place} /> : null)}
+          {Number.isFinite(lat) && (lat || lng) ? <TrackWeatherPanel weather={weather} place={place} /> : null}
           {facts.length > 0 && (
             <section className="sheet px-5 py-5" aria-labelledby="facts-h">
               <h2 id="facts-h" className="kicker">Track facts</h2>

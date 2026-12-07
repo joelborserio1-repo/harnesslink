@@ -85,7 +85,7 @@ const poly = (pts: Pt[]) => `M${pts.map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(
 
 // On a Tracks page the facts sit in their own panel (showInfo false) and the
 // records get the full width, one table above the other (stackRecords).
-export default function TrackGuide({ track, races, subtitle = "Where tonight\u2019s races start", showInfo = true, stackRecords = false }: { track: Track; races: Race[]; subtitle?: string; showInfo?: boolean; stackRecords?: boolean }) {
+export default function TrackGuide({ track, races, subtitle = "Where tonight\u2019s races start", showInfo = true, stackRecords = false, showRecords = true }: { track: Track; races: Race[]; subtitle?: string; showInfo?: boolean; stackRecords?: boolean; showRecords?: boolean }) {
   const [iso, setIso] = useState(true);
   const g = projector(track, iso);
 
@@ -121,8 +121,8 @@ export default function TrackGuide({ track, races, subtitle = "Where tonight\u20
   const stand = [gsA, gsB, gsC, gsD].map(g.P);
   const standH = g.iso ? 16 : 0;
 
-  const pace = (track.records || []).filter((x) => x.gait === "pace");
-  const trot = (track.records || []).filter((x) => x.gait === "trot");
+  const pace = showRecords ? (track.records || []).filter((x) => x.gait === "pace") : [];
+  const trot = showRecords ? (track.records || []).filter((x) => x.gait === "trot") : [];
 
   return (
     <section className="tg" aria-label={`${track.name} track guide`}>

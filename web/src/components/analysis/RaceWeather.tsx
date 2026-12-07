@@ -102,7 +102,7 @@ export function SkyIcon({ code, size = 56 }: { code: number | null; size?: numbe
   );
 }
 
-function WindRose({ from, speed }: { from: number | null; speed: number | null }) {
+export function WindRose({ from, speed }: { from: number | null; speed: number | null }) {
   // The arrow shows where the wind is blowing to.
   const to = ((from ?? 0) + 180) % 360;
   return (
@@ -125,7 +125,7 @@ function WindRose({ from, speed }: { from: number | null; speed: number | null }
   );
 }
 
-const Icon = {
+export const Icon = {
   thermo: (
     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden>
       <path d="M10 4a2 2 0 1 1 4 0v9.3a4 4 0 1 1-4 0z" fill="none" stroke="currentColor" strokeWidth="1.8" />
