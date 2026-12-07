@@ -5,7 +5,7 @@
     "singularName": "event-page",
     "pluralName": "event-pages",
     "displayName": "Event page",
-    "description": "A big-race hub (The Eureka, Blacks A Fake…): countdown, news, TAB odds or rankings, social feed, previous winners, about, slot holders, associates and a track guide."
+    "description": "A big-race hub (The Eureka, Blacks A Fake\u2026): countdown, news, TAB odds or rankings, social feed, previous winners, about, slot holders, associates and a track guide."
   },
   "options": {
     "draftAndPublish": true
@@ -21,6 +21,10 @@
       "required": true,
       "unique": true,
       "regex": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "path": {
+      "type": "string",
+      "unique": true
     },
     "subtitle": {
       "type": "string"

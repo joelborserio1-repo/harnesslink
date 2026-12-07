@@ -666,6 +666,7 @@ export type TrackPage = Track & {
   tabCode?: string | null;
   abbreviation?: string | null;
   turnRadius?: number | null;
+  mapSvg?: string | null; // the newsroom's own drawn track map (an <svg>), shown in place of the generated one
 };
 
 // Every track, metro first in the newsroom's priority order, then the rest by name.
@@ -1028,6 +1029,7 @@ type SEventMedia = { url: string; width?: number | null; height?: number | null;
 type SEventPage = {
   title: string;
   slug: string;
+  path?: string | null; // a nested address, e.g. racing/australia/australian-feature-races/wa-pacing-cup
   subtitle?: string | null;
   logo?: SEventMedia;
   heroImage?: SEventMedia;
@@ -1093,11 +1095,12 @@ export type EventOdds = {
 const eventImage = (m: SEventMedia | undefined, alt = ""): EventImage =>
   m?.url ? { src: media(m.url), width: m.width ?? null, height: m.height ?? null, alt: m.alternativeText || alt } : null;
 
-export async function getEventPage(slug: string) {
-  if (!/^[a-z0-9][a-z0-9-]*$/.test(slug)) return null;
+// An event page by its slug (/<slug>/) or, with byPath, by its nested address.
+export async function getEventPage(key: string, { byPath = false } = {}) {
+  if (byPath ? !/^[a-z0-9][a-z0-9/-]*$/.test(key) : !/^[a-z0-9][a-z0-9-]*$/.test(key)) return null;
   const img = { fields: ["url", "width", "height", "alternativeText"] };
   const data = await strapi<List<SEventPage>>("/event-pages", {
-    filters: { slug: { $eq: slug } },
+    filters: byPath ? { path: { $eq: key } } : { slug: { $eq: key } },
     populate: {
       logo: img,
       heroImage: img,
@@ -1129,7 +1132,8 @@ export async function getEventPage(slug: string) {
   return {
     title: e.title,
     slug: e.slug,
-    url: `/${e.slug}/`,
+    path: e.path || null,
+    url: e.path ? `/${e.path}/` : `/${e.slug}/`,
     subtitle: e.subtitle ?? null,
     logo: eventImage(e.logo, e.title),
     hero: eventImage(e.heroImage),
@@ -1224,7 +1228,7 @@ export async function getEventPage(slug: string) {
     seo: {
       title: seo.metaTitle || `${e.title}${e.subtitle ? ` – ${e.subtitle}` : ""} | Harnesslink`,
       description: seo.metaDescription || e.subtitle || null,
-      canonical_url: seo.canonicalUrl || `${SITE}/${e.slug}/`,
+      canonical_url: seo.canonicalUrl || `${SITE}/${e.path || e.slug}/`,
       robots: seo.robots || "index,follow",
       og_title: seo.ogTitle ?? null,
       og_description: seo.ogDescription ?? null,

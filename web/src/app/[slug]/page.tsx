@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { draftMode } from "next/headers";
 import { isFormGuide, getArticle, getEventOdds, getEventPage, getPage, listArticles, type ArticleFull, type EventPage } from "@/lib/api";
 import EventView from "@/components/event/EventView";
+import { sportsEventJsonLd } from "@/components/event/eventJsonLd";
 import StaticPageView from "@/components/StaticPageView";
 import { formatDate, formatTime } from "@/lib/format";
 import Breadcrumbs, { type Crumb } from "@/components/article/Breadcrumbs";
@@ -121,21 +122,6 @@ function newsArticleJsonLd(article: ArticleFull) {
   };
 }
 
-function sportsEventJsonLd(event: EventPage) {
-  return {
-    "@context": "https://schema.org",
-    "@type": "SportsEvent",
-    name: event.title,
-    description: event.seo.description ?? undefined,
-    url: event.seo.canonical_url,
-    startDate: event.start ?? undefined,
-    sport: "Harness racing",
-    location: event.facts.venue
-      ? { "@type": "Place", name: event.facts.venue, address: event.facts.location ?? undefined }
-      : undefined,
-    image: event.hero?.src ?? event.logo?.src ?? undefined,
-  };
-}
 
 export default async function ArticlePage({ params }: Params) {
   const { slug } = await params;
@@ -147,6 +133,8 @@ export default async function ArticlePage({ params }: Params) {
     if (!page) {
       const event = await getEventPage(slug);
       if (!event) notFound();
+      // Pages given a nested address (feature races) live there; the root slug forwards.
+      if (event.path) permanentRedirect(event.url);
       const odds = event.odds.show ? await getEventOdds(event.slug) : null;
       return (
         <>

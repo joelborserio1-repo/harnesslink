@@ -113,6 +113,27 @@ export default function TrackGuide({ track, races, subtitle = "Where tonight\u20
     return { p, l: { x: Math.min(W - 70, Math.max(70, o.x)), y: o.y } };
   };
 
+  // Start labels, placed so none overlaps another or the finish label: each
+  // box is sized to its text, then lifted (3D) or slid along (flat) until clear.
+  type Box = { x: number; y: number; w: number; h: number };
+  const hit = (a: Box, b: Box) => a.x < b.x + b.w + 6 && b.x < a.x + a.w + 6 && a.y < b.y + b.h + 6 && b.y < a.y + a.h + 6;
+  const finishCall = callout(g.finish, 74);
+  const placed: Box[] = [{ x: finishCall.l.x - 36, y: finishCall.l.y - 22, w: 72, h: 24 }];
+  const labels = starts.map(([d, kinds]) => {
+    const s = g.finish - (d % g.C);
+    const sub = `${[...kinds].join(" · ") || "Start"}${d > g.C ? ` · ${Math.floor(d / g.C)} lap${d >= 2 * g.C ? "s" : ""} + ${d % g.C}m` : ""}`;
+    const w = Math.max(124, Math.ceil(sub.length * 6.4) + 20);
+    let { p, l } = callout(s, 92);
+    let box = { x: l.x - w / 2, y: l.y - 34, w, h: 36 };
+    for (let n = 0; n < 12 && placed.some((b) => hit(box, b)); n++) {
+      if (g.iso && box.y - 44 > 4) l = { x: l.x, y: l.y - 44 };
+      else l = { x: Math.min(W - w / 2 - 4, Math.max(w / 2 + 4, l.x + (n % 2 ? -1 : 1) * (w + 12) * Math.ceil((n + 1) / 2))), y: l.y };
+      box = { x: l.x - w / 2, y: l.y - 34, w, h: 36 };
+    }
+    placed.push(box);
+    return { d, s, sub, w, p, l };
+  });
+
   // Grandstand: outside the home straight, level with the finish.
   const gsA = g.at(g.finish - 70, LANE / 2 + 16);
   const gsB = g.at(g.finish + 30, LANE / 2 + 16);
@@ -230,7 +251,7 @@ export default function TrackGuide({ track, races, subtitle = "Where tonight\u20
           {(() => {
             const a = g.P(g.at(g.finish, -LANE / 2));
             const b = g.P(g.at(g.finish, LANE / 2));
-            const { p, l } = callout(g.finish, 74);
+            const { p, l } = finishCall;
             return (
               <g>
                 <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#111" strokeWidth={4} strokeDasharray="3 3" />
@@ -244,24 +265,21 @@ export default function TrackGuide({ track, races, subtitle = "Where tonight\u20
           })()}
 
           {/* Tonight's starts. */}
-          {starts.map(([d, kinds], i) => {
-            const s = g.finish - (d % g.C);
+          {labels.map(({ d, s, sub, w, p, l }, i) => {
             const colour = START_COLOURS[i % START_COLOURS.length];
             const a = g.P(g.at(s, -LANE / 2));
             const b = g.P(g.at(s, LANE / 2));
-            const { p, l } = callout(s, 92 + (i % 2) * 34);
             return (
               <g key={d}>
                 <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={colour} strokeWidth={4.5} />
                 <line x1={p.x} y1={p.y} x2={l.x} y2={l.y} stroke={colour} strokeWidth={1.6} />
                 <circle cx={p.x} cy={p.y} r={3} fill={colour} />
-                <rect x={l.x - 62} y={l.y - 34} width={124} height={36} fill={colour} />
+                <rect x={l.x - w / 2} y={l.y - 34} width={w} height={36} fill={colour} />
                 <text x={l.x} y={l.y - 16} textAnchor="middle" className="tg-start">
                   {d}m START
                 </text>
                 <text x={l.x} y={l.y - 4} textAnchor="middle" className="tg-startsub">
-                  {[...kinds].join(" · ") || "Start"}
-                  {d > g.C ? ` · ${Math.floor(d / g.C)} lap${d >= 2 * g.C ? "s" : ""} + ${d % g.C}m` : ""}
+                  {sub}
                 </text>
               </g>
             );

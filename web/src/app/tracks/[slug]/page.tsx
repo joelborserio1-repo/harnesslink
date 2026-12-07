@@ -7,6 +7,7 @@ import { trackWeather } from "@/lib/trackWeather";
 import TrackGuide from "@/components/analysis/TrackGuide";
 import TrackWeatherPanel from "@/components/tracks/TrackWeatherPanel";
 import TrackRecords from "@/components/tracks/TrackRecords";
+import TrackMapSvg from "@/components/tracks/TrackMapSvg";
 
 export const revalidate = 300;
 
@@ -74,7 +75,11 @@ export default async function TrackPage({ params }: Params) {
 
       {/* The 3D track first: the picture readers come for. */}
       {/* Drawn only with both measurements: the oval is built from them. */}
-      {t.circumference && t.straight ? (
+      {t.mapSvg ? (
+        <div className="mb-7">
+          <TrackMapSvg svg={t.mapSvg} name={t.name} />
+        </div>
+      ) : t.circumference && t.straight ? (
         <div className="mb-7">
           <TrackGuide track={t} races={startRaces} showInfo={false} showRecords={false} showHead={false} />
         </div>

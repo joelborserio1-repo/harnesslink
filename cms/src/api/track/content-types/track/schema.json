@@ -72,6 +72,9 @@
     "turnRadius": {
       "type": "integer"
     },
+    "mapSvg": {
+      "type": "text"
+    },
     "direction": {
       "type": "enumeration",
       "enum": [
