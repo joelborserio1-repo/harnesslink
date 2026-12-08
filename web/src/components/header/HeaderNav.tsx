@@ -11,6 +11,23 @@ import TracksMenu, { TracksMobileList, type TrackLink } from "@/components/heade
 
 const ITEM = "font-ui flex h-16 items-center gap-1.5 whitespace-nowrap px-3 text-[15px] font-semibold uppercase tracking-[0.04em] text-white hover:text-white/75 xl:px-4";
 const SUB = "font-ui flex items-center gap-2.5 whitespace-nowrap px-5 py-2.5 text-[15px] font-medium text-white hover:bg-white/10";
+const GROUP = "font-ui block px-5 pb-1 pt-3 text-[12px] font-semibold uppercase tracking-[0.08em] text-amber";
+
+// A dropdown entry: a link, or a group (e.g. Feature Races) shown as a small
+// heading over its own links, indented.
+function DropdownEntry({ child, onPick, link, group }: { child: MenuItem; onPick: () => void; link: string; group: string }) {
+  if (!child.items.length) return <MenuLink item={child} role="menuitem" onClick={onPick} className={link} />;
+  return (
+    <div role="group" aria-label={child.title}>
+      <span className={group}>{child.title}</span>
+      <div className="pl-3">
+        {child.items.map((g, k) => (
+          <MenuLink key={`${g.title}-${k}`} item={g} role="menuitem" onClick={onPick} className={link} />
+        ))}
+      </div>
+    </div>
+  );
+}
 
 function Dropdown({ item }: { item: MenuItem }) {
   const { open, setOpen, hoverOpen, toggle, ref } = useDropdown();
@@ -22,7 +39,7 @@ function Dropdown({ item }: { item: MenuItem }) {
       {open && (
         <div role="menu" className="absolute left-0 top-full z-50 min-w-[210px] border-t-2 border-amber bg-navy py-2 shadow-[0_14px_28px_rgba(0,0,0,0.3)]">
           {item.items.map((child, i) => (
-            <MenuLink key={`${child.title}-${i}`} item={child} role="menuitem" onClick={() => setOpen(false)} className={SUB} />
+            <DropdownEntry key={`${child.title}-${i}`} child={child} onPick={() => setOpen(false)} link={SUB} group={GROUP} />
           ))}
         </div>
       )}
@@ -96,11 +113,12 @@ export function MobileNav({ menu, signedIn, tracks = [] }: { menu: MenuItem[]; s
                     {group === i && (
                       <div className="pb-2">
                         {item.items.map((child, j) => (
-                          <MenuLink
+                          <DropdownEntry
                             key={`${child.title}-${j}`}
-                            item={child}
-                            onClick={close}
-                            className="font-ui flex items-center gap-2.5 py-2 pl-3 text-[15px] text-white/90"
+                            child={child}
+                            onPick={close}
+                            link="font-ui flex items-center gap-2.5 py-2 pl-3 text-[15px] text-white/90"
+                            group="font-ui block pb-1 pl-3 pt-3 text-[12px] font-semibold uppercase tracking-[0.08em] text-amber"
                           />
                         ))}
                       </div>
