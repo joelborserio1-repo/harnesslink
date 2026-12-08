@@ -11,6 +11,7 @@ export type MenuItem = {
   flag: string | null;
   items: MenuItem[];
   mega?: "tracks"; // shown as the Tracks mega menu (components/header/TracksMenu.tsx)
+  feature?: boolean; // a feature race page: listed under Racing → Feature Races
 };
 
 const STRAPI_URL = (process.env.STRAPI_URL || "http://127.0.0.1:1337").replace(/\/$/, "");
@@ -24,7 +25,7 @@ type NavItem = {
   externalPath?: string | null;
   menuAttached?: boolean;
   related?: { slug?: string; path?: string; __contentType?: string } | null;
-  additionalFields?: { flag?: string } | null;
+  additionalFields?: { flag?: string; feature?: string | boolean } | null;
   items?: NavItem[];
 };
 
@@ -58,6 +59,7 @@ function toItem(n: NavItem): MenuItem {
     href,
     external: !!href && /^https?:/i.test(href),
     flag: n.additionalFields?.flag || null,
+    feature: n.additionalFields?.feature === true || n.additionalFields?.feature === "true",
     items: (n.items || []).filter((i) => i.menuAttached !== false).map(toItem),
   };
 }
@@ -129,7 +131,8 @@ export function headerMenu(menu: MenuItem[]): MenuItem[] {
   const flat = (items: MenuItem[]): MenuItem[] => items.flatMap((i) => (i.items.length ? flat(i.items) : [i]));
   const racing = menu.find((i) => i.title.toLowerCase() === "racing");
   const racingLinks = racing ? flat(racing.items) : [];
-  const features = racingLinks.filter((i) => /feature/i.test(i.title) && !/calendar/i.test(i.title));
+  // Feature races: the feature races page plus each race page marked "feature" in Strapi's menu.
+  const features = racingLinks.filter((i) => (i.feature || /feature/i.test(i.title)) && !/calendar/i.test(i.title));
   const calendars = racingLinks.filter((i) => /calendar/i.test(i.title));
   const directory = menu.find((i) => /directory/i.test(i.title) || i.href === "/directory/");
   const top: MenuItem[] = [
