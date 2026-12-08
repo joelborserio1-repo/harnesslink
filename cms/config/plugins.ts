@@ -81,6 +81,13 @@ const config = ({ env }: Core.Config.Shared.ConfigParams): Core.Config.Plugin =>
           enabled: true,
           options: ['au', 'nz', 'us', 'ca', 'eu', 'gb', 'se', 'fr'],
         },
+        {
+          name: 'feature',
+          label: 'Feature race',
+          description: 'Lists this race page under Racing → Feature Races in the site menu.',
+          type: 'boolean',
+          enabled: true,
+        },
       ],
     },
   },
