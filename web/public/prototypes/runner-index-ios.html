@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Runner index – Menangle (iOS)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0B5CC7}a:hover{color:#08449A}
+.ent{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 0;border-top:1px solid #EDF1F6;text-decoration:none;color:#0F1B2D}
+.sub{font-size:12px;color:#5B6576}
+</style>
+<style>body{background:#D9E0EA} button{-webkit-tap-highlight-color:transparent}</style>
+<script src="/prototypes/assets/hl-runtime.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<template id="view">
+<div style="width: 100%; max-width: 430px; margin: 0 auto; min-height: 100vh; box-sizing: border-box; background: #EEF2F8; font-family: Inter, system-ui, -apple-system, sans-serif; color: #0F1B2D; display: flex; flex-direction: column; font-variant-numeric: tabular-nums">
+
+<header style="background: #0B4FB3; color: #FFFFFF; padding: 4px 16px 12px; display: flex; flex-direction: column; gap: 12px">
+  <div style="display: flex; align-items: center; justify-content: space-between; height: 48px">
+    <a href="/horse/birdsong/" style="height: 44px; margin-left: -8px; display: flex; align-items: center; gap: 2px; color: #FFFFFF; text-decoration: none; font-size: 16px; font-weight: 500"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>Fields</a>
+    <img src="/prototypes/assets/harnesslink-logo.png" alt="HarnessLink" style="width: 30px; height: 30px; border-radius: 7px; box-shadow: 0 0 0 1px rgba(255,255,255,0.35)">
+    <span style="width: 64px"></span>
+  </div>
+  <div>
+    <h1 style="margin: 0; font-family: 'Barlow Semi Condensed', Inter, sans-serif; font-weight: 700; font-size: 30px; line-height: 1.05">Runner index</h1>
+    <div style="font-size: 13px; color: #D3E3FB; margin-top: 4px">{{scopeLabel}}</div>
+  </div>
+  <label style="display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border-radius: 10px; background: rgba(255,255,255,0.16)">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#D3E3FB" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+    <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search</span>
+    <input type="search" placeholder="Search horse, driver, trainer, sire" style="flex: 1; min-width: 0; border: 0; background: transparent; color: #FFFFFF; font-family: inherit; font-size: 15px; outline: none">
+  </label>
+  <div role="tablist" aria-label="Index type" style="display: flex; padding: 3px; border-radius: 10px; background: rgba(0,0,0,0.22)">
+    <sc-for list="{{tabs}}" as="t" hint-placeholder-count="4">
+      <button role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button>
+    </sc-for>
+  </div>
+</header>
+
+<div style="display: flex; gap: 8px; padding: 12px 16px 0">
+  <sc-for list="{{scopes}}" as="s" hint-placeholder-count="3">
+    <button aria-pressed="{{s.on}}" onClick="{{s.pick}}" style="{{s.style}}">{{s.label}}</button>
+  </sc-for>
+</div>
+
+<main style="padding: 12px 16px 16px; display: flex; gap: 6px">
+  <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+    <sc-for list="{{groups}}" as="g" hint-placeholder-count="5">
+      <section id="{{g.anchor}}" style="background: #FFFFFF; border: 1px solid #DCE3EE; border-radius: 14px; padding: 4px 14px 6px">
+        <h2 style="margin: 8px 0 4px; font-family: 'Barlow Semi Condensed', Inter, sans-serif; font-size: 22px; font-weight: 700; color: #0B3F8F">{{g.letter}}</h2>
+        <sc-for list="{{g.items}}" as="e" hint-placeholder-count="2">
+          <div>
+            <a href="{{e.href}}" class="ent">
+              <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600">{{e.name}}</span><span class="sub">{{e.sub}}</span></span>
+              <span style="font-size: 13px; font-weight: 700; color: #0B3F8F; background: #E9F1FD; padding: 3px 8px; border-radius: 6px">{{e.right}}</span>
+            </a>
+            <sc-if value="{{e.hasIcons}}" hint-placeholder-val="{{ true }}">
+              <div role="group" aria-label="Runner stats" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 0 0 8px">
+                <button aria-pressed="{{e.on.draw}}" onClick="{{e.pick.draw}}" style="{{e.st.draw}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1.5"></rect><path d="M9 5v14M15 5v14"></path></svg>Draw</button>
+                <button aria-pressed="{{e.on.form}}" onClick="{{e.pick.form}}" style="{{e.st.form}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"></path><path d="M15 7h6v6"></path></svg>Form</button>
+                <button aria-pressed="{{e.on.driver}}" onClick="{{e.pick.driver}}" style="{{e.st.driver}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16a8 8 0 0 1 16 0v2H4z"></path><path d="M12 8v4M4 16h9"></path></svg>Driver</button>
+                <button aria-pressed="{{e.on.trainer}}" onClick="{{e.pick.trainer}}" style="{{e.st.trainer}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l3 2M9 2h6"></path></svg>Trainer</button>
+              </div>
+            </sc-if>
+            <sc-if value="{{e.open}}" hint-placeholder-val="{{ false }}">
+              <p style="margin: 0 0 10px; padding: 9px 11px; border-radius: 10px; background: #E9F1FD; font-size: 13px; line-height: 1.4; color: #1B2A40">{{e.note}}</p>
+            </sc-if>
+            <sc-for list="{{e.rows}}" as="r" hint-placeholder-count="0">
+              <a href="{{r.href}}" style="display: flex; align-items: center; gap: 10px; min-height: 40px; padding-left: 12px; text-decoration: none; color: #0F1B2D; font-size: 14px; border-left: 2px solid #DCE3EE; margin-left: 4px">
+                <span style="width: 26px; font-weight: 700; color: #5B6576">{{r.no}}</span><span style="flex: 1">{{r.horse}}</span><span class="sub" style="font-weight: 600">{{r.race}}</span>
+              </a>
+            </sc-for>
+          </div>
+        </sc-for>
+      </section>
+    </sc-for>
+    <p style="margin: 4px 2px 0; font-size: 12px; line-height: 1.4; color: #5B6576">Sorted by surname for drivers and trainers. Tap a name for the profile; tap a horse for its runner profile.</p>
+  </div>
+  <nav aria-label="Jump to letter" style="width: 18px; display: flex; flex-direction: column; align-items: center; padding-top: 6px">
+    <sc-for list="{{rail}}" as="l" hint-placeholder-count="26">
+      <a href="{{l.href}}" style="{{l.style}}">{{l.ch}}</a>
+    </sc-for>
+  </nav>
+</main>
+
+<nav aria-label="Main" style="margin-top: auto; background: rgba(255,255,255,0.96); border-top: 1px solid #DCE3EE; padding: 6px 8px 28px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr))">
+  <a href="/horse/birdsong/" style="min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #5B6576; font-size: 11px; font-weight: 600"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"></path></svg>Fields</a>
+  <a href="#" style="min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #5B6576; font-size: 11px; font-weight: 600"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"></path></svg>Results</a>
+  <a href="#" style="min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #0B5CC7; font-size: 11px; font-weight: 600"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>Index</a>
+  <a href="#" style="min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #5B6576; font-size: 11px; font-weight: 600"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"></rect><path d="M8 9h8M8 13h8M8 17h5"></path></svg>News</a>
+  <a href="#" style="min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #5B6576; font-size: 11px; font-weight: 600"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg>Account</a>
+</nav>
+</div>
+</template>
+<script>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tab: 'Runners', scope: 'meeting', open: 'Birdsong:driver' }; }
+  renderVals() {
+    const R = [
+      { no: 10, horse: 'Birdsong', race: 7, meet: 'Menangle', day: 'Sat 12/12', bar: 'Fr8', form: '111x27x111 · 7 wins from 9 starts', d: ['Morris', 'Robert'], dRec: '9: 7-1-0', t: ['Morris', 'Kerryann'], tRec: '9: 7-1-0', sire: 'Huntsville' },
+      { no: 10, horse: 'Buzz Bomb', race: 1, meet: 'Menangle', day: 'Sat 12/12', bar: 'Fr10', d: ['McCarthy', 'Luke'], dRec: '2 starts, 0 wins, 0 placed' },
+      { no: 2, horse: 'Cohen The Red', race: 3, meet: 'Menangle', day: 'Sat 12/12', bar: 'Fr2', d: ['McCarthy', 'Luke'], dRec: '4 starts, 1 win (25%), 3 placed (75%)' },
+      { no: 8, horse: 'Don Hunter', race: 6, meet: 'Menangle', day: 'Sat 12/12', bar: 'Fr6', d: ['McCarthy', 'Luke'], dRec: '10 starts, 8 wins (80%), 9 placed (90%)' },
+      { no: 5, horse: 'Heeza Malteeza', race: 7, meet: 'Menangle', day: 'Sat 12/12', bar: 'Fr5', d: ['McCarthy', 'Luke'], dRec: '2 starts, 0 wins, 1 placed (50%)' },
+      { no: 5, horse: 'Huxton NZ', race: 1, meet: 'Menangle', day: 'Sat 12/12', bar: 'Fr5', t: ['Grimson', 'Jason'], tRec: '8 starts, 4 wins (50%), 7 placed (87.5%)' },
+      { no: 6, horse: 'Franco Encore NZ', race: 2, meet: 'Menangle', day: 'Sat 12/12', bar: 'Fr6', t: ['Grimson', 'Jason'], tRec: 'first start for this stable' },
+      { no: 10, horse: 'Spirit Downunder NZ', race: 3, meet: 'Menangle', day: 'Sat 12/12', bar: 'Fr10', t: ['Grimson', 'Jason'], tRec: 'first start for this stable' },
+      { no: 7, horse: 'Birkirkara', race: 8, meet: 'Bathurst', day: 'Fri 11/12', bar: 'Fr5', t: ['Grimson', 'Jason'], tRec: '2 starts, 1 win (50%), 2 placed (100%)' },
+      { no: 10, horse: 'Hesitate', race: 8, meet: 'Bathurst', day: 'Fri 11/12', bar: 'Sr2', t: ['Grimson', 'Jason'], tRec: '3 starts, 0 wins, 1 placed (33%)' },
+    ];
+    const KINDS = ['draw', 'form', 'driver', 'trainer'];
+    const noteFor = (r, k) => {
+      if (k === 'draw') return 'Barrier ' + r.bar + (r.bar[0] === 'F' ? ' (front row)' : ' (second row)') + ' · [x]% win rate from this draw at ' + r.meet + '.';
+      if (k === 'form') return r.form ? 'Form ' + r.form + '.' : 'Form: [last 5 starts] — needs the form feed.';
+      const p = k === 'driver' ? r.d : r.t, rec = k === 'driver' ? r.dRec : r.tRec;
+      if (!p) return (k === 'driver' ? 'Driver' : 'Trainer') + ': [name] — not in the sample data yet.';
+      return p[1] + ' ' + p[0] + ' has a [x]% strike rate over the last 14 days. With this horse: ' + rec + '.';
+    };
+    const iconBits = (r) => {
+      const on = {}, pick = {}, st = {};
+      KINDS.forEach((k) => {
+        const id = r.horse + ':' + k, sel = this.state.open === id;
+        on[k] = sel ? 'true' : 'false';
+        pick[k] = () => this.setState({ open: sel ? '' : id });
+        st[k] = 'min-height:44px;border-radius:10px;font-family:inherit;font-size:11px;font-weight:600;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1.5px solid ' + (sel ? '#0B5CC7;background:#0B5CC7;color:#FFFFFF' : '#DCE3EE;background:#FFFFFF;color:#0B3F8F');
+      });
+      const openK = KINDS.find((k) => this.state.open === r.horse + ':' + k);
+      return { on, pick, st, hasIcons: true, open: !!openK, note: openK ? noteFor(r, openK) : '' };
+    };
+    const SC = { meeting: { label: 'Meeting', desc: 'Menangle · Sat 12 Dec' }, day: { label: 'Daily', desc: 'All meetings · Fri 11 Dec' }, week: { label: 'Weekly', desc: 'All meetings · this week' } };
+    const sc = this.state.scope, wide = sc !== 'meeting';
+    const list = R.filter((r) => sc === 'week' || (sc === 'meeting' ? r.meet === 'Menangle' : r.day === 'Fri 11/12'));
+    const raceTag = (r) => (wide ? r.meet.slice(0, 3) + ' ' : '') + 'R' + r.race;
+    const href = (h) => (h === 'Birdsong' ? '/horse/birdsong/' : '#');
+    let entries = [];
+    const tab = this.state.tab;
+    if (tab === 'Runners') {
+      entries = list.map((r) => ({ key: r.horse, name: r.no + '. ' + r.horse, href: href(r.horse), right: raceTag(r),
+        sub: [r.d ? 'D ' + r.d[1][0] + ' ' + r.d[0] : '', r.t ? 'T ' + r.t[1][0] + ' ' + r.t[0] : '', wide ? r.day : ''].filter(Boolean).join(' · '), rows: [], ...iconBits(r) }));
+    } else {
+      const field = tab === 'Drivers' ? 'd' : tab === 'Trainers' ? 't' : 'sire';
+      const map = {};
+      list.forEach((r) => {
+        const v = r[field]; if (!v) return;
+        const key = Array.isArray(v) ? v[0] + ', ' + v[1] : v;
+        (map[key] = map[key] || []).push(r);
+      });
+      const prof = { 'Morris, Robert': '/driver/robert-morris/', 'Morris, Kerryann': '/trainer/kerryann-morris/' };
+      const noun = tab === 'Drivers' ? 'drive' : 'runner';
+      entries = Object.keys(map).map((k) => ({ key: k, name: k, href: prof[k] || '#', right: map[k].length + ' ' + noun + (map[k].length > 1 ? 's' : ''),
+        sub: tab === 'Sires' ? 'Progeny running' : (prof[k] ? 'View profile' : 'Profile'),
+        rows: map[k].sort((a, b) => a.race - b.race).map((r) => ({ no: r.no, horse: r.horse, race: raceTag(r), href: href(r.horse) })) }));
+    }
+    entries.sort((a, b) => a.key.localeCompare(b.key));
+    const byL = {};
+    entries.forEach((e) => { const L = e.key[0].toUpperCase(); (byL[L] = byL[L] || []).push(e); });
+    const groups = Object.keys(byL).sort().map((L) => ({ letter: L, anchor: 'L-' + L, items: byL[L] }));
+    const rail = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map((ch) => ({ ch, href: byL[ch] ? '#L-' + ch : '#',
+      style: 'display:block;width:18px;text-align:center;font-size:11px;line-height:17px;text-decoration:none;font-weight:700;color:' + (byL[ch] ? '#0B5CC7' : '#A9B4C4') }));
+    const tabs = ['Runners', 'Drivers', 'Trainers', 'Sires'].map((label) => {
+      const on = tab === label;
+      return { label, on: on ? 'true' : 'false', pick: () => this.setState({ tab: label }),
+        style: 'flex:1;height:36px;border:0;border-radius:8px;font-family:inherit;font-size:13px;cursor:pointer;' + (on ? 'background:#FFFFFF;color:#0B3F8F;font-weight:700' : 'background:transparent;color:#FFFFFF;font-weight:500') };
+    });
+    const scopes = Object.keys(SC).map((id) => {
+      const on = sc === id;
+      return { label: SC[id].label, on: on ? 'true' : 'false', pick: () => this.setState({ scope: id }),
+        style: 'height:36px;padding:0 16px;border-radius:18px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;border:1.5px solid ' + (on ? '#0B4FB3;background:#0B4FB3;color:#FFFFFF' : '#C6D3E5;background:#FFFFFF;color:#0B3F8F') };
+    });
+    return { tabs, scopes, groups, rail, scopeLabel: SC[sc].desc };
+  }
+}
+mountView(Component);
+</script>
+</body>
+</html>

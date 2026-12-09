@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Horse profile – Birdsong (iOS)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0B5CC7}a:hover{color:#08449A}
+.card{background:#FFFFFF;border:1px solid #DCE3EE;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.h2{margin:0;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#0B3F8F}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;border-top:1px solid #EDF1F6;text-decoration:none;color:#0F1B2D}
+.lbl{font-size:13px;font-weight:500;color:#5B6576}
+.val{font-size:15px;font-weight:600;text-align:right}
+.ph{color:#6B4E00;background:#FFF4D6;border-radius:4px;padding:1px 5px;font-weight:600}
+.k{font-size:12px;font-weight:500;color:#5B6576}.v{font-size:17px;font-weight:700;margin-top:2px}
+</style>
+<style>body{background:#D9E0EA} button{-webkit-tap-highlight-color:transparent}</style>
+<script src="/prototypes/assets/hl-runtime.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<template id="view">
+<div style="width: 100%; max-width: 430px; margin: 0 auto; min-height: 100vh; box-sizing: border-box; background: #EEF2F8; font-family: Inter, system-ui, -apple-system, sans-serif; color: #0F1B2D; display: flex; flex-direction: column; font-variant-numeric: tabular-nums">
+
+<header style="background: #0B4FB3; color: #FFFFFF; padding: 4px 16px 0; display: flex; flex-direction: column; gap: 14px">
+  <div style="display: flex; align-items: center; justify-content: space-between; height: 48px">
+    <a href="/runner-index/menangle/" style="height: 44px; margin-left: -8px; display: flex; align-items: center; gap: 2px; color: #FFFFFF; text-decoration: none; font-size: 16px; font-weight: 500">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>Race 7
+    </a>
+    <img src="/prototypes/assets/harnesslink-logo.png" alt="HarnessLink" style="width: 30px; height: 30px; border-radius: 7px; box-shadow: 0 0 0 1px rgba(255,255,255,0.35)">
+    <div style="display: flex; margin-right: -10px">
+      <button aria-label="Follow Birdsong" style="width: 44px; height: 44px; border: 0; background: transparent; color: #FFFFFF; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"></path></svg></button>
+      <button aria-label="Share runner" style="width: 44px; height: 44px; border: 0; background: transparent; color: #FFFFFF; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"></path><path d="M16 6l-4-4-4 4"></path><path d="M12 2v13"></path></svg></button>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 4px; padding-bottom: 14px; border-bottom: 1px solid rgba(255,255,255,0.22)">
+    <div style="display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700">Menangle <span style="font-size: 12px; padding: 2px 7px; border-radius: 6px; background: #FFFFFF; color: #0B3F8F">R7</span><span style="font-weight: 500; color: #D3E3FB">9:43pm · 1609m · 2yo · RBD</span></div>
+    <div style="font-family: 'Barlow Semi Condensed', Inter, sans-serif; font-size: 18px; font-weight: 600; line-height: 1.2">NSW Breeders Challenge 2yo Fillies Final <span style="display: inline-block; vertical-align: 2px; font-family: Inter, sans-serif; font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 6px; background: #F2C14E; color: #3A2900">G1</span></div>
+  </div>
+
+  <div style="display: flex; align-items: center; gap: 14px">
+    <div style="position: relative; width: 56px; height: 56px; border-radius: 10px; overflow: hidden; display: flex; flex-shrink: 0; box-shadow: 0 0 0 2px #FFFFFF">
+      <div style="flex: 1; background: #1D4ED8"></div><div style="flex: 1; background: #FFFFFF"></div><div style="flex: 1; background: #D32F2F"></div>
+      <span style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: 'Barlow Semi Condensed', Inter, sans-serif; font-weight: 700; font-size: 30px; color: #0F1B2D; text-shadow: 0 0 3px #FFFFFF, 0 0 3px #FFFFFF">10</span>
+    </div>
+    <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+      <div style="display: flex; align-items: baseline; gap: 8px">
+        <h1 style="margin: 0; font-family: 'Barlow Semi Condensed', Inter, sans-serif; font-weight: 700; font-size: 32px; line-height: 1">Birdsong</h1>
+        <span style="font-size: 13px; font-weight: 600; padding: 3px 8px; border-radius: 999px; background: rgba(255,255,255,0.16)">Fr8</span>
+      </div>
+      <div style="font-size: 13px; color: #D3E3FB">2yo bay filly · Form <strong style="color: #FFFFFF; letter-spacing: .04em">111x27x111</strong></div>
+    </div>
+    <svg width="44" height="44" viewBox="0 0 40 40" role="img" aria-label="Silks: orange with black sleeves and stripe" style="flex-shrink: 0"><circle cx="20" cy="7" r="5" fill="#111111"></circle><path d="M8 16 L14 12 L26 12 L32 16 L36 30 L31 31 L29 22 L29 37 L11 37 L11 22 L9 31 L4 30 Z" fill="#F28C1E" stroke="#FFFFFF" stroke-width="1"></path><path d="M8 16 L14 12 L11 22 L9 31 L4 30 Z" fill="#111111"></path><path d="M32 16 L26 12 L29 22 L31 31 L36 30 Z" fill="#111111"></path><rect x="18" y="12.5" width="4" height="24" fill="#111111"></rect></svg>
+  </div>
+
+  <div style="display: flex; gap: 10px">
+    <button style="flex: 1; height: 48px; border-radius: 12px; border: 0; background: #FFFFFF; color: #0B3F8F; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; font-family: inherit; cursor: pointer"><span style="font-size: 13px; font-weight: 600; color: #4A5A72">Win</span><span style="font-size: 20px; font-weight: 700">$11</span></button>
+    <button style="flex: 1; height: 48px; border-radius: 12px; border: 1.5px solid rgba(255,255,255,0.6); background: transparent; color: #FFFFFF; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; font-family: inherit; cursor: pointer"><span style="font-size: 13px; font-weight: 600; color: #D3E3FB">Place</span><span style="font-size: 20px; font-weight: 700">[$]</span></button>
+  </div>
+
+  <div role="tablist" aria-label="Profile sections" style="display: flex; margin: 0 -16px; padding: 0 8px">
+    <sc-for list="{{tabs}}" as="t" hint-placeholder-count="4">
+      <button role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button>
+    </sc-for>
+  </div>
+</header>
+
+<main style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+
+  <section class="card">
+    <h2 class="h2">Connections</h2>
+    <div style="display: flex; flex-direction: column">
+      <a href="/driver/robert-morris/" class="row">
+        <span class="lbl">Driver</span>
+        <span style="display: flex; align-items: center; gap: 8px"><span class="val" style="color: #0B5CC7">Robert Morris</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8A96A8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></span>
+      </a>
+      <a href="/trainer/kerryann-morris/" class="row">
+        <span class="lbl">Trainer</span>
+        <span style="display: flex; align-items: center; gap: 8px"><span class="val" style="color: #0B5CC7">Kerryann Morris</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8A96A8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></span>
+      </a>
+      <div class="row" style="align-items: flex-start; padding: 12px 0">
+        <span class="lbl" style="display: flex; align-items: center; gap: 6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5B6576" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"></path><path d="M5 21V8l7-5 7 5v13"></path><path d="M10 21v-6h4v6"></path></svg>Owner(s)</span>
+        <span class="val" style="max-width: 210px"><span class="ph">[Owner / syndicate name]</span><span style="display: block; margin-top: 4px; font-size: 12px; font-weight: 500; color: #5B6576">Racing colours: orange, black sleeves &amp; stripe</span></span>
+      </div>
+      <div class="row">
+        <span class="lbl" style="display: flex; align-items: center; gap: 6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5B6576" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-4.5-7-11a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 6.5-7 11-7 11z"></path></svg>Breeder</span>
+        <span class="val"><span class="ph">[Breeder name]</span></span>
+      </div>
+      <div class="row">
+        <span class="lbl">Stable</span>
+        <span class="val">Menangle, NSW</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" style="gap: 12px">
+    <h2 class="h2">Runner insights</h2>
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+      <sc-for list="{{insights}}" as="i" hint-placeholder-count="4">
+        <button onClick="{{i.pick}}" aria-pressed="{{i.on}}" style="{{i.style}}">
+          <span style="{{i.dot}}">{{i.short}}</span>
+          <span style="font-size: 12px; font-weight: 600">{{i.label}}</span>
+        </button>
+      </sc-for>
+    </div>
+    <p style="margin: 0; padding: 10px 12px; border-radius: 10px; background: #F3F6FB; font-size: 14px; line-height: 1.4; color: #1B2A40">{{insightText}}</p>
+  </section>
+
+  <section style="background: #E9F1FD; border: 1px solid #C6D9F5; border-radius: 14px; padding: 14px; display: flex; gap: 12px; align-items: flex-start">
+    <img src="/prototypes/assets/harnesslink-logo.png" alt="" style="width: 40px; height: 40px; border-radius: 9px; flex-shrink: 0">
+    <div style="display: flex; flex-direction: column; gap: 4px">
+      <h2 class="h2">HarnessLink comment</h2>
+      <p style="margin: 0; font-size: 15px; line-height: 1.45; color: #1B2A40">Exciting filly who was impressive winning her heat and semi. Has wide draw to overcome but right in this.</p>
+    </div>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 8px">
+    <h2 class="h2" style="margin: 4px 2px 0">Key factors</h2>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+      <div style="height: 48px; box-sizing: border-box; background: #FFFFFF; border: 1.5px solid #1E7B45; border-radius: 12px; padding: 0 12px; display: flex; align-items: center; gap: 10px"><span style="flex: 1; font-size: 14px; font-weight: 600">In form</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1E7B45" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Positive"><path d="M5 12l5 5L20 7"></path></svg></div>
+      <div style="height: 48px; box-sizing: border-box; background: #FFFFFF; border: 1.5px solid #1E7B45; border-radius: 12px; padding: 0 12px; display: flex; align-items: center; gap: 10px"><span style="flex: 1; font-size: 14px; font-weight: 600">Gr1 winner</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1E7B45" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Positive"><path d="M5 12l5 5L20 7"></path></svg></div>
+      <div style="height: 48px; box-sizing: border-box; background: #FFFFFF; border: 1.5px solid #1E7B45; border-radius: 12px; padding: 0 12px; display: flex; align-items: center; gap: 10px"><span style="flex: 1; font-size: 14px; font-weight: 600">Trk / Dist</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1E7B45" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Positive"><path d="M5 12l5 5L20 7"></path></svg></div>
+      <div style="height: 48px; box-sizing: border-box; background: #FDF0EF; border: 1.5px solid #B42318; border-radius: 12px; padding: 0 12px; display: flex; align-items: center; gap: 10px"><span style="flex: 1; font-size: 14px; font-weight: 600">Draw · Fr8</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B42318" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Negative"><path d="M12 7v6"></path><path d="M12 17h.01"></path></svg></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 class="h2">Pedigree &amp; breeding</h2>
+    <div style="display: flex; flex-direction: column">
+      <div class="row"><span class="lbl">Sire</span><span class="val">Huntsville <span style="font-weight: 500; color: #5B6576">(USA)</span></span></div>
+      <div class="row"><span class="lbl">Dam</span><span class="val">Dizygotic Lass <span style="font-weight: 500; color: #5B6576">(AUS)</span></span></div>
+      <div class="row"><span class="lbl">Dam sire</span><span class="val"><span class="ph">[Dam sire]</span></span></div>
+      <div class="row"><span class="lbl">Breeder</span><span class="val"><span class="ph">[Breeder name]</span></span></div>
+      <div class="row"><span class="lbl">Foaled</span><span class="val"><span class="ph">[Date]</span></span></div>
+    </div>
+  </section>
+
+  <section class="card" style="gap: 14px">
+    <h2 class="h2">Career</h2>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+      <div><div class="k">Starts: W-2-3</div><div class="v">9: 7-1-0</div></div>
+      <div><div class="k">Prize money</div><div class="v">$150,722</div></div>
+      <div><div class="k">Best mile rate</div><div class="v">1:51.6</div></div>
+      <div><div class="k">NR</div><div class="v">67</div></div>
+    </div>
+    <div style="display: flex; align-items: center; gap: 18px; padding-top: 12px; border-top: 1px solid #EDF1F6">
+      <div role="img" aria-label="9 starts: 7 wins, 1 second, 1 unplaced" style="width: 120px; height: 120px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: conic-gradient(#0B4FB3 0 77.8%, #FFFFFF 0 78.2%, #6FA3E8 0 88.9%, #FFFFFF 0 89.3%, #D5DEEA 0 99.6%, #FFFFFF 0)">
+        <div style="width: 78px; height: 78px; border-radius: 50%; background: #FFFFFF; display: flex; flex-direction: column; align-items: center; justify-content: center"><span style="font-size: 21px; font-weight: 700; color: #0B4FB3">77.8%</span><span style="font-size: 11px; color: #5B6576">win rate</span></div>
+      </div>
+      <div style="flex: 1; display: flex; flex-direction: column; gap: 8px; font-size: 13px">
+        <span style="display: flex; align-items: center; gap: 8px"><span style="width: 12px; height: 12px; border-radius: 3px; background: #0B4FB3"></span><span style="flex: 1">1st</span><strong>7</strong></span>
+        <span style="display: flex; align-items: center; gap: 8px"><span style="width: 12px; height: 12px; border-radius: 3px; background: #6FA3E8"></span><span style="flex: 1">2nd / 3rd</span><strong>1</strong></span>
+        <span style="display: flex; align-items: center; gap: 8px"><span style="width: 12px; height: 12px; border-radius: 3px; background: #D5DEEA"></span><span style="flex: 1">Unplaced</span><strong>1</strong></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 class="h2">Splits</h2>
+    <div style="display: flex; flex-direction: column">
+      <div class="row"><span class="lbl">Track</span><span class="val">3: 3-0-0</span></div>
+      <div class="row"><span class="lbl">Distance</span><span class="val">3: 3-0-0</span></div>
+      <div class="row"><span class="lbl">Track / distance</span><span class="val">3: 3-0-0</span></div>
+      <div class="row"><span class="lbl">Mobile · Stand</span><span class="val">9: 7-1-0 · 0: 0-0-0</span></div>
+      <div class="row"><span class="lbl">This season · Last</span><span class="val">9: 7-1-0 · 0: 0-0-0</span></div>
+      <div class="row"><span class="lbl">Win distances</span><span class="val">1609 (3), 1730 (4)</span></div>
+      <div class="row"><span class="lbl">Days since start · win</span><span class="val">14 · 14</span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center"><h2 class="h2">Recent runs</h2><a href="#" style="font-size: 14px; font-weight: 600; text-decoration: none">All 9</a></div>
+    <div style="display: flex; flex-direction: column">
+      <div class="row" style="padding: 10px 0; justify-content: flex-start">
+        <span style="width: 40px; height: 40px; border-radius: 10px; background: #1E7B45; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; flex-shrink: 0">1st</span>
+        <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 600">Menangle · Breeders Challenge Semi</span><span style="font-size: 12px; color: #5B6576">14 days ago · 1609m · Fr<span class="ph">[ ]</span> · R Morris</span></span>
+        <button aria-label="Watch replay" style="width: 44px; height: 44px; border: 0; background: transparent; color: #0B5CC7; cursor: pointer"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M10 8l6 4-6 4z" fill="currentColor"></path></svg></button>
+      </div>
+      <div class="row" style="padding: 10px 0; justify-content: flex-start">
+        <span style="width: 40px; height: 40px; border-radius: 10px; background: #1E7B45; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; flex-shrink: 0">1st</span>
+        <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 600">Breeders Challenge Heat</span><span style="font-size: 12px; color: #5B6576"><span class="ph">[Date · track · margin · mile rate]</span></span></span>
+        <button aria-label="Watch replay" style="width: 44px; height: 44px; border: 0; background: transparent; color: #0B5CC7; cursor: pointer"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M10 8l6 4-6 4z" fill="currentColor"></path></svg></button>
+      </div>
+      <div class="row" style="padding: 10px 0; justify-content: flex-start">
+        <span style="width: 40px; height: 40px; border-radius: 10px; background: #1E7B45; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; flex-shrink: 0">1st</span>
+        <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 600"><span class="ph">[Race]</span></span><span style="font-size: 12px; color: #5B6576"><span class="ph">[Date · track · margin · mile rate]</span></span></span>
+        <button aria-label="Watch replay" style="width: 44px; height: 44px; border: 0; background: transparent; color: #0B5CC7; cursor: pointer"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M10 8l6 4-6 4z" fill="currentColor"></path></svg></button>
+      </div>
+    </div>
+  </section>
+
+  <a href="#" style="text-decoration: none; background: #FFFFFF; border: 1px solid #DCE3EE; border-radius: 14px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; min-height: 64px; box-sizing: border-box">
+    <img src="/prototypes/assets/harnesslink-logo.png" alt="" style="width: 40px; height: 40px; border-radius: 9px; flex-shrink: 0">
+    <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #5B6576">HarnessLink News</span><span style="font-size: 15px; font-weight: 600; color: #0B5CC7">Birdsong Swoops to Dominant Semi Final Win</span></span>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0B5CC7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg>
+  </a>
+
+  <a href="/runner-index/menangle/" style="text-decoration: none; color: #FFFFFF; background: #0B3F8F; border-radius: 14px; padding: 14px; display: flex; align-items: center; gap: 12px">
+    <span style="width: 40px; height: 40px; border-radius: 10px; background: rgba(255,255,255,0.14); display: flex; align-items: center; justify-content: center; font-family: 'Barlow Semi Condensed', Inter, sans-serif; font-weight: 700; font-size: 17px">A–Z</span>
+    <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 700">Runner index</span><span style="font-size: 13px; color: #D3E3FB">Every runner, driver, trainer &amp; sire at Menangle today</span></span>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg>
+  </a>
+</main>
+
+<nav aria-label="Main" style="margin-top: auto; background: rgba(255,255,255,0.96); border-top: 1px solid #DCE3EE; padding: 6px 8px 28px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr))">
+  <a href="#" style="min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #0B5CC7; font-size: 11px; font-weight: 600"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"></path></svg>Fields</a>
+  <a href="#" style="min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #5B6576; font-size: 11px; font-weight: 600"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"></path></svg>Results</a>
+  <a href="/runner-index/menangle/" style="min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #5B6576; font-size: 11px; font-weight: 600"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>Index</a>
+  <a href="#" style="min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #5B6576; font-size: 11px; font-weight: 600"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"></rect><path d="M8 9h8M8 13h8M8 17h5"></path></svg>News</a>
+  <a href="#" style="min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #5B6576; font-size: 11px; font-weight: 600"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg>Account</a>
+</nav>
+</div>
+</template>
+<script>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tab: 'Overview', ins: 'driver' }; }
+  renderVals() {
+    const tabs = ['Overview', 'Form', 'Stats', 'Video'].map((label) => {
+      const on = this.state.tab === label;
+      return { label, on: on ? 'true' : 'false', pick: () => this.setState({ tab: label }),
+        style: 'flex:1;height:44px;border:0;background:transparent;font-family:inherit;font-size:14px;cursor:pointer;color:' + (on ? '#FFFFFF;font-weight:700;box-shadow:inset 0 -3px 0 #F2C14E' : '#BFD3F3;font-weight:500') };
+    });
+    const defs = [
+      { id: 'draw', short: '8', label: 'Draw', text: 'Barrier 8 (front row, widest). [x]% of winners at Menangle over 1609m came from Fr8 this season.' },
+      { id: 'form', short: '7', label: 'Form', text: '7 wins from 9 starts, including her last three. Unbeaten at the track and distance (3: 3-0-0).' },
+      { id: 'driver', short: 'D', label: 'Driver', text: 'Robert Morris has a [x]% strike rate over the last 14 days. With this horse: 9: 7-1-0.' },
+      { id: 'trainer', short: 'T', label: 'Trainer', text: 'Kerryann Morris has a [x]% strike rate over the last 14 days and [x] runners today.' },
+    ];
+    const cur = defs.find((d) => d.id === this.state.ins);
+    const insights = defs.map((d) => {
+      const on = d.id === this.state.ins;
+      return { ...d, on: on ? 'true' : 'false', pick: () => this.setState({ ins: d.id }),
+        style: 'min-height:64px;border-radius:12px;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#0F1B2D;border:1.5px solid ' + (on ? '#0B5CC7;background:#E9F1FD' : '#DCE3EE;background:#FFFFFF'),
+        dot: 'width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;' + (on ? 'background:#0B5CC7;color:#FFFFFF' : 'background:#EEF2F8;color:#0B3F8F') };
+    });
+    return { tabs, insights, insightText: cur.text };
+  }
+}
+mountView(Component);
+</script>
+</body>
+</html>
