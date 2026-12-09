@@ -127,7 +127,7 @@ function Card({ t, onPreview, onUse }: { t: Template; onPreview: () => void; onU
           </p>
         )}
         <p style={{ fontSize: 13, color: MUTED, margin: 0 }}>
-          <strong>Claude:</strong> {t.ai || 'not used'}
+          <strong>Claude:</strong> {t.ai || 'not used (written from the racing data)'}
         </p>
         <div style={{ display: 'flex', gap: 8, marginTop: 'auto', paddingTop: 8 }}>
           <Button variant="tertiary" onClick={onPreview} disabled={!t.example}>
@@ -199,6 +199,7 @@ export default function StoryBuilder() {
   const [tabLink, setTabLink] = useState('');
   const [country, setCountry] = useState('AU');
   const [meetings, setMeetings] = useState<MeetingRow[] | null>(null);
+  const [meetingsError, setMeetingsError] = useState(false);
   const [meetingId, setMeetingId] = useState('');
   const [raceNumber, setRaceNumber] = useState('');
   const [horseQuery, setHorseQuery] = useState('');
@@ -219,8 +220,14 @@ export default function StoryBuilder() {
 
   useEffect(() => {
     if (!chosen || chosen.needs === 'none' || meetings) return;
-    get<MeetingRow[]>('/hl-analysis/meetings').then(({ data }) => setMeetings(data)).catch(() => setMeetings([]));
+    get<MeetingRow[]>('/hl-analysis/meetings').then(({ data }) => { setMeetings(data); setMeetingsError(false); }).catch(() => { setMeetings([]); setMeetingsError(true); });
   }, [chosen, meetings, get]);
+  // The racing data was unreachable: try again every 30 seconds.
+  useEffect(() => {
+    if (!meetingsError) return;
+    const t = setTimeout(() => setMeetings(null), 30_000);
+    return () => clearTimeout(t);
+  }, [meetingsError]);
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -432,7 +439,7 @@ export default function StoryBuilder() {
                 </SingleSelect></Labelled>
                 <Labelled text="Meeting"><SingleSelect
                   aria-label="Meeting"
-                  placeholder={meetings ? (pickable.length ? 'Choose a meeting' : chosen.needs === 'results' ? 'No recent results in the racing data' : 'No upcoming meetings in the racing data') : 'Loading meetings…'}
+                  placeholder={meetingsError ? 'Could not reach the racing data: try again in a minute' : meetings ? (pickable.length ? 'Choose a meeting' : chosen.needs === 'results' ? 'No recent results in the racing data' : 'No upcoming meetings in the racing data') : 'Loading meetings…'}
                   value={meetingId}
                   onChange={(v: any) => { setMeetingId(String(v)); setRaceNumber(''); }}
                   disabled={!!tabLink.trim() || !pickable.length}

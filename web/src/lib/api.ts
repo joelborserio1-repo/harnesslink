@@ -163,6 +163,8 @@ export type RunnerCard = {
   slotHolder: string | null;
   career: string | null; // "72-16-13-7 $210,700"
   lastStart: string | null;
+  formFigures: string | null; // last five starts, oldest first, e.g. "4x841"
+  lastFive: string[]; // one form-guide line per start, newest first
   raceHistory: string | null; // this race in past years, e.g. "Won in 2024"
   silksImage: string | null; // uploaded silks, in place of TAB's
   silk: string | null; // TAB silks path
@@ -202,6 +204,8 @@ type SRunnerCard = {
   slotHolder?: string | null;
   career?: string | null;
   lastStart?: string | null;
+  formFigures?: string | null;
+  lastFive?: string | null;
   raceHistory?: string | null;
   silksImage?: { url: string } | null;
   silk?: string | null;
@@ -226,6 +230,8 @@ function runnerGuideFrom(g: SRunnerGuide | null | undefined): RunnerGuide | null
       slotHolder: c.slotHolder || null,
       career: c.career || null,
       lastStart: c.lastStart || null,
+      formFigures: c.formFigures?.trim() || null,
+      lastFive: String(c.lastFive || "").split("\n").map((l) => l.trim()).filter(Boolean),
       raceHistory: c.raceHistory || null,
       silksImage: c.silksImage?.url ? media(c.silksImage.url) : null,
       silk: c.silk || null,

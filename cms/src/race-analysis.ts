@@ -64,6 +64,7 @@ export type Race = {
   dividends: string | null;
   mileRate: string | null;
   winTime: string | null;
+  majorRace?: string | null; // e.g. "WA Pacing Cup": the same race in other years
   entries: Entry[];
 };
 export type Meeting = {
@@ -150,6 +151,7 @@ export function normRace(r: any): Race {
     dividends: r.dividends_text || null,
     mileRate: r.mile_rate || null,
     winTime: r.win_time || null,
+    majorRace: r.major_race_name || null,
     entries: (r.entries || []).map(normEntry).filter((e: Entry) => e.no > 0).sort((a: Entry, b: Entry) => a.no - b.no),
   };
 }

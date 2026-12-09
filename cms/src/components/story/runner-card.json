@@ -39,6 +39,12 @@
     "lastStart": {
       "type": "string"
     },
+    "formFigures": {
+      "type": "string"
+    },
+    "lastFive": {
+      "type": "text"
+    },
     "raceHistory": {
       "type": "string"
     },

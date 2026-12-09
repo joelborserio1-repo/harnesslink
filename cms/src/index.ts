@@ -1,6 +1,6 @@
 import type { Core } from '@strapi/strapi';
 import { LAYOUTS, LAYOUT_VERSION } from './admin-layouts';
-import { draftRunnerGuide, drafterSaving, fillRunnerGuide } from './runner-guide';
+import { fillRunnerGuide } from './runner-guide';
 import { draftRaceMap, fillRaceMap, mapDrafterSaving } from './race-map';
 import { registerStoryBuilderRoutes } from './story-builder';
 import { seedMenus } from './menus';
@@ -189,7 +189,7 @@ function newsroomDefaults(strapi: Core.Strapi) {
       if (!data.excerpt && typeof data.bodyHtml === 'string' && data.bodyHtml.trim()) {
         data.excerpt = excerptFrom(data.bodyHtml);
       }
-      if (data.runnerGuide && typeof data.runnerGuide === 'object' && !(params.documentId && drafterSaving.has(params.documentId))) {
+      if (data.runnerGuide && typeof data.runnerGuide === 'object') {
         await fillRunnerGuide(data.runnerGuide);
       }
       if (data.raceMap && typeof data.raceMap === 'object' && !(params.documentId && mapDrafterSaving.has(params.documentId))) {
@@ -214,11 +214,7 @@ function newsroomDefaults(strapi: Core.Strapi) {
       }
     }
     const result: any = await next();
-    const guide = params.data?.runnerGuide;
     const id = params.documentId || result?.documentId;
-    if ((ctx.action === 'create' || ctx.action === 'update') && guide?.draftWithClaude && id && !drafterSaving.has(id)) {
-      draftRunnerGuide(strapi, id);
-    }
     const raceMap = params.data?.raceMap;
     if ((ctx.action === 'create' || ctx.action === 'update') && raceMap?.draftWithClaude && id && !mapDrafterSaving.has(id)) {
       draftRaceMap(strapi, id);

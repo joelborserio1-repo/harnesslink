@@ -72,8 +72,8 @@ export const TEMPLATES: Template[] = [
     description: 'The case for and against every runner: race header, jump links, a card per runner with For, Against and our comment.',
     status: 'live',
     needs: 'race',
-    data: ['Race details (TAB)', 'Field, drivers and trainers', 'TAB fixed odds', 'Silks', 'Sex of each horse', 'Emergencies'],
-    ai: 'For, Against and the HL comment for every runner',
+    data: ['Race details (TAB, or RISE before TAB has the field)', 'Field, drivers and trainers', 'TAB fixed odds', 'Silks', 'Sex of each horse', 'Career, last five starts and stewards\' notes (TAB and RISE)', 'Emergencies', 'For, Against and the HL comment, written from the form by rules (no AI)'],
+    ai: null,
     example: '/case-for-and-against-menangle-park-community-pace-24-november-2026/',
     components: ['runnerGuide'],
   },
@@ -84,8 +84,8 @@ export const TEMPLATES: Template[] = [
     description: 'The HarnessLink runner analysis: race header, jump links, and a card per runner with career, last start, record in this race, TAB odds and our comment. No For / Against.',
     status: 'live',
     needs: 'race',
-    data: ['Race details (TAB)', 'Field, drivers and trainers', 'TAB fixed odds', 'Silks', 'Last start (racing data)', 'Emergencies'],
-    ai: 'The HL comment for every runner',
+    data: ['Race details (TAB, or RISE before TAB has the field)', 'Field, drivers and trainers', 'TAB fixed odds', 'Silks', 'Career, last five starts and this race in other years (TAB and RISE)', 'Emergencies', 'The HL comment, written from the form by rules (no AI)'],
+    ai: null,
     example: '/blacks-a-fake-harnesslink-runner-analysis/',
     components: ['runnerGuide'],
   },
@@ -97,7 +97,7 @@ export const TEMPLATES: Template[] = [
     status: 'live',
     needs: 'race',
     data: ['Everything the race map and runner guide fill, fetched once'],
-    ai: 'The map, runner comments, and For / Against',
+    ai: 'The race map and the text around it (the runner guide is written from the form by rules)',
     example: '/race-map-menangle-park-community-pace-24-november-2026/',
     components: ['raceMap', 'runnerGuide'],
   },
@@ -350,7 +350,7 @@ export function registerStoryBuilderRoutes(strapi: Core.Strapi) {
             };
             if (t.components.includes('raceMap')) data.raceMap = { ...where, draftWithClaude: claude, runners: [] };
             if (t.components.includes('runnerGuide'))
-              data.runnerGuide = { ...where, addWholeField: true, draftWithClaude: claude, commentOnly: t.id === 'runner-analysis', cards: [] };
+              data.runnerGuide = { ...where, addWholeField: true, draftWithClaude: true, commentOnly: t.id === 'runner-analysis', cards: [] };
             const doc: any = await strapi.documents(ARTICLE as any).create({ data } as any);
             ctx.body = { documentId: doc.documentId, editor: `/content-manager/collection-types/${ARTICLE}/${doc.documentId}` };
           } catch (e) {

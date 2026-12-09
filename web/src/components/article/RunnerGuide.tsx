@@ -17,6 +17,13 @@ const anchor = (c: RunnerCard) =>
 
 function barrierWords(b: string | null) {
   if (!b) return null;
+  // RISE barriers: "Fr4" front row 4, "Sr1" second row 1; "Sr-" not yet drawn.
+  const rise = b.match(/^(Fr|Sr)(\d+)$/i);
+  if (rise) {
+    const n = Number(rise[2]);
+    return `${rise[1].toLowerCase() === "fr" ? "barrier" : "second row"} ${WORDS[n] || n}`;
+  }
+  if (/^(Fr|Sr)-$/i.test(b)) return null;
   const n = Number(b);
   return Number.isInteger(n) && WORDS[n] ? `barrier ${WORDS[n]}` : `barrier ${b}`;
 }
@@ -128,6 +135,7 @@ function Card({ c }: { c: RunnerCard }) {
   const record = [
     ["Career", c.career],
     ["Last start", c.lastStart],
+    ["Last 5", c.formFigures],
     ["This race", c.raceHistory],
   ].filter(([, v]) => v) as [string, string][];
   const comment = paras(c.comment);
@@ -170,6 +178,16 @@ function Card({ c }: { c: RunnerCard }) {
             </div>
           ))}
         </dl>
+      )}
+      {c.lastFive.length > 0 && (
+        <details className="hl-rc__form">
+          <summary>Last {c.lastFive.length === 1 ? "start" : `${c.lastFive.length} starts`}</summary>
+          <ol>
+            {c.lastFive.map((l, i) => (
+              <li key={i}>{l}</li>
+            ))}
+          </ol>
+        </details>
       )}
       {(c.forCase || c.againstCase) && (
         <div className="hl-rc__case">
