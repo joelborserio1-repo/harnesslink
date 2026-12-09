@@ -106,6 +106,17 @@ export function pastRuns(runs: Run[], before: string): Run[] {
   return [...seen.values()].sort((a, b) => day(b.meeting_date).localeCompare(day(a.meeting_date)));
 }
 
+// Whether the runs on file look like the horse's real recent history. Fewer
+// than three runs, or a gap of eight weeks or more on fewer than ten runs,
+// usually means its history has not synced yet (a horse racing in Perth this
+// week showing only an NZ run from last year): say nothing rather than guess.
+export function historyLooksComplete(runs: Run[], before: string) {
+  const past = pastRuns(runs, before);
+  if (past.length < 3) return false;
+  const gap = (Date.parse(`${before}T12:00:00Z`) - Date.parse(`${day(past[0].meeting_date)}T12:00:00Z`)) / 86_400_000;
+  return !(gap >= 56 && past.length < 10);
+}
+
 // One form figure: 1-9 as placed, 0 for 10th or worse, x for no placing (broke, DQ, pulled up).
 const figure = (r: Run) => {
   const p = placeOf(r);
@@ -258,7 +269,7 @@ function read(e: Entry, h: HorseRecord | null, race: Race & { venue?: string; da
   const rank = e.win ? priced.findIndex((x) => x.no === e.no) + 1 || null : null;
   const daysSince = last ? Math.round((Date.parse(`${race.date}T12:00:00Z`) - Date.parse(`${day(last.meeting_date)}T12:00:00Z`)) / 86_400_000) : null;
   return {
-    thin: runs.length < 3,
+    thin: !historyLooksComplete(h?.runs || [], race.date),
     onFile: runs.length,
     name: e.horse,
     noun,
@@ -421,7 +432,7 @@ export function writeRunner(e: Entry, h: HorseRecord | null, race: Race & { venu
 // Form figures and lines for the card.
 export function formFor(h: HorseRecord | null, before: string) {
   const runs = pastRuns(h?.runs || [], before).slice(0, 5);
-  if (!runs.length) return { figures: null, lines: null, lastStart: null, onFile: 0 };
+  if (!runs.length) return { figures: null, lines: null, lastStart: null, onFile: 0, complete: false };
   const last = runs[0];
   const p = placeOf(last);
   const lastStart = [
@@ -429,5 +440,5 @@ export function formFor(h: HorseRecord | null, before: string) {
     [last.venue, last.distance_m ? `${last.distance_m}m` : null].filter(Boolean).join(' '),
     longDate(last.meeting_date),
   ].join(', ');
-  return { figures: runs.map(figure).reverse().join(''), lines: runs.map(formLine).join('\n'), lastStart, onFile: runs.length };
+  return { figures: runs.map(figure).reverse().join(''), lines: runs.map(formLine).join('\n'), lastStart, onFile: runs.length, complete: historyLooksComplete(h?.runs || [], before) };
 }

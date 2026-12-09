@@ -237,10 +237,10 @@ export async function fillRunnerGuide(guide: Guide | null | undefined) {
         const h = await horseInfo(e.horseId);
         const form = h ? formFor(h, found.date) : null;
         if (h && blank(card.ageSex) && h.sex) card.ageSex = h.sex;
-        // Fewer than three runs on file usually means the history has not
-        // synced yet (a recent starter can show only an old NZ run): the
-        // form fields stay empty rather than show a stale last start.
-        if (h && form && form.onFile >= 3) {
+        // A short or stale history on file usually means it has not synced
+        // yet (historyLooksComplete): the form fields stay empty rather than
+        // show a stale last start.
+        if (h && form && form.complete) {
           if (blank(card.lastStart) && form.lastStart) card.lastStart = form.lastStart;
           if (blank(card.formFigures) && form.figures) card.formFigures = form.figures;
           if (blank(card.lastFive) && form.lines) card.lastFive = form.lines;
