@@ -8,6 +8,8 @@ import TrackGuide from "@/components/analysis/TrackGuide";
 import TrackWeatherPanel from "@/components/tracks/TrackWeatherPanel";
 import TrackRecords from "@/components/tracks/TrackRecords";
 import TrackMapSvg from "@/components/tracks/TrackMapSvg";
+import TrackOutline from "@/components/tracks/TrackOutline";
+import WindLab from "@/components/tracks/WindLab";
 
 export const revalidate = 300;
 
@@ -68,7 +70,7 @@ export default async function TrackPage({ params }: Params) {
           <nav className="flex items-center gap-1.5 text-[14px] text-[#5B6B85]" aria-label="Breadcrumb">
             <Link href="/tracks/" className="hover:text-navy hover:underline">Tracks</Link> <span aria-hidden="true">›</span> <span className="text-ink">{t.name}</span>
           </nav>
-          <h1 className="mt-1 font-display text-[40px] font-bold uppercase leading-none text-navy sm:text-[54px]">{t.name}</h1>
+          <h1 className="mt-1 flex items-center gap-4 font-display text-[40px] font-bold uppercase leading-none text-navy sm:text-[54px]"><TrackOutline track={t} width={76} className="text-navy" />{t.name}</h1>
           <p className="mt-2 text-[15px] font-semibold text-[#8A6414]">
             {[t.tagline, t.status ? STATUS[t.status] : t.metro ? "Metropolitan" : null, [t.region, t.country].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}
           </p>
@@ -132,6 +134,7 @@ export default async function TrackPage({ params }: Params) {
 
         <aside className="space-y-7">
           {Number.isFinite(lat) && (lat || lng) ? <TrackWeatherPanel weather={weather} place={place} bearing={t.straightBearing} direction={t.direction} /> : null}
+          <WindLab name={t.name} direction={t.direction} bearing={t.straightBearing} circumference={t.circumference} straight={t.straight} liveFrom={weather?.now.windFrom} liveSpeed={weather?.now.wind} />
           {facts.length > 0 && (
             <section className="sheet px-5 py-5" aria-labelledby="facts-h">
               <h2 id="facts-h" className="font-display text-[20px] font-bold uppercase text-navy">Track facts</h2>

@@ -676,13 +676,16 @@ export type TrackPage = Track & {
   straightBearing?: number | null; // compass bearing (0–359) the horses run down the home straight: for headwind/tailwind
 };
 
+// "Tabcorp Park Melton" → "Melton": sponsor names off the track's display name (slug unchanged).
+const shortTrack = <T extends { name: string }>(t: T): T => ({ ...t, name: t.name.replace(/^Tabcorp Park\s+/i, "") });
+
 // Every track, metro first in the newsroom's priority order, then the rest by name.
 export async function listTracks(): Promise<TrackPage[]> {
   const data = await strapi<List<TrackPage>>("/tracks", {
     populate: { mainEvents: true },
     pagination: { pageSize: 200 },
   });
-  return (data?.data || []).filter((t) => t.slug).sort((a, b) =>
+  return (data?.data || []).filter((t) => t.slug).map(shortTrack).sort((a, b) =>
     Number(!!b.metro) - Number(!!a.metro) ||
     (a.priority ?? 999) - (b.priority ?? 999) ||
     a.name.localeCompare(b.name)
@@ -695,7 +698,8 @@ export async function getTrack(slug: string): Promise<TrackPage | null> {
     populate: { starts: true, records: true, mainEvents: true },
     pagination: { pageSize: 1 },
   });
-  return data?.data?.[0] || null;
+  const t = data?.data?.[0];
+  return t ? shortTrack(t) : null;
 }
 
 // The story published just before / after (the live site's Previous / Next).

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Icon from "@/components/racing/icons";
+import TrackOutline from "@/components/tracks/TrackOutline";
 import { listTracks, type TrackPage } from "@/lib/api";
 
 
@@ -69,7 +70,7 @@ export default async function TracksPage({ searchParams }: { searchParams: Promi
           <Link href={`/tracks/${premier.slug}/`} className="group grid gap-6 rounded-[14px] border border-line bg-white p-6 hover:border-navy sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] sm:p-8">
             <div>
               <p className="flex items-center gap-1.5 text-[14px] font-semibold text-[#8A6414]"><Icon name="trophy" size={16} />{premier.tagline || "Premier track"}</p>
-              <h2 className="mt-1 font-display text-[36px] font-bold uppercase leading-none text-navy">{premier.name}</h2>
+              <h2 className="mt-1 flex items-center gap-3 font-display text-[36px] font-bold uppercase leading-none text-navy"><TrackOutline track={premier} width={84} className="text-navy" />{premier.name}</h2>
               <div className="mt-2"><Facts t={premier} /></div>
               {premier.description && <p className="mt-4 text-[16px] leading-relaxed text-ink">{firstPara(premier.description)}</p>}
               <span className="mt-5 inline-flex h-11 items-center gap-2 rounded-[10px] bg-navy px-5 text-[15px] font-bold text-white group-hover:bg-navy-deep">Track guide <span aria-hidden>→</span></span>
@@ -96,7 +97,10 @@ export default async function TracksPage({ searchParams }: { searchParams: Promi
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {rest.map((t) => (
                 <Link key={t.slug} href={`/tracks/${t.slug}/`} className="group flex flex-col gap-2 rounded-[14px] border border-line bg-white p-5 hover:border-navy">
-                  <h3 className="font-display text-[26px] font-bold uppercase leading-none text-navy">{t.name}</h3>
+                  <span className="flex items-center justify-between gap-3">
+                    <h3 className="font-display text-[26px] font-bold uppercase leading-none text-navy">{t.name}</h3>
+                    <TrackOutline track={t} width={64} className="text-navy" />
+                  </span>
                   <Facts t={t} />
                   {t.description && <p className="line-clamp-3 text-[14.5px] leading-relaxed text-[#33415A]">{firstPara(t.description)}</p>}
                   {!!t.mainEvents?.length && (
@@ -116,7 +120,7 @@ export default async function TracksPage({ searchParams }: { searchParams: Promi
             <ul className="grid gap-x-6 rounded-[14px] border border-line bg-white px-5 py-2 sm:grid-cols-2 lg:grid-cols-3">
               {others.map((t) => (
                 <li key={t.slug} className="border-b border-line py-2.5 last:border-b-0">
-                  <Link href={`/tracks/${t.slug}/`} className="font-semibold text-navy hover:text-blue hover:underline">{t.name}</Link>
+                  <Link href={`/tracks/${t.slug}/`} className="inline-flex items-center gap-2 font-semibold text-navy hover:text-blue hover:underline"><TrackOutline track={t} width={34} className="text-navy" />{t.name}</Link>
                   {t.region && <span className="text-[13.5px] text-[#5B6B85]"> · {t.region}</span>}
                 </li>
               ))}

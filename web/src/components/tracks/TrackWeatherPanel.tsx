@@ -1,5 +1,6 @@
 import { Icon, SkyIcon, WindRose } from "@/components/analysis/RaceWeather";
 import { compass, sky, type TrackWeather } from "@/lib/trackWeather";
+import { straightWind } from "@/lib/wind";
 
 const round = (v: number | null) => (v == null ? "–" : Math.round(v));
 
@@ -17,25 +18,6 @@ const WindIcon = (
 
 // Conditions at the track now (sky, temperature, wind with its direction,
 // rain chance, humidity), then the next four days. Icons as on the form guide.
-// The wind as the runners meet it in the home straight. `bearing` is the
-// compass direction they run down the straight (Track: straightBearing).
-export function straightWind(windFrom: number | null, speed: number | null, bearing: number | null | undefined, direction?: string | null) {
-  if (windFrom == null || speed == null || bearing == null) return null;
-  const towards = (windFrom + 180) % 360;
-  const along = Math.cos(((towards - bearing) * Math.PI) / 180) * speed; // + tailwind, − headwind
-  const across = Math.sin(((towards - bearing) * Math.PI) / 180) * speed;
-  if (speed < 5) return { kind: "Calm", text: "Little wind in the straight", along, across };
-  if (Math.abs(along) >= Math.abs(across)) {
-    return along < 0
-      ? { kind: "Headwind", text: `Headwind in the straight, about ${Math.round(-along)} km/h`, along, across }
-      : { kind: "Tailwind", text: `Tailwind in the straight, about ${Math.round(along)} km/h`, along, across };
-  }
-  // Wind blowing to the runners' right comes from their left: the inside on an anticlockwise track.
-  const fromLeft = across > 0;
-  const inside = direction === "clockwise" ? !fromLeft : fromLeft;
-  return { kind: "Crosswind", text: `Crosswind in the straight from the ${inside ? "inside" : "outside"}`, along, across };
-}
-
 /** The home straight as an arrow on a compass, with the wind blowing across it. */
 function Orientation({ bearing, windFrom }: { bearing: number; windFrom: number | null }) {
   return (
