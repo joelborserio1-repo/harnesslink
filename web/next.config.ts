@@ -43,9 +43,6 @@ const nextConfig: NextConfig = {
       ["/trainer/kerryann-morris/", "trainer"],
       ["/driver/robert-morris/", "driver"],
       ["/runner-index/menangle/", "runner-index"],
-      // Under the live /fields/ page, which has no child routes; two segments, so no article slug can clash.
-      ["/fields/preview/", "fields"],
-      ["/fields/preview/tamworth/", "field-tamworth"],
     ];
     const MOBILE_UA = ".*(iPhone|iPod|Android.*Mobile|Mobile Safari|Windows Phone).*";
     const prototypes = PROTOTYPES.flatMap(([source, page]) => [
