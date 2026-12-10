@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import RaceDay from "@/components/racing/RaceDay";
+import DayBoard from "@/components/racing/DayBoard";
 import RacingBar from "@/components/racing/RacingBar";
 import { COUNTRY_COOKIE, RACING_COUNTRIES, pickCountry } from "@/lib/countryPref";
 import type { RacingView } from "@/lib/racingLinks";
@@ -10,7 +10,7 @@ import type { RacingView } from "@/lib/racingLinks";
 export default async function RacingSection({ view, country, date }: { view: RacingView; country?: string; date?: string }) {
   const remembered = (await cookies()).get(COUNTRY_COOKIE)?.value;
   const c = pickCountry(RACING_COUNTRIES, country, remembered, "au");
-  if (c.racing) return <RaceDay country={c.racing} view={view} asked={date} />;
+  if (c.racing) return <DayBoard country={c.racing} view={view} asked={date} />;
   return (
     <>
       <RacingBar country={c.key} view={view} />
