@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<title>Trainer profile – Kerryann Morris (iOS)</title>
+<title>Trainer profile – KerryAnn Morris (iOS)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -114,7 +114,7 @@ a{color:#0B5CC7}a:hover{color:#08449A}
       <sc-for list="{{d.results}}" as="r" hint-placeholder-count="5">
         <div class="li">
           <span style="{{r.badge}}">{{r.place}}</span>
-          <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600">{{r.horse}}</span><span class="sub">{{r.meet}} R{{r.race}} · {{r.bar}} · {{r.margin}} · ${{r.price}}</span></span>
+          <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600">{{r.horse}}</span><span class="sub">{{r.meet}} R{{r.race}} · {{r.tail}}</span></span>
           <button aria-label="Watch replay" style="width: 44px; height: 44px; border: 0; background: transparent; color: #0B5CC7; cursor: pointer"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M10 8l6 4-6 4z" fill="currentColor"></path></svg></button>
         </div>
       </sc-for>
@@ -154,7 +154,7 @@ a{color:#0B5CC7}a:hover{color:#08449A}
 </main>
 
 <nav aria-label="Main" style="margin-top: auto; background: rgba(255,255,255,0.96); border-top: 1px solid #DCE3EE; padding: 6px 8px 28px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr))">
-  <a href="/horse/birdsong/" style="min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #0B5CC7; font-size: 11px; font-weight: 600"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"></path></svg>Fields</a>
+  <a href="/fields/preview/" style="min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #0B5CC7; font-size: 11px; font-weight: 600"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"></path></svg>Fields</a>
   <a href="#" style="min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #5B6576; font-size: 11px; font-weight: 600"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"></path></svg>Results</a>
   <a href="/runner-index/menangle/" style="min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #5B6576; font-size: 11px; font-weight: 600"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>Index</a>
   <a href="#" style="min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #5B6576; font-size: 11px; font-weight: 600"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"></rect><path d="M8 9h8M8 13h8M8 17h5"></path></svg>News</a>
@@ -167,43 +167,431 @@ class Component extends DCLogic {
   constructor(p) { super(p); this.state = { period: 'This season' }; }
   data() {
     return {
-      role: 'Trainer', initials: 'KM', name: 'Kerryann Morris', short: 'trainer', silk: '#F28C1E',
-      meta: 'Trainer · Menangle, NSW',
-      kpis: [{ l: 'Starts', v: '[x]' }, { l: 'Win %', v: '[x]%' }, { l: 'Place %', v: '[x]%' }, { l: 'Prize $', v: '[$]' }],
-      periods: {
-        'Lifetime': { sum: '[W-2-3]', stakes: '[$]', win: null, plc: null },
-        'This season': { sum: '[W-2-3]', stakes: '[$]', win: null, plc: null },
-        'Last season': { sum: '[W-2-3]', stakes: '[$]', win: null, plc: null },
+      "role": "Trainer",
+      "initials": "KM",
+      "name": "KerryAnn Morris",
+      "short": "trainer",
+      "silk": "#F28C1E",
+      "meta": "Trainer · NSW · Age 37 · Debut season 08/09",
+      "kpis": [
+        {
+          "l": "Starts",
+          "v": "15,079"
+        },
+        {
+          "l": "Win %",
+          "v": "13.6%"
+        },
+        {
+          "l": "Place %",
+          "v": "24.2%"
+        },
+        {
+          "l": "Prize $",
+          "v": "$21.33m"
+        }
+      ],
+      "periods": {
+        "Lifetime": {
+          "sum": "15079-2046-1859-1790",
+          "stakes": "$21,331,863",
+          "win": 13.6,
+          "plc": 24.2
+        },
+        "This season": {
+          "sum": "1091-145-134-121",
+          "stakes": "$1,858,454",
+          "win": 13.3,
+          "plc": 23.4
+        },
+        "Last season": {
+          "sum": "1250-125-132-131",
+          "stakes": "$1,887,921",
+          "win": 10.0,
+          "plc": 21.0
+        }
       },
-      upCount: 'Menangle tonight',
-      upcoming: [
-        { day: '9:43pm', race: 7, no: 10, horse: 'Birdsong', track: 'Menangle', bar: 'Fr8', rec: '9: 7-1-0' },
-        { day: '[Time]', race: '[ ]', no: '[ ]', horse: '[Next runner]', track: '[Track]', bar: '[Bar]', rec: '[record]' },
+      "upCount": "13 in the next 3 days",
+      "upcoming": [
+        {
+          "day": "Today",
+          "race": 1,
+          "no": 1,
+          "horse": "Major Bye",
+          "track": "Penrith",
+          "bar": "Fr1",
+          "rec": "18 st · 4 (22.2%) W"
+        },
+        {
+          "day": "Today",
+          "race": 1,
+          "no": 8,
+          "horse": "One For The Rodi",
+          "track": "Penrith",
+          "bar": "Sr2",
+          "rec": "98 st · 7 (7.1%) W"
+        },
+        {
+          "day": "Today",
+          "race": 2,
+          "no": 10,
+          "horse": "Devious Minds",
+          "track": "Penrith",
+          "bar": "Sr4",
+          "rec": "20 st · 5 (25%) W"
+        },
+        {
+          "day": "Today",
+          "race": 3,
+          "no": 4,
+          "horse": "Nothingbutwaves",
+          "track": "Penrith",
+          "bar": "Fr4",
+          "rec": "79 st · 11 (13.9%) W"
+        },
+        {
+          "day": "Today",
+          "race": 4,
+          "no": 8,
+          "horse": "Khe Sanh NZ",
+          "track": "Penrith",
+          "bar": "Sr2",
+          "rec": "1 st · 1 (100%) W"
+        },
+        {
+          "day": "Today",
+          "race": 5,
+          "no": 1,
+          "horse": "You Are My Wish",
+          "track": "Penrith",
+          "bar": "Fr1",
+          "rec": "26 st · 3 (11.5%) W"
+        },
+        {
+          "day": "Fri",
+          "race": 8,
+          "no": 1,
+          "horse": "Cya Art NZ",
+          "track": "Bathurst",
+          "bar": "Fr1",
+          "rec": "59 st · 1 (1.7%) W"
+        },
+        {
+          "day": "Sat",
+          "race": 1,
+          "no": 1,
+          "horse": "Kanena Provlima",
+          "track": "Menangle",
+          "bar": "Fr1",
+          "rec": "113 st · 10 (8.8%) W"
+        },
+        {
+          "day": "Sat",
+          "race": 2,
+          "no": 3,
+          "horse": "Heidsieck NZ",
+          "track": "Menangle",
+          "bar": "Fr3",
+          "rec": "21 st · 3 (14.3%) W"
+        },
+        {
+          "day": "Sat",
+          "race": 3,
+          "no": 9,
+          "horse": "Action Major NZ",
+          "track": "Menangle",
+          "bar": "Fr9",
+          "rec": "14 st · 4 (28.6%) W"
+        },
+        {
+          "day": "Sat",
+          "race": 7,
+          "no": 8,
+          "horse": "Namaka",
+          "track": "Menangle",
+          "bar": "Fr8",
+          "rec": "4 st · 0 (0%) W"
+        },
+        {
+          "day": "Sat",
+          "race": 7,
+          "no": 10,
+          "horse": "Ultimate Cruza",
+          "track": "Menangle",
+          "bar": "Fr10",
+          "rec": "31 st · 4 (12.9%) W"
+        },
+        {
+          "day": "Sat",
+          "race": 8,
+          "no": 1,
+          "horse": "Lotus Louise",
+          "track": "Menangle",
+          "bar": "Fr1",
+          "rec": "41 st · 10 (24.4%) W"
+        }
       ],
-      black: [
-        { cls: 'Group 1', starts: '[x]', wins: '[x]', places: '[x]', stakes: '[$]', w: null, p: null },
-        { cls: 'Group 2', starts: '[x]', wins: '[x]', places: '[x]', stakes: '[$]', w: null, p: null },
-        { cls: 'Group 3', starts: '[x]', wins: '[x]', places: '[x]', stakes: '[$]', w: null, p: null },
-        { cls: 'Listed', starts: '[x]', wins: '[x]', places: '[x]', stakes: '[$]', w: null, p: null },
+      "black": [
+        {
+          "cls": "Group 1",
+          "starts": 141,
+          "wins": "6 (4.3%)",
+          "places": "25 (17.7%)",
+          "stakes": "$1,233,795",
+          "w": 4.3,
+          "p": 17.7
+        },
+        {
+          "cls": "Group 2",
+          "starts": 166,
+          "wins": "12 (7.2%)",
+          "places": "43 (25.9%)",
+          "stakes": "$844,520",
+          "w": 7.2,
+          "p": 25.9
+        },
+        {
+          "cls": "Group 3",
+          "starts": 341,
+          "wins": "20 (5.9%)",
+          "places": "62 (18.2%)",
+          "stakes": "$860,802",
+          "w": 5.9,
+          "p": 18.2
+        },
+        {
+          "cls": "Listed",
+          "starts": 139,
+          "wins": "5 (3.6%)",
+          "places": "26 (18.7%)",
+          "stakes": "$322,499",
+          "w": 3.6,
+          "p": 18.7
+        }
       ],
-      results: [
-        { place: '1st', horse: 'Birdsong', meet: 'Menangle · BC Semi', race: '[ ]', bar: '[Bar]', margin: '14 days ago', price: '[ ]' },
-        { place: '[ ]', horse: '[Horse]', meet: '[Track date]', race: '[ ]', bar: '[Bar]', margin: '[margin]', price: '[ ]' },
+      "results": [
+        {
+          "place": "3rd",
+          "horse": "2. Surreal Skyfall",
+          "meet": "Newcastle 9/12",
+          "race": 1,
+          "tail": "Fr2 · 2.6m · $3.00"
+        },
+        {
+          "place": "8th",
+          "horse": "8. Whitbys Delight NZ",
+          "meet": "Newcastle 9/12",
+          "race": 2,
+          "tail": "Fr8 · 17.7m · $15.00"
+        },
+        {
+          "place": "7th",
+          "horse": "6. The Metal Flyer",
+          "meet": "Newcastle 9/12",
+          "race": 3,
+          "tail": "Fr6 · 29.7m · $16.00"
+        },
+        {
+          "place": "5th",
+          "horse": "9. Double It Harry",
+          "meet": "Newcastle 9/12",
+          "race": 5,
+          "tail": "Sr1 · 6.3m · $7.50"
+        },
+        {
+          "place": "2nd",
+          "horse": "4. Cullens Rainbow",
+          "meet": "Menangle (T) 9/12",
+          "race": 8,
+          "tail": "Fr3 · 79.8m"
+        },
+        {
+          "place": "4th",
+          "horse": "3. Perfect Clarity",
+          "meet": "Menangle (T) 9/12",
+          "race": 8,
+          "tail": "Fr2 · 93.8m"
+        },
+        {
+          "place": "6th",
+          "horse": "5. Wat Now",
+          "meet": "Menangle (T) 9/12",
+          "race": 8,
+          "tail": "Fr4 · 158.2m"
+        },
+        {
+          "place": "2nd",
+          "horse": "2. Eleven",
+          "meet": "Menangle (T) 9/12",
+          "race": 9,
+          "tail": "Fr2 · 60.9m"
+        },
+        {
+          "place": "3rd",
+          "horse": "4. John Victor",
+          "meet": "Menangle (T) 9/12",
+          "race": 9,
+          "tail": "Fr4 · 68.7m"
+        },
+        {
+          "place": "7th",
+          "horse": "3. Onethreezero",
+          "meet": "Menangle (T) 9/12",
+          "race": 9,
+          "tail": "Fr3 · 111.3m"
+        }
       ],
-      features: [
-        { race: '[Group 1 race name]', horse: 'Birdsong', meet: '[Track · date]', stakes: '[$]' },
+      "features": [
+        {
+          "race": "Alabar NSW Breeders Challenge Three Year Old Colts & Geldings Final (G1)",
+          "horse": "Charlaval",
+          "meet": "Menangle 26/6/16",
+          "stakes": "$90,000"
+        },
+        {
+          "race": "Alabar Farms Gold Tiara Final (G1)",
+          "horse": "Birdsong",
+          "meet": "Bathurst 28/3/26",
+          "stakes": "$81,000"
+        },
+        {
+          "race": "TAB Len Smith Mile (G1)",
+          "horse": "Cya Art NZ",
+          "meet": "Menangle 6/9/25",
+          "stakes": "$81,750"
+        },
+        {
+          "race": "Llowalong Farms Gold Chalice Final (G2)",
+          "horse": "Minos NZ",
+          "meet": "Bathurst 30/3/24",
+          "stakes": "$50,000"
+        },
+        {
+          "race": "Decoglaze Ballarat Pacing Cup (G2)",
+          "horse": "Kanena Provlima",
+          "meet": "Ballarat 20/1/24",
+          "stakes": "$57,000"
+        },
+        {
+          "race": "TAB Regional Championships Metropolitan Final (G1)",
+          "horse": "Eye Can Run",
+          "meet": "Menangle 22/5/21",
+          "stakes": "$54,500"
+        },
+        {
+          "race": "Pepper Tree Farm NSW Breeders Challenge Four Year Old Entires & Geldings Final (G1)",
+          "horse": "Lettucerockthem",
+          "meet": "Menangle 28/6/15",
+          "stakes": "$60,000"
+        },
+        {
+          "race": "Egmont Park Stud 2017 Queensland Cup (G2)",
+          "horse": "Aztec Bromac NZ",
+          "meet": "Albion Park 16/12/17",
+          "stakes": "$35,000"
+        },
+        {
+          "race": "Kriden Investments Shirley Turnbull Memorial (G2)",
+          "horse": "Aztec Bromac NZ",
+          "meet": "Bathurst 26/12/16",
+          "stakes": "$30,000"
+        },
+        {
+          "race": "2026 Comfort Inn & Suites Northgate Redcliffe Derby (G3)",
+          "horse": "Nymbal NZ",
+          "meet": "Redcliffe 20/6/26",
+          "stakes": "$31,120"
+        }
       ],
-      top: [
-        { horse: 'Birdsong', starts: 9, wins: '7 (77.8%)', places: '8 (88.9%)', stakes: '$150,722', w: 77.8 },
-        { horse: '[Horse]', starts: '[x]', wins: '[x]', places: '[x]', stakes: '[$]', w: null },
-      ],
+      "top": [
+        {
+          "horse": "Birdsong",
+          "starts": 12,
+          "wins": "8 (66.7%)",
+          "places": "11 (91.7%)",
+          "stakes": "$182,682",
+          "w": 66.7
+        },
+        {
+          "horse": "Nymbal NZ",
+          "starts": 11,
+          "wins": "5 (45.5%)",
+          "places": "8 (72.7%)",
+          "stakes": "$95,171",
+          "w": 45.5
+        },
+        {
+          "horse": "Sunny Gee",
+          "starts": 42,
+          "wins": "6 (14.3%)",
+          "places": "11 (26.2%)",
+          "stakes": "$73,924",
+          "w": 14.3
+        },
+        {
+          "horse": "Kanena Provlima",
+          "starts": 42,
+          "wins": "4 (9.5%)",
+          "places": "14 (33.3%)",
+          "stakes": "$67,253",
+          "w": 9.5
+        },
+        {
+          "horse": "The Metal Flyer",
+          "starts": 39,
+          "wins": "4 (10.3%)",
+          "places": "8 (20.5%)",
+          "stakes": "$57,668",
+          "w": 10.3
+        },
+        {
+          "horse": "Lochinvar Marcello",
+          "starts": 23,
+          "wins": "4 (17.4%)",
+          "places": "13 (56.5%)",
+          "stakes": "$56,205",
+          "w": 17.4
+        },
+        {
+          "horse": "Eye Can Ear Amour",
+          "starts": 24,
+          "wins": "5 (20.8%)",
+          "places": "16 (66.7%)",
+          "stakes": "$54,976",
+          "w": 20.8
+        },
+        {
+          "horse": "Double It Harry",
+          "starts": 24,
+          "wins": "6 (25%)",
+          "places": "10 (41.7%)",
+          "stakes": "$54,702",
+          "w": 25
+        },
+        {
+          "horse": "Petes Crunch Time",
+          "starts": 31,
+          "wins": "4 (12.9%)",
+          "places": "12 (38.7%)",
+          "stakes": "$52,301",
+          "w": 12.9
+        },
+        {
+          "horse": "Ultimate Cruza",
+          "starts": 31,
+          "wins": "4 (12.9%)",
+          "places": "11 (35.5%)",
+          "stakes": "$50,120",
+          "w": 12.9
+        }
+      ]
     };
   }
   renderVals() {
     const d = this.data();
     const badge = (p) => 'width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0;' +
       (p === '1st' ? 'background:#1E7B45;color:#FFFFFF' : (p === '2nd' || p === '3rd') ? 'background:#DCEBFB;color:#0B3F8F' : 'background:#EEF2F8;color:#5B6576');
-    d.upcoming = d.upcoming.map((u) => ({ ...u, href: u.horse === 'Birdsong' ? '/horse/birdsong/' : '#' }));
+    d.upcoming = d.upcoming.map((u) => ({ ...u, href: '#' }));
     d.black = d.black.map((b) => ({ ...b, wp: (b.w || 0) + '%', pp: (b.p || 0) + '%' }));
     d.results = d.results.map((r) => ({ ...r, badge: badge(r.place) }));
     d.top = d.top.map((t) => ({ ...t, wp: (t.w || 0) + '%' }));

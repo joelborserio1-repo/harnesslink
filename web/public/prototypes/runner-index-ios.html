@@ -90,7 +90,7 @@ a{color:#0B5CC7}a:hover{color:#08449A}
 </main>
 
 <nav aria-label="Main" style="margin-top: auto; background: rgba(255,255,255,0.96); border-top: 1px solid #DCE3EE; padding: 6px 8px 28px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr))">
-  <a href="/horse/birdsong/" style="min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #5B6576; font-size: 11px; font-weight: 600"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"></path></svg>Fields</a>
+  <a href="/fields/preview/" style="min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #5B6576; font-size: 11px; font-weight: 600"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"></path></svg>Fields</a>
   <a href="#" style="min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #5B6576; font-size: 11px; font-weight: 600"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"></path></svg>Results</a>
   <a href="#" style="min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #0B5CC7; font-size: 11px; font-weight: 600"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>Index</a>
   <a href="#" style="min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #5B6576; font-size: 11px; font-weight: 600"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"></rect><path d="M8 9h8M8 13h8M8 17h5"></path></svg>News</a>
@@ -103,7 +103,7 @@ class Component extends DCLogic {
   constructor(p) { super(p); this.state = { tab: 'Runners', scope: 'meeting', open: 'Birdsong:driver' }; }
   renderVals() {
     const R = [
-      { no: 10, horse: 'Birdsong', race: 7, meet: 'Menangle', day: 'Sat 12/12', bar: 'Fr8', form: '111x27x111 · 7 wins from 9 starts', d: ['Morris', 'Robert'], dRec: '9: 7-1-0', t: ['Morris', 'Kerryann'], tRec: '9: 7-1-0', sire: 'Huntsville' },
+      { no: 10, horse: 'Birdsong', race: 7, meet: 'Menangle', day: 'Sat 12/12', bar: 'Fr8', form: '111x27x111 · 7 wins from 9 starts', d: ['Morris', 'Robert'], dRec: '9: 7-1-0', t: ['Morris', 'KerryAnn'], tRec: '9: 7-1-0', sire: 'Huntsville' },
       { no: 10, horse: 'Buzz Bomb', race: 1, meet: 'Menangle', day: 'Sat 12/12', bar: 'Fr10', d: ['McCarthy', 'Luke'], dRec: '2 starts, 0 wins, 0 placed' },
       { no: 2, horse: 'Cohen The Red', race: 3, meet: 'Menangle', day: 'Sat 12/12', bar: 'Fr2', d: ['McCarthy', 'Luke'], dRec: '4 starts, 1 win (25%), 3 placed (75%)' },
       { no: 8, horse: 'Don Hunter', race: 6, meet: 'Menangle', day: 'Sat 12/12', bar: 'Fr6', d: ['McCarthy', 'Luke'], dRec: '10 starts, 8 wins (80%), 9 placed (90%)' },
@@ -151,7 +151,7 @@ class Component extends DCLogic {
         const key = Array.isArray(v) ? v[0] + ', ' + v[1] : v;
         (map[key] = map[key] || []).push(r);
       });
-      const prof = { 'Morris, Robert': '/driver/robert-morris/', 'Morris, Kerryann': '/trainer/kerryann-morris/' };
+      const prof = { 'Morris, Robert': '/driver/robert-morris/', 'Morris, KerryAnn': '/trainer/kerryann-morris/' };
       const noun = tab === 'Drivers' ? 'drive' : 'runner';
       entries = Object.keys(map).map((k) => ({ key: k, name: k, href: prof[k] || '#', right: map[k].length + ' ' + noun + (map[k].length > 1 ? 's' : ''),
         sub: tab === 'Sires' ? 'Progeny running' : (prof[k] ? 'View profile' : 'Profile'),

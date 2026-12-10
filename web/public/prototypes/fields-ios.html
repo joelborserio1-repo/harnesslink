@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Fields – today (iOS)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0B5CC7}a:hover{color:#08449A}
+.card{background:#FFFFFF;border:1px solid #DCE3EE;border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.h2{margin:0;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#0B3F8F}
+.t{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
+.t thead th{text-align:left;font-size:12px;font-weight:600;color:#5B6576;padding:8px 10px;border-bottom:1px solid #DCE3EE;background:#F6F8FC;white-space:nowrap}
+.t td{padding:9px 10px;border-bottom:1px solid #EDF1F6;text-align:left;vertical-align:middle}
+.t tbody tr:last-child td{border-bottom:0}
+.nav a{color:#FFFFFF;text-decoration:none;font-size:15px;font-weight:600}
+.ad{border:1.5px dashed #B8C4D6;border-radius:12px;background:#F6F8FC;color:#5B6576;font-size:13px;display:flex;align-items:center;justify-content:center;text-align:center}
+.lift{scroll-margin-top:16px}
+[data-next="true"]{background:#E9F1FD;border-color:#0B5CC7 !important}
+</style>
+<style>body{background:#D9E0EA} button{-webkit-tap-highlight-color:transparent}</style>
+<script src="/prototypes/assets/hl-runtime.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<template id="view">
+<div style="width: 100%; max-width: 430px; margin: 0 auto; min-height: 100vh; box-sizing: border-box; background: #EEF2F8; font-family: Inter, system-ui, -apple-system, sans-serif; color: #0F1B2D; display: flex; flex-direction: column; font-variant-numeric: tabular-nums">
+<header style="background: #0B4FB3; color: #FFFFFF; padding: 8px 16px 14px; display: flex; flex-direction: column; gap: 12px">
+  <div style="display: flex; align-items: center; justify-content: space-between; height: 44px"><h1 style="margin: 0; font-family: 'Barlow Semi Condensed', Inter, sans-serif; font-weight: 700; font-size: 30px">Fields</h1><img src="/prototypes/assets/harnesslink-logo.png" alt="HarnessLink" style="width: 30px; height: 30px; border-radius: 7px; box-shadow: 0 0 0 1px rgba(255,255,255,0.35)"></div>
+  <div role="tablist" aria-label="Race day" style="display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 0 16px 2px"><sc-for list="{{days}}" as="d"><button role="tab" aria-selected="{{d.on}}" onClick="{{d.pick}}" style="{{d.style}}">{{d.label}}</button></sc-for></div>
+  <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #FFFFFF; color: #0F1B2D; border-radius: 12px; padding: 6px 6px 6px 12px"><span style="display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500"><button role="switch" aria-checked="{{trials}}" aria-label="Include trials" onClick="{{toggleTrials}}" style="{{knob}}"><span style="width: 20px; height: 20px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 2px rgba(0,0,0,.25)"></span></button>Include trials</span><select aria-label="State" onChange="{{pickState}}" style="height: 40px; padding: 0 12px; border-radius: 10px; border: 1.5px solid #C7D3E6; background: #FFFFFF; color: #0F1B2D; font-family: inherit; font-size: 14px; font-weight: 600"><option value="All states" selected="{{selAll}}">All states</option><option value="NSW" selected="{{selNSW}}">NSW</option><option value="QLD" selected="{{selQLD}}">QLD</option><option value="VIC" selected="{{selVIC}}">VIC</option><option value="SA" selected="{{selSA}}">SA</option><option value="WA" selected="{{selWA}}">WA</option><option value="TAS" selected="{{selTAS}}">TAS</option><option value="NZ" selected="{{selNZ}}">NZ</option></select></div>
+</header>
+<main style="padding: 16px; display: flex; flex-direction: column; gap: 14px">
+  <section style="display: flex; flex-direction: column; gap: 8px">
+    <h2 class="h2" style="margin: 0 2px">Next to go</h2>
+    <div style="display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 0 16px 4px">
+      <sc-for list="{{next}}" as="n"><a href="{{n.href}}" style="flex-shrink: 0; width: 150px; box-sizing: border-box; background: #FFFFFF; border: 1px solid #DCE3EE; border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: #0F1B2D">
+        <span style="display: flex; align-items: center; justify-content: space-between"><span style="width: 30px; height: 30px; border-radius: 50%; background: {{n.col}}; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700">{{n.r}}</span><span style="font-size: 13px; font-weight: 700; color: #0B3F8F">{{n.cd}}</span></span>
+        <span style="font-size: 15px; font-weight: 700">{{n.m}}</span><span style="font-size: 12px; color: #5B6576">{{n.st}} · {{n.d}}</span>
+        <span style="font-size: 12px; color: #5B6576">Fav No. {{n.no}} <strong style="color: #0B3F8F">${{n.od}}</strong></span>
+      </a></sc-for>
+    </div>
+  </section>
+  <h2 class="h2" style="margin: 4px 2px 0">Meetings</h2>
+  <sc-if value="{{empty}}"><p style="margin: 0; padding: 16px; background: #FFFFFF; border-radius: 12px; color: #5B6576; font-size: 15px">{{emptyMsg}}</p></sc-if>
+  <sc-for list="{{meetings}}" as="m">
+    <section style="background: #FFFFFF; border: 1px solid #DCE3EE; border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; border-left: 5px solid {{m.col}}">
+      <a href="{{m.href}}" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: #0F1B2D; min-height: 44px"><span style="flex: 1"><span style="display: block; font-size: 18px; font-weight: 700">{{m.name}}</span><span style="display: block; font-size: 13px; color: #5B6576">{{m.st}} · {{m.count}} · first {{m.first}}</span></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8A96A8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></a>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px"><sc-for list="{{m.races}}" as="r"><a href="{{r.href}}" data-next="{{r.next}}" style="min-height: 48px; border-radius: 10px; border: 1px solid #DCE3EE; display: flex; flex-direction: column; align-items: center; justify-content: center; text-decoration: none; color: #0F1B2D"><span style="font-size: 12px; font-weight: 700; color: #0B3F8F">{{r.r}}</span><span style="font-size: 13px; font-weight: 600">{{r.t}}</span></a></sc-for></div>
+    </section>
+  </sc-for>
+  <div class="ad" style="height: 250px">Advertisement · MREC 300×250</div>
+</main>
+<nav aria-label="Main" style="margin-top: auto; background: rgba(255,255,255,0.96); border-top: 1px solid #DCE3EE; padding: 6px 8px 28px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr))">
+  <a href="/fields/preview/" style="min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #0B5CC7; font-size: 11px; font-weight: 600"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"></path></svg>Fields</a>
+  <a href="#" style="min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #5B6576; font-size: 11px; font-weight: 600"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"></path></svg>Results</a>
+  <a href="/runner-index/menangle/" style="min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #5B6576; font-size: 11px; font-weight: 600"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>Index</a>
+  <a href="#" style="min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #5B6576; font-size: 11px; font-weight: 600"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"></rect><path d="M8 9h8M8 13h8M8 17h5"></path></svg>News</a>
+  <a href="#" style="min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #5B6576; font-size: 11px; font-weight: 600"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg>Account</a>
+</nav>
+</div>
+</template>
+<script>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { day: 'Today 10/12', trials: false, st: 'All states', tab: 'next' }; }
+  renderVals() {
+    const S = this.state;
+    const DAYS = ["Today 10/12", "Fri 11/12", "Sat 12/12", "Sun 13/12", "Mon 14/12", "Tue 15/12"], STATES = ["All states", "NSW", "QLD", "VIC", "SA", "WA", "TAS", "NZ"], M = [{"name": "Tamworth", "st": "NSW", "col": "#1D74D8", "href": "/fields/preview/tamworth/", "first": "1:27pm", "count": "7 races", "races": [{"r": "R1", "t": "1:27pm", "href": "/fields/preview/tamworth/#r1", "next": "true"}, {"r": "R2", "t": "2:01pm", "href": "/fields/preview/tamworth/#r2", "next": ""}, {"r": "R3", "t": "2:36pm", "href": "/fields/preview/tamworth/#r3", "next": ""}, {"r": "R4", "t": "3:11pm", "href": "/fields/preview/tamworth/#r4", "next": ""}, {"r": "R5", "t": "3:46pm", "href": "/fields/preview/tamworth/#r5", "next": ""}, {"r": "R6", "t": "4:21pm", "href": "/fields/preview/tamworth/#r6", "next": ""}, {"r": "R7", "t": "5:03pm", "href": "/fields/preview/tamworth/#r7", "next": ""}]}, {"name": "Redcliffe", "st": "QLD", "col": "#8A1538", "href": "#", "first": "1:42pm", "count": "8 races", "races": [{"r": "R1", "t": "1:42pm", "href": "#", "next": "true"}, {"r": "R2", "t": "2:17pm", "href": "#", "next": ""}, {"r": "R3", "t": "2:53pm", "href": "#", "next": ""}, {"r": "R4", "t": "3:28pm", "href": "#", "next": ""}, {"r": "R5", "t": "4:03pm", "href": "#", "next": ""}, {"r": "R6", "t": "4:42pm", "href": "#", "next": ""}, {"r": "R7", "t": "5:17pm", "href": "#", "next": ""}, {"r": "R8", "t": "5:52pm", "href": "#", "next": ""}]}, {"name": "Penrith", "st": "NSW", "col": "#1D74D8", "href": "#", "first": "5:44pm", "count": "10 races", "races": [{"r": "R1", "t": "5:44pm", "href": "#", "next": ""}, {"r": "R2", "t": "6:19pm", "href": "#", "next": ""}, {"r": "R3", "t": "6:52pm", "href": "#", "next": ""}, {"r": "R4", "t": "7:21pm", "href": "#", "next": ""}, {"r": "R5", "t": "8:00pm", "href": "#", "next": ""}, {"r": "R6", "t": "8:36pm", "href": "#", "next": ""}, {"r": "R7", "t": "9:06pm", "href": "#", "next": ""}, {"r": "R8", "t": "9:36pm", "href": "#", "next": ""}, {"r": "R9", "t": "10:06pm", "href": "#", "next": ""}, {"r": "R10", "t": "10:36pm", "href": "#", "next": ""}]}, {"name": "Ballarat", "st": "VIC", "col": "#0A1A33", "href": "#", "first": "6:07pm", "count": "9 races", "races": [{"r": "R1", "t": "6:07pm", "href": "#", "next": ""}, {"r": "R2", "t": "6:37pm", "href": "#", "next": ""}, {"r": "R3", "t": "7:06pm", "href": "#", "next": ""}, {"r": "R4", "t": "7:36pm", "href": "#", "next": ""}, {"r": "R5", "t": "8:15pm", "href": "#", "next": ""}, {"r": "R6", "t": "8:51pm", "href": "#", "next": ""}, {"r": "R7", "t": "9:21pm", "href": "#", "next": ""}, {"r": "R8", "t": "9:51pm", "href": "#", "next": ""}, {"r": "R9", "t": "10:21pm", "href": "#", "next": ""}]}], NX = [{"r": "R1", "m": "Tamworth", "st": "NSW", "col": "#1D74D8", "d": "1609m", "cd": "1h 8m", "no": 5, "od": "2.45", "href": "/fields/preview/tamworth/#r1"}, {"r": "R1", "m": "Redcliffe", "st": "QLD", "col": "#8A1538", "d": "1780m", "cd": "1h 23m", "no": 1, "od": "1.70", "href": "#"}, {"r": "R2", "m": "Tamworth", "st": "NSW", "col": "#1D74D8", "d": "1609m", "cd": "1h 42m", "no": 8, "od": "1.45", "href": "/fields/preview/tamworth/#r2"}, {"r": "R2", "m": "Redcliffe", "st": "QLD", "col": "#8A1538", "d": "1780m", "cd": "1h 58m", "no": 3, "od": "1.60", "href": "#"}, {"r": "R3", "m": "Tamworth", "st": "NSW", "col": "#1D74D8", "d": "1980m", "cd": "2h", "no": 2, "od": "1.83", "href": "/fields/preview/tamworth/#r3"}, {"r": "R3", "m": "Redcliffe", "st": "QLD", "col": "#8A1538", "d": "1780m", "cd": "2h", "no": 3, "od": "2.30", "href": "#"}];
+    const days = DAYS.map((label) => ({ label, on: S.day === label ? 'true' : 'false', pick: () => this.setState({ day: label }), style: ((on) => 'flex-shrink:0;height:38px;padding:0 14px;border-radius:999px;font-family:inherit;font-size:14px;cursor:pointer;white-space:nowrap;' + (on ? 'border:0;background:#FFFFFF;color:#0B3F8F;font-weight:700' : 'border:1.5px solid rgba(255,255,255,0.5);background:transparent;color:#FFFFFF;font-weight:500'))(S.day === label) }));
+    const meetings = S.day === 'Today 10/12' ? M.filter((m) => S.st === 'All states' || m.st === S.st) : [];
+    const sels = {}; STATES.forEach((s) => { sels['sel' + s.split(' ')[0]] = s === S.st ? 'selected' : null; });
+    const tabStyle = (on) => 'height:40px;border:0;background:transparent;font-family:inherit;font-size:14px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;padding:0 2px;' + (on ? 'color:#0B3F8F;font-weight:700;box-shadow:inset 0 -3px 0 #0B4FB3' : 'color:#5B6576;font-weight:600');
+    return { ...sels, days, meetings, next: NX, empty: meetings.length === 0, emptyMsg: S.day === 'Today 10/12' ? 'No ' + S.st + ' meetings today.' : 'Fields for ' + S.day + ' are released by the racing feed once acceptances close. [Feed]',
+      trials: S.trials ? 'true' : 'false', toggleTrials: () => this.setState({ trials: !S.trials }),
+      knob: 'width:44px;height:26px;border-radius:13px;border:0;padding:3px;cursor:pointer;display:flex;transition:background .15s;' + (S.trials ? 'background:#0B4FB3;justify-content:flex-end' : 'background:#C7D3E6;justify-content:flex-start'),
+      pickState: (e) => this.setState({ st: e.target.value }),
+      showNext: S.tab === 'next', showRes: S.tab === 'res', tabNext: () => this.setState({ tab: 'next' }), tabRes: () => this.setState({ tab: 'res' }),
+      tabNextStyle: tabStyle(S.tab === 'next'), tabResStyle: tabStyle(S.tab === 'res') };
+  }
+}
+mountView(Component);
+</script>
+</body>
+</html>
