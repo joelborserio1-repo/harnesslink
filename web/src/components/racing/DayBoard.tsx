@@ -81,7 +81,7 @@ export default async function DayBoard({ country, view, asked, meeting }: { coun
                 <h2 id="hl" className="mb-3 flex items-center gap-2 font-display text-[24px] font-bold uppercase text-navy">
                   <Icon name={view === "fields" ? "clock" : "podium"} size={24} /> {view === "fields" ? "Up next" : "Just in"}
                 </h2>
-                <div className="grid gap-3 md:grid-cols-3">
+                <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0">
                   {highlight.map((x) => <Spotlight key={x.r.id} x={x} view={view} tz={tz} />)}
                 </div>
               </section>
@@ -160,7 +160,7 @@ function Spotlight({ x, view, tz }: { x: Row; view: RacingView; tz: string }) {
   const win = winnerOf(d);
   const href = meetingHref(view === "results" ? "results" : "fields", m.id, r.race_number);
   return (
-    <Link href={href} className="group flex flex-col gap-3 overflow-hidden rounded-[14px] bg-navy p-4 text-white hover:bg-[#0E2A70]">
+    <Link href={href} className="group flex w-[84%] shrink-0 snap-start flex-col gap-3 overflow-hidden rounded-[14px] bg-navy p-4 text-white hover:bg-[#0E2A70] md:w-auto">
       <span className="flex items-center justify-between gap-2">
         <span className="flex items-center gap-2 text-[15px] font-semibold"><span aria-hidden="true" className="h-4 w-1.5 rounded-full" style={{ background: x.colour }} />{m.venue} · R{r.race_number}</span>
         <span className="font-display text-[22px] font-bold leading-none">
