@@ -260,7 +260,7 @@ export default function RaceCalendar({ scope, searchParams }: { scope: Scope; se
               <div className="flex w-max rounded-[12px] bg-[#EEF1F6] p-1">
                 {SCOPES.map((s) => (
                   <Link key={s.scope} href={s.path} aria-current={s.scope === scope ? "page" : undefined} className={seg(s.scope === scope)}>
-                    {s.scope === "INTL" ? "International" : s.label.charAt(0) + s.label.slice(1).toLowerCase()}
+                    {s.label}
                   </Link>
                 ))}
               </div>
@@ -290,7 +290,7 @@ export default function RaceCalendar({ scope, searchParams }: { scope: Scope; se
                       <span className="text-[11.5px] font-semibold uppercase">{new Date(Date.UTC(2000, mm - 1, 1)).toLocaleDateString("en-AU", { month: "short", timeZone: "UTC" })}</span>
                     </span>
                     <span className="min-w-0">
-                      <span className="flex items-center gap-1.5"><Grade grade="G1" /><b className="truncate text-[16px]">{r.race}</b></span>
+                      <span className="flex items-start gap-1.5"><span className="mt-0.5"><Grade grade="G1" /></span><b className="text-[16px] leading-snug">{r.race}</b></span>
                       <span className="mt-1 flex items-center gap-1 text-[13px] text-white/75"><Icon name="pin" size={14} />{r.track}{showCountry ? `, ${r.country}` : ""}</span>
                       <span className="flex items-center gap-1 text-[13px] text-white/75"><Icon name="coins" size={14} />{formatStakes(r)}</span>
                     </span>
