@@ -32,6 +32,9 @@ function Person({ id, name }: { id: number | null; name: string | null }) {
   return id ? <Link href={personHref(id)} className="text-blue hover:underline">{nameCase(name)}</Link> : <>{nameCase(name)}</>;
 }
 
+// "King Of Swing (nz)" → "King Of Swing (NZ)".
+const suffixUp = (n: string) => n.replace(/\(([a-z]{2,3})\)/gi, (_, c: string) => `(${c.toUpperCase()})`);
+
 // 0 → "Today", 1 → "Yesterday", n → "n days ago".
 const sinceLabel = (d: number | null | undefined) => (d == null ? "–" : d === 0 ? "Today" : d === 1 ? "Yesterday" : `${d} days ago`);
 
@@ -242,24 +245,26 @@ export default async function HorsePage({ params }: Props) {
           <section className={`${card} p-4`}>
             <h2 className={cardTitle}>At a glance</h2>
             {/* Three quick numbers, then the pedigree as a line (names don't suit big condensed type). */}
-            <dl className="mt-3 grid grid-cols-3 gap-2">
+            <dl className="mt-2 divide-y divide-line">
               {([
                 ["Last start", sinceLabel(daysSince(latest?.meeting_date, today)), "clock"],
                 ["Last win", lastWin ? sinceLabel(daysSince(lastWin.meeting_date, today)) : "No wins yet", "trophy"],
                 ["Group 1 wins", String(h.group1_wins ?? 0), "flag"],
               ] as const).map(([k, v, icon]) => (
-                <div key={k} className="rounded-[10px] bg-[#F4F6FA] px-3 py-2.5">
-                  <dt className="flex items-center gap-1 text-[12px] text-[#5B6B85]"><Icon name={icon} size={13} />{k}</dt>
-                  <dd className="mt-0.5 text-[17px] font-bold leading-tight text-navy">{v}</dd>
+                <div key={k} className="flex items-center justify-between gap-3 py-2">
+                  <dt className="flex items-center gap-2 text-[14px] text-[#5B6B85]">
+                    <span className="grid h-7 w-7 place-items-center rounded-[8px] bg-[#EEF1F6] text-navy"><Icon name={icon} size={14} /></span>{k}
+                  </dt>
+                  <dd className="text-[15px] font-bold text-navy">{v}</dd>
                 </div>
               ))}
             </dl>
             <div className="mt-3 rounded-[10px] border border-line px-3 py-2.5">
               <p className="text-[12px] text-[#5B6B85]">Pedigree</p>
               <p className="mt-0.5 text-[15.5px] leading-snug text-ink">
-                {h.sire ? <Link href={sireHref(h.sire)} className="font-semibold text-navy hover:text-blue hover:underline">{h.sire}</Link> : <span className="text-[#5B6B85]">Sire unknown</span>}
+                {h.sire ? <Link href={sireHref(h.sire)} className="font-semibold text-navy hover:text-blue hover:underline">{suffixUp(h.sire)}</Link> : <span className="text-[#5B6B85]">Sire unknown</span>}
                 <span className="px-1.5 text-[#5B6B85]">×</span>
-                {h.dam ? <span className="font-semibold">{h.dam}</span> : <span className="text-[#5B6B85]">dam unknown</span>}
+                {h.dam ? <span className="font-semibold">{suffixUp(h.dam)}</span> : <span className="text-[#5B6B85]">dam unknown</span>}
               </p>
               {(h.foal_date || foaled) && (
                 <p className="mt-1.5 flex items-center gap-1.5 border-t border-line pt-1.5 text-[13.5px] text-[#33415A]">
