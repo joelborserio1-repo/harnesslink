@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Silk from "@/components/racing/Silk";
-import { FormSquares, Hero, HeroButton, Panel, PlaceSquare, SectionTitle, StatCard } from "@/components/racing/ui";
-import { getHorse, getRace } from "@/lib/harnesslink";
+import { nameCase } from "@/components/racing/board";
+import { Place, ProfileHeader, WinRing, card, cardTitle, daysSince, page, pct, record, tally, td, th, type Tally } from "@/components/racing/profile";
+import { getHorse, getRace, type RunLine } from "@/lib/harnesslink";
 import { dayLabel, money, personHref, raceClock, raceHref, todayIn, youtubeId } from "@/lib/racingLinks";
 
 type Props = { params: Promise<{ id: string }> };
@@ -21,7 +22,12 @@ function ageOn(birth: string, today: string) {
   return today.slice(5) < birth.slice(5) ? years - 1 : years;
 }
 
-const pct = (n: number, d: number) => (d ? `${Math.round((n / d) * 100)}%` : "–");
+const num = (v: string | number | null | undefined) => (v == null || v === "" || Number(v) === 0 ? null : Number(v));
+
+function Person({ id, name }: { id: number | null; name: string | null }) {
+  if (!name) return <>–</>;
+  return id ? <Link href={personHref(id)} className="text-blue hover:underline">{nameCase(name)}</Link> : <>{nameCase(name)}</>;
+}
 
 export default async function HorsePage({ params }: Props) {
   const id = await horseId(params);
@@ -31,125 +37,179 @@ export default async function HorsePage({ params }: Props) {
   const today = todayIn("Pacific/Auckland");
   const upcoming = h.runs.filter((r) => !r.placing && !r.scratched && r.meeting_date >= today).sort((a, b) => a.meeting_date.localeCompare(b.meeting_date));
   const past = h.runs.filter((r) => !upcoming.includes(r) && !r.scratched).sort((a, b) => b.meeting_date.localeCompare(a.meeting_date));
-  const latest = past.find((r) => r.placing);
+  const ran = past.filter((r) => r.placing);
+  const latest = ran[0];
   const latestRace = latest ? await getRace(latest.race_id, true) : null;
   const replay = latestRace && youtubeId(latestRace.video_url) ? `${raceHref(latestRace.id)}#replay` : null;
 
   // HRNZ's career figures when we have them (whole career), else what we hold.
   const life = h.career.lifetime.find((l) => !l.description || /total|all|life/i.test(l.description)) ?? h.career.lifetime[0];
-  const rec = life
-    ? { starts: life.starts, wins: life.firsts, seconds: life.seconds, thirds: life.thirds, stakes: life.stakes }
-    : { starts: h.record.starts, wins: h.record.wins, seconds: h.record.seconds, thirds: h.record.thirds, stakes: h.record.stakes };
+  const career: Tally = life
+    ? { starts: life.starts, wins: life.firsts, seconds: life.seconds, thirds: life.thirds, stakes: Number(life.stakes ?? 0) }
+    : { ...h.record, stakes: Number(h.record.stakes ?? 0) };
+  const last12 = tally(ran.slice(0, 12));
   const foaled = h.foal_date ? Number(h.foal_date.slice(0, 4)) : h.foal_season;
   const age = h.foal_date ? ageOn(h.foal_date, today) : foaled ? Number(today.slice(0, 4)) - foaled : null;
-  const about = [
-    age != null && `${age}yo`,
-    h.colour?.toLowerCase(),
-    h.sex?.toLowerCase(),
-    h.foal_date && `Foaled ${dayLabel(h.foal_date, { day: "numeric", month: "short", year: "numeric" })}`,
-  ].filter(Boolean).join(" · ");
+  const gait = h.gait ? ({ pace: "Pacer", trot: "Trotter" }[h.gait.toLowerCase()] ?? h.gait) : null;
+  const about = [age != null && `${age}yo`, h.colour?.toLowerCase(), h.sex?.toLowerCase(), gait?.toLowerCase()].filter(Boolean).join(" ");
+  const lastWin = ran.find((r) => r.position === 1);
+
+  // Record by distance band and by track, from the runs we hold.
+  const group = (key: (r: RunLine) => string | null) =>
+    [...ran.reduce((m, r) => { const k = key(r); if (k) m.set(k, [...(m.get(k) ?? []), r]); return m; }, new Map<string, RunLine[]>())]
+      .map(([k, rs]) => ({ k, t: tally(rs) }))
+      .sort((a, b) => b.t.starts - a.t.starts);
+  const band = (d: number | null) => (!d ? null : d < 1800 ? "Under 1800m" : d < 2200 ? "1800–2199m" : d < 2700 ? "2200–2699m" : "2700m+");
+  const byDistance = group((r) => band(r.distance_m));
+  const byTrack = group((r) => r.venue).slice(0, 6);
 
   return (
-    <>
-      <Hero
+    <div className={page}>
+      <ProfileHeader
         crumbs={[{ label: "Racing", href: "/racing/" }, { label: "Horses" }, { label: h.name }]}
-        tags={[h.gait && ({ pace: "Pacer", trot: "Trotter" }[h.gait.toLowerCase()] ?? h.gait)].filter((t): t is string => Boolean(t))}
+        avatar={<span className="grid h-[76px] w-16 shrink-0 place-items-center rounded-[10px] bg-white"><Silk path={h.colours_image} size={48} title={h.colours} /></span>}
         title={h.name}
         suffix={h.country}
-        media={<Silk path={h.colours_image} size={56} title={h.colours} />}
-        lines={[about, h.sire || h.dam ? `${h.sire ?? "Unknown"} – ${h.dam ?? "Unknown"}` : null].filter(Boolean)}
-        facts={[
-          { label: "Trainer", value: h.trainer_id ? <Link href={personHref(h.trainer_id)} className="hover:underline">{h.trainer_name}</Link> : h.trainer_name ?? "–" },
-          { label: "Owner", value: h.owner ?? "–" },
-          { label: "Breeder", value: h.breeder ?? "–" },
-          ...(h.rating ? [{ label: "Rating", value: h.rating }] : []),
-          ...(h.colours ? [{ label: "Colours", value: h.colours }] : []),
+        lines={[
+          about && `${about}${h.foal_date ? ` · foaled ${dayLabel(h.foal_date, { day: "numeric", month: "short", year: "numeric" })}` : ""}`,
+          (h.sire || h.dam) && `${h.sire ?? "Unknown"} – ${h.dam ?? "Unknown"}`,
+          h.form_recent && <span className="font-semibold tabular-nums tracking-[0.06em]">Form {h.form_recent}</span>,
         ]}
-        actions={replay && <HeroButton href={replay} solid>▶ Watch latest replay</HeroButton>}
-      />
-
-      <StatCard
-        stats={[
-          { label: "Starts", value: rec.starts },
-          { label: "Wins", value: rec.wins, accent: true },
-          { label: "Seconds", value: rec.seconds },
-          { label: "Thirds", value: rec.thirds },
-          { label: "Win strike", value: pct(rec.wins, rec.starts) },
-          { label: "Top three", value: pct(rec.wins + rec.seconds + rec.thirds, rec.starts) },
-          { label: "Best mile rate", value: raceClock(h.best_mile_rate) ?? "–" },
-          { label: "Group 1 wins", value: h.group1_wins },
-        ]}
-        footer={
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="font-display text-[30px] font-bold leading-none text-ink">{money(rec.stakes) ?? "–"}</p>
-              <p className="mt-1.5 text-[10.5px] font-bold uppercase tracking-[0.14em] text-muted">{life ? "Career prizemoney" : "Prizemoney (races we hold)"}</p>
-            </div>
-            <FormSquares runs={past.filter((r) => r.placing).slice(0, 10)} />
-          </div>
+        aside={
+          replay && (
+            <Link href={replay} className="flex h-10 items-center gap-2 rounded-[10px] bg-white px-4 text-[14px] font-bold text-navy hover:bg-white/90">
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" /></svg>
+              Latest replay
+            </Link>
+          )
         }
+        stats={[
+          { label: "Career", value: record(career) },
+          { label: "Win %", value: pct(career.wins, career.starts) },
+          { label: "Place %", value: pct(career.wins + career.seconds + career.thirds, career.starts) },
+          { label: life ? "Prizemoney" : "Prizemoney (our data)", value: money(career.stakes) ?? "–" },
+          { label: "Best mile rate", value: raceClock(h.best_mile_rate) ?? "–" },
+          ...(h.rating ? [{ label: "Rating", value: h.rating }] : []),
+        ]}
       />
 
-      <div className="wrap max-w-[1180px]! grid gap-6 py-8 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <div className="min-w-0">
-          <SectionTitle>Recent form</SectionTitle>
-          {past.length ? (
-            <div className="overflow-x-auto rounded-md border border-line bg-white">
-              <table className="w-full min-w-[560px] text-[13.5px]">
-                <thead>
-                  <tr className="border-b border-line text-left text-[10.5px] font-bold uppercase tracking-[0.14em] text-muted">
-                    <th className="px-4 py-3">Pl</th><th className="px-2 py-3">Date</th><th className="px-2 py-3">Track</th><th className="px-2 py-3">Race</th><th className="px-4 py-3">Driver</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {past.slice(0, 15).map((r) => (
-                    <tr key={r.race_id} className="border-b border-line last:border-0 hover:bg-mist">
-                      <td className="px-4 py-2.5"><PlaceSquare placing={r.placing} position={r.position} /></td>
-                      <td className="whitespace-nowrap px-2 py-2.5 tabular-nums">{dayLabel(r.meeting_date, { day: "numeric", month: "short", year: "numeric" })}</td>
-                      <td className="whitespace-nowrap px-2 py-2.5">{r.venue}</td>
-                      <td className="max-w-[340px] truncate px-2 py-2.5"><Link href={raceHref(r.race_id)} className="font-semibold uppercase text-ink hover:text-blue">{r.major_race_name ?? r.race_name ?? `Race ${r.race_number}`}</Link></td>
-                      <td className="whitespace-nowrap px-4 py-2.5">{r.driver_id ? <Link href={personHref(r.driver_id)} className="text-navy hover:underline">{r.driver_name}</Link> : r.driver_name}</td>
-                    </tr>
+      <div className="wrap grid gap-6 py-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="flex min-w-0 flex-col gap-6">
+          <div className="grid gap-4 md:grid-cols-2">
+            <WinRing title={life ? "Career" : "Our data"} t={career} footer={<><span>{record(career)}</span><span>{money(career.stakes) ?? ""}</span></>} />
+            <WinRing title={`Last ${last12.starts || ""} starts`} t={last12} footer={<><span>{record(last12)}</span><span>{money(last12.stakes) ?? ""}</span></>} />
+          </div>
+
+          <section className={card}>
+            <div className="flex items-baseline justify-between px-4 pt-4"><h2 className={cardTitle}>Form and results</h2><span className="text-[13px] text-muted">{ran.length} starts in our data</span></div>
+            {past.length ? (
+              <>
+                <div className="mt-3 hidden overflow-x-auto md:block">
+                  <table className="w-full min-w-[900px] border-collapse text-[14px]">
+                    <thead className="bg-mist">
+                      <tr><th className={th}>Pl</th><th className={th}>Date</th><th className={th}>Race</th><th className={th}>Dist</th><th className={th}>BR</th><th className={th}>Margin</th><th className={th}>Mile rate</th><th className={th}>Driver</th><th className={th}>Prize</th></tr>
+                    </thead>
+                    <tbody>
+                      {past.slice(0, 25).map((r) => (
+                        <tr key={r.race_id} className="border-t border-line align-top">
+                          <td className={td}><Place position={r.position} placing={r.placing} /></td>
+                          <td className={`${td} whitespace-nowrap tabular-nums`}>{dayLabel(r.meeting_date, { day: "numeric", month: "short", year: "2-digit" })}</td>
+                          <td className={td}>
+                            <Link href={raceHref(r.race_id)} className="font-semibold text-ink hover:text-blue">{r.venue} R{r.race_number}</Link>
+                            <span className="block max-w-[300px] truncate text-[12.5px] text-muted">{r.major_race_name ?? r.race_name ?? r.class_short ?? ""}</span>
+                            {r.review_comment && <span className="block max-w-[300px] text-[12px] italic text-muted">{r.review_comment}</span>}
+                          </td>
+                          <td className={`${td} tabular-nums`}>{r.distance_m ? `${r.distance_m}m` : "–"}</td>
+                          <td className={`${td} tabular-nums`}>{r.barrier ?? "–"}</td>
+                          <td className={`${td} tabular-nums`}>{r.position && r.position > 1 ? (num(r.margin_lengths) ?? r.margin_lengths ?? "–") : "–"}</td>
+                          <td className={`${td} tabular-nums`}>{raceClock(r.mile_rate) ?? "–"}</td>
+                          <td className={td}><Person id={r.driver_id} name={r.driver_name} /></td>
+                          <td className={`${td} tabular-nums`}>{num(r.stakes_won) ? money(r.stakes_won) : "–"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <ol className="mt-3 divide-y divide-line border-t border-line md:hidden">
+                  {past.slice(0, 25).map((r) => (
+                    <li key={r.race_id} className="flex items-start gap-3 px-4 py-3">
+                      <Place position={r.position} placing={r.placing} />
+                      <span className="min-w-0 flex-1">
+                        <Link href={raceHref(r.race_id)} className="block font-semibold text-ink">{r.venue} R{r.race_number} · {dayLabel(r.meeting_date, { day: "numeric", month: "short", year: "2-digit" })}</Link>
+                        <span className="block text-[12.5px] text-muted">
+                          {[r.distance_m && `${r.distance_m}m`, r.barrier && `BR ${r.barrier}`, raceClock(r.mile_rate), num(r.stakes_won) && money(r.stakes_won)].filter(Boolean).join(" · ")}
+                        </span>
+                        <span className="block text-[12.5px] text-muted">D: <Person id={r.driver_id} name={r.driver_name} /></span>
+                        {r.review_comment && <span className="block text-[12px] italic text-muted">{r.review_comment}</span>}
+                      </span>
+                    </li>
                   ))}
-                </tbody>
-              </table>
+                </ol>
+              </>
+            ) : (
+              <p className="px-4 py-8 text-center text-sm text-muted">No runs in our data yet.</p>
+            )}
+          </section>
+
+          {(byDistance.length > 0 || byTrack.length > 0) && (
+            <div className="grid gap-4 md:grid-cols-2">
+              {[["By distance", byDistance], ["By track", byTrack]].map(([title, rows]) => (
+                <section key={title as string} className={`${card} p-4`}>
+                  <h2 className={cardTitle}>{title as string}</h2>
+                  <ul className="mt-2 divide-y divide-line text-[14px]">
+                    {(rows as typeof byTrack).map(({ k, t }) => (
+                      <li key={k} className="flex justify-between gap-3 py-2"><span>{k}</span><span className="tabular-nums text-[#33415A]">{record(t)} · {pct(t.wins, t.starts, 0)}</span></li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
             </div>
-          ) : (
-            <p className="rounded-md border border-line bg-white px-4 py-8 text-center text-sm text-muted">No runs in our data yet.</p>
           )}
         </div>
 
         <aside className="flex flex-col gap-4">
           {upcoming[0] && (
-            <Panel title="Next start">
-              <Link href={raceHref(upcoming[0].race_id)} className="block font-semibold text-ink hover:text-blue">{upcoming[0].venue} R{upcoming[0].race_number}</Link>
-              <p className="text-[13px] text-muted">
+            <section className={`${card} p-4`}>
+              <h2 className={cardTitle}>Next start</h2>
+              <Link href={raceHref(upcoming[0].race_id)} className="mt-2 block text-[17px] font-bold text-ink hover:text-blue">{upcoming[0].venue} R{upcoming[0].race_number}</Link>
+              <p className="text-[13.5px] text-muted">
                 {dayLabel(upcoming[0].meeting_date, { weekday: "long", day: "numeric", month: "long" })}
                 {upcoming[0].barrier ? ` · Barrier ${upcoming[0].barrier}` : ""}
+                {upcoming[0].driver_name ? ` · D: ${nameCase(upcoming[0].driver_name)}` : ""}
               </p>
-            </Panel>
+            </section>
           )}
-          {(h.sire || h.dam) && (
-            <Panel title="Pedigree">
-              <div className="grid grid-cols-2 gap-2">
-                {[["Sire", h.sire], ["Dam", h.dam]].map(([k, v]) => (
-                  <div key={k} className="rounded-[4px] bg-navy px-3 py-2.5 text-white">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#8fb4ff]">{k}</p>
-                    <p className="mt-0.5 text-[14px] font-semibold leading-tight">{v ?? "Unknown"}</p>
-                  </div>
-                ))}
-              </div>
-              {h.breeder && <p className="mt-2 text-[12px] text-muted">Bred by {h.breeder}</p>}
-            </Panel>
-          )}
-          {h.form_recent && (
-            <Panel title="Form figures">
-              <p className="font-mono text-[16px] font-semibold tracking-[0.08em] text-ink">{h.form_recent}</p>
-              <p className="mt-1 text-[11.5px] text-muted">Oldest to latest; the last figure is the latest start.</p>
-            </Panel>
-          )}
+          <section className={`${card} p-4`}>
+            <h2 className={cardTitle}>Connections</h2>
+            <dl className="mt-2 divide-y divide-line text-[14px]">
+              {[
+                ["Trainer", <Person key="t" id={h.trainer_id} name={h.trainer_name} />],
+                ["Last driver", latest ? <Person key="d" id={latest.driver_id} name={latest.driver_name} /> : "–"],
+                ["Owner", h.owner ?? "–"],
+                ["Breeder", h.breeder ?? "–"],
+                ...(h.colours ? [["Colours", h.colours]] : []),
+              ].map(([k, v]) => (
+                <div key={k as string} className="flex justify-between gap-4 py-2"><dt className="text-muted">{k}</dt><dd className="text-right">{v}</dd></div>
+              ))}
+            </dl>
+          </section>
+          <section className={`${card} p-4`}>
+            <h2 className={cardTitle}>At a glance</h2>
+            <dl className="mt-2 grid grid-cols-2 gap-3">
+              {[
+                ["Days since last start", daysSince(latest?.meeting_date, today) ?? "–"],
+                ["Days since last win", daysSince(lastWin?.meeting_date, today) ?? "–"],
+                ["Group 1 wins", h.group1_wins],
+                ["Sire", h.sire ?? "–"],
+                ["Dam", h.dam ?? "–"],
+                ["Foaled", h.foal_date ? dayLabel(h.foal_date, { day: "numeric", month: "short", year: "numeric" }) : (foaled ?? "–")],
+              ].map(([k, v]) => (
+                <div key={k as string}><dt className="text-[12px] text-muted">{k}</dt><dd className="font-display text-[19px] font-bold leading-tight text-ink">{v}</dd></div>
+              ))}
+            </dl>
+          </section>
         </aside>
       </div>
-    </>
+    </div>
   );
 }
