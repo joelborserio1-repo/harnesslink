@@ -1,0 +1,55 @@
+// What's coming up in feature racing, worked out from the race calendar
+// (lib/raceCalendar.ts): the next Group 1s by date, plus the big Grand
+// Circuit races. When a big race's next date isn't in the calendar yet, it's
+// expected around the same time as last year and shown as "date TBC".
+import { racesFor, type Race } from "@/lib/raceCalendar";
+
+const MARQUEE: { name: string; match: RegExp; news: string }[] = [
+  { name: "Miracle Mile", match: /^miracle mile/i, news: "/tag/miracle-mile/" },
+  { name: "Hunter Cup", match: /^a\.? ?g\.? hunter cup/i, news: "/tag/hunter-cup/" },
+  { name: "Chariots of Fire", match: /^chariots of fire/i, news: "/tag/chariots-of-fire/" },
+  { name: "Inter Dominion", match: /inter ?dominion (pacing )?final/i, news: "/tag/inter-dominion/" },
+  { name: "WA Pacing Cup", match: /^wa pacing cup/i, news: "/racing/australia/australian-feature-races/wa-pacing-cup/" },
+  { name: "The Eureka", match: /^the eureka/i, news: "/the-eureka/" },
+  { name: "Victoria Cup", match: /^victoria cup/i, news: "/tag/victoria-cup/" },
+  { name: "NZ Trotting Cup", match: /^new zealand trotting cup/i, news: "/tag/new-zealand-trotting-cup/" },
+];
+
+export type Upcoming = Race & { name: string; expected: boolean; news: string | null; days: number };
+
+const DAY = 86_400_000;
+const nextYear = (iso: string) => `${Number(iso.slice(0, 4)) + 1}${iso.slice(4)}`;
+const norm = (s: string) => s.toLowerCase().replace(/\(.*?\)/g, "").replace(/^the\s+/, "").replace(/[^a-z]/g, "");
+
+/** The next feature races in Australia and New Zealand, soonest first. */
+export function upcomingFeatures(today: string, limit = 6): Upcoming[] {
+  const rows = [...racesFor("AU"), ...racesFor("NZ")].filter((r) => r.date);
+  const days = (iso: string) => Math.round((Date.parse(iso) - Date.parse(today)) / DAY);
+  const out = new Map<string, Upcoming>();
+
+  for (const m of MARQUEE) {
+    const all = rows.filter((r) => m.match.test(r.race)).sort((a, b) => a.date.localeCompare(b.date));
+    const next = all.find((r) => r.date >= today);
+    const last = all.at(-1);
+    const r = next ?? (last && { ...last, date: nextYear(last.date) });
+    if (!r || days(r.date) < 0) continue;
+    out.set(norm(m.name), { ...r, name: m.name, expected: !next, news: m.news, days: days(r.date) });
+  }
+  // Group 1s in the next four months.
+  for (const r of rows.filter((r) => r.grade === "G1" && r.date >= today && days(r.date) <= 120)) {
+    const k = norm(r.race);
+    if ([...out.keys()].some((x) => k.includes(x) || x.includes(k))) continue;
+    out.set(k, { ...r, name: r.race.replace(/\s*\(Grand Circuit\)/i, ""), expected: false, news: null, days: days(r.date) });
+  }
+  return [...out.values()].sort((a, b) => a.date.localeCompare(b.date)).slice(0, limit);
+}
+
+/** "Today", "Tomorrow", "In 9 days", "In 3 weeks", "Expected Mar 2027". */
+export function countdown(u: Upcoming): string {
+  if (u.expected) return `Expected ${new Date(`${u.date}T00:00:00Z`).toLocaleDateString("en-AU", { month: "short", year: "numeric", timeZone: "UTC" })} · date TBC`;
+  if (u.days === 0) return "Today";
+  if (u.days === 1) return "Tomorrow";
+  if (u.days < 21) return `In ${u.days} days`;
+  if (u.days < 70) return `In ${Math.round(u.days / 7)} weeks`;
+  return `In ${Math.round(u.days / 30)} months`;
+}

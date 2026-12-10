@@ -10,7 +10,7 @@ import { getSires, sireHref } from "@/lib/sires";
 
 export const dynamic = "force-dynamic";
 
-type Props = { searchParams: Promise<{ q?: string; page?: string }> };
+type Props = { searchParams: Promise<{ q?: string; page?: string; view?: string }> };
 const PER_PAGE = 60; // the route serves at most 100 a page
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -26,23 +26,36 @@ export async function generateMetadata(): Promise<Metadata> {
 const n = (v: number | null) => (v == null ? "–" : v.toLocaleString("en-AU"));
 
 export default async function SiresPage({ searchParams }: Props) {
-  const { q = "", page: pageParam } = await searchParams;
+  const { q = "", page: pageParam, view: viewParam } = await searchParams;
+  // Two lists behind a switch: sires of the expats racing overseas (the default), or every sire in AU / NZ.
+  const view: "expats" | "home" = viewParam === "home" ? "home" : "expats";
   const page = Math.max(1, parseInt(pageParam || "1", 10) || 1);
   const [feed, expats] = await Promise.all([getSires(q, (page - 1) * PER_PAGE, PER_PAGE), getExpats()]);
 
   // Sires of the expats racing or recently raced, most runners first.
-  const abroad = new Map<string, { name: string; runs: number; wins: number }>();
+  const abroad = new Map<string, { name: string; runs: number; wins: number; places: number; horses: Set<string>; au: number; nz: number }>();
   for (const x of expats.runs) {
     if (!x.sire || !(isThisWeek(x) || isRecent(x))) continue;
     const k = x.sire.toLowerCase();
-    const s = abroad.get(k) ?? { name: x.sire, runs: 0, wins: 0 };
+    const s = abroad.get(k) ?? { name: x.sire, runs: 0, wins: 0, places: 0, horses: new Set<string>(), au: 0, nz: 0 };
     s.runs++;
     if (x.result?.position === 1) s.wins++;
+    if (x.result?.position && x.result.position <= 3) s.places++;
+    if (!s.horses.has(x.horse)) {
+      s.horses.add(x.horse);
+      if (x.bred === "AU") s.au++;
+      else if (x.bred === "NZ") s.nz++;
+    }
     abroad.set(k, s);
   }
-  const top = [...abroad.values()].sort((a, b) => b.wins - a.wins || b.runs - a.runs || a.name.localeCompare(b.name)).slice(0, 9);
+  const ql = q.toLowerCase();
+  const top = [...abroad.values()]
+    .filter((s) => !ql || s.name.toLowerCase().includes(ql))
+    .sort((a, b) => b.wins - a.wins || b.runs - a.runs || a.name.localeCompare(b.name));
   const sires = feed.sires;
-  const href = (p: number) => `/racing/sires/?${new URLSearchParams({ ...(q ? { q } : {}), ...(p > 1 ? { page: String(p) } : {}) })}`;
+  const href = (p: number) => `/racing/sires/?${new URLSearchParams({ view: "home", ...(q ? { q } : {}), ...(p > 1 ? { page: String(p) } : {}) })}`;
+  const seg = (on: boolean) =>
+    `flex h-10 items-center gap-2 rounded-[9px] px-4 text-[15px] font-semibold transition ${on ? "bg-white text-navy shadow-[0_1px_3px_rgba(0,32,94,0.18)]" : "text-[#4A5670] hover:text-navy"}`;
 
   return (
     <div className="font-['Barlow',sans-serif] bg-[#F7F6F2]">
@@ -55,7 +68,12 @@ export default async function SiresPage({ searchParams }: Props) {
               Stallions and their runners, including the Aussie and Kiwi-bred expats racing in the United States and Canada.
             </p>
           </div>
+          <nav aria-label="Sires" className="flex w-fit flex-wrap rounded-[12px] bg-[#EEF1F6] p-1">
+            <Link href="/racing/sires/" className={seg(view === "expats")} aria-current={view === "expats" ? "page" : undefined}><Icon name="flag" size={17} />Expat sires racing overseas <span className="text-[13px] font-normal text-[#5B6B85]">{abroad.size}</span></Link>
+            <Link href="/racing/sires/?view=home" className={seg(view === "home")} aria-current={view === "home" ? "page" : undefined}><Icon name="pin" size={17} />Sires in AU / NZ</Link>
+          </nav>
           <form action="/racing/sires/" className="flex max-w-[560px] gap-2">
+            {view === "home" && <input type="hidden" name="view" value="home" />}
             <label className="sr-only" htmlFor="sire-q">Find a sire</label>
             <input id="sire-q" type="search" name="q" defaultValue={q} placeholder="Find a sire, e.g. Bettor's Delight" className="h-11 min-w-0 flex-1 rounded-[10px] border border-line bg-white px-3 text-[15px] focus:border-navy focus:outline-none" />
             <button className="h-11 rounded-[10px] bg-navy px-5 text-[15px] font-bold text-white hover:bg-navy-deep">Search</button>
@@ -70,9 +88,11 @@ export default async function SiresPage({ searchParams }: Props) {
           </p>
         )}
 
-        {!q && page === 1 && top.length > 0 && (
+        {view === "expats" && (
           <section aria-labelledby="abroad">
-            <h2 id="abroad" className="mb-3 flex items-center gap-2 font-display text-[24px] font-bold uppercase text-navy"><Icon name="flag" size={22} />Sires of this week&apos;s expats</h2>
+            <h2 id="abroad" className="mb-1 flex items-center gap-2 font-display text-[24px] font-bold uppercase text-navy"><Icon name="flag" size={22} />{q ? <>Expat sires matching &ldquo;{q}&rdquo;</> : "Expat sires racing overseas"}</h2>
+            <p className="mb-3 text-[15px] text-[#33415A]">Sires of the Aussie and Kiwi-bred horses racing in the United States and Canada this week or in the last seven days, most winners first. <Link href="/racing/expats/" className="font-semibold text-blue hover:underline">See the expats</Link></p>
+            {top.length === 0 && <p className="rounded-[14px] border border-line bg-white px-5 py-10 text-center text-[15px] text-[#33415A]">{q ? <>No expat sires match &ldquo;{q}&rdquo;.</> : "No expats racing overseas this week."}</p>}
             <ol className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
               {top.map((s) => (
                 <li key={s.name}>
@@ -80,7 +100,8 @@ export default async function SiresPage({ searchParams }: Props) {
                     <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-navy text-white"><Icon name="stable" size={20} /></span>
                     <span className="min-w-0 flex-1">
                       <b className="block truncate text-[16px] uppercase text-navy">{s.name}</b>
-                      <span className="text-[13px] text-[#5B6B85]">{s.runs} {s.runs === 1 ? "run" : "runs"} in the US and Canada{s.wins ? ` · ${s.wins} ${s.wins === 1 ? "win" : "wins"}` : ""}</span>
+                      <span className="block text-[13px] text-[#5B6B85]">{s.horses.size} {s.horses.size === 1 ? "horse" : "horses"} · {s.runs} {s.runs === 1 ? "run" : "runs"}{s.wins ? ` · ${s.wins} ${s.wins === 1 ? "win" : "wins"}` : ""}{s.places > s.wins ? ` · ${s.places - s.wins} placed` : ""}</span>
+                      {s.au + s.nz > 0 && <span className="block text-[12px] text-[#5B6B85]">{[s.au && `${s.au} AU`, s.nz && `${s.nz} NZ`].filter(Boolean).join(" · ")}</span>}
                     </span>
                   </Link>
                 </li>
@@ -89,9 +110,10 @@ export default async function SiresPage({ searchParams }: Props) {
           </section>
         )}
 
-        <h2 className="-mb-2 flex items-center gap-2 font-display text-[24px] font-bold uppercase text-navy"><Icon name="list" size={22} />{q ? <>Sires matching &ldquo;{q}&rdquo;</> : "All sires, A to Z"}</h2>
+        {view === "home" && (<>
+        <h2 className="-mb-2 flex items-center gap-2 font-display text-[24px] font-bold uppercase text-navy"><Icon name="list" size={22} />{q ? <>Sires matching &ldquo;{q}&rdquo;</> : "Sires in Australia and New Zealand, A to Z"}</h2>
         <p className="text-[15px] text-[#33415A]" aria-live="polite">
-          {q ? <Link href="/racing/sires/" className="font-semibold text-blue hover:underline">Show all sires</Link> : "Every sire named in the horse records we hold."}
+          {q ? <Link href="/racing/sires/?view=home" className="font-semibold text-blue hover:underline">Show all sires</Link> : "Every sire named in the AU and NZ horse records we hold."}
           {page > 1 && ` · page ${page}`}
         </p>
 
@@ -129,6 +151,8 @@ export default async function SiresPage({ searchParams }: Props) {
             {feed.more ? <Link href={href(page + 1)} className="text-blue hover:underline">Next →</Link> : <span />}
           </nav>
         )}
+
+        </>)}
 
         <p className="text-[12.5px] text-muted">
           Sires and progeny counts come from the horse records we hold, so they aren&apos;t complete breeding statistics. Expat counts are this week&apos;s entries and recent results in TAB-listed US and Canadian races.
