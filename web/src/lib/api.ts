@@ -673,6 +673,7 @@ export type TrackPage = Track & {
   abbreviation?: string | null;
   turnRadius?: number | null;
   mapSvg?: string | null; // the newsroom's own drawn track map (an <svg>), shown in place of the generated one
+  straightBearing?: number | null; // compass bearing (0–359) the horses run down the home straight: for headwind/tailwind
 };
 
 // Every track, metro first in the newsroom's priority order, then the rest by name.

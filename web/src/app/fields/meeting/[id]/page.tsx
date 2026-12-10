@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import MeetingPage from "@/components/racing/MeetingPage";
 import { getMeeting, getRaces, shortVenue } from "@/lib/harnesslink";
-import { dayLabel } from "@/lib/racingLinks";
+import { dayLabel, todayIn } from "@/lib/racingLinks";
+import { formBook } from "@/lib/runnerForm";
 
 export const dynamic = "force-dynamic";
 
@@ -30,5 +31,7 @@ export default async function Page({ params }: Props) {
   if (!m) notFound();
   const ids = m.races.map((r) => r.id);
   const details = await getRaces(ids);
-  return <MeetingPage m={m} view="fields" details={details} />;
+  // Form summaries for every runner: breeding, last 14 starts, last start and stewards, drivers' and trainers' last 7 and 14 days.
+  const book = await formBook([...details.values()].flatMap((d) => d.entries), todayIn(m.timezone));
+  return <MeetingPage m={m} view="fields" details={details} book={book} />;
 }

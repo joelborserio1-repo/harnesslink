@@ -49,7 +49,7 @@ export default async function HomePage() {
           slider goes on top with the two panels side by side below. */}
       <div className="grid gap-[15px] md:grid-cols-2 xl:grid-cols-[minmax(0,min(408px,29.5%))_minmax(0,1fr)_minmax(0,min(408px,29.5%))]">
         <div className="order-2 xl:order-1">
-          <CupPanel />
+          <LatestNews items={latest} start={start} limit={5} />
         </div>
         <div className="order-1 md:col-span-2 xl:order-2 xl:col-span-1">
           <Hero slides={heroSlides} />
@@ -111,7 +111,7 @@ export default async function HomePage() {
             the main column, so the boxes sit just above the footer. */}
         <aside className="flex flex-col gap-7">
           <AdSlot format="mpu" zone="home-rail" />
-          <LatestNews items={latest} start={start} />
+          <CupPanel />
         </aside>
       </div>
     </div>

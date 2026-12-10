@@ -8,7 +8,8 @@ import { FieldBody, ResultBody } from "@/components/racing/MeetingPage";
 import { RaceFacts, favourite, priceOf, startsIn, winnerOf } from "@/components/racing/raceBits";
 import { isResult, meetingHref, nameCase, placings } from "@/components/racing/board";
 import { getMeeting, getRace } from "@/lib/harnesslink";
-import { dayHref, dayLabel, raceHref, raceTime, youtubeId, type RacingCountry } from "@/lib/racingLinks";
+import { dayHref, dayLabel, raceHref, raceTime, todayIn, youtubeId, type RacingCountry } from "@/lib/racingLinks";
+import { formBook } from "@/lib/runnerForm";
 
 // One race: what it is and when it goes (or who won), the replay, then the
 // field as runner cards or the result as a podium. A race strip moves
@@ -43,6 +44,7 @@ export default async function RacePage({ params }: Props) {
   const prev = idx > 0 ? races[idx - 1] : null;
   const next = idx >= 0 && idx < races.length - 1 ? races[idx + 1] : null;
   const win = done ? winnerOf(race) : undefined;
+  const book = await formBook(done ? race.entries.filter((e) => e.position && e.position <= 3) : race.entries, todayIn(tz), !done);
   const fav = !done ? favourite(race) : undefined;
   const soon = !done ? startsIn(race.start_time) : null;
   const view = done ? "results" : "fields";
@@ -141,8 +143,8 @@ export default async function RacePage({ params }: Props) {
             {!done && <span className="ml-auto font-sans text-[13px] font-normal normal-case text-muted">TAB fixed odds · moves since open</span>}
           </h2>
           {done
-            ? <ResultBody r={race} d={race} unit={unit} meetingId={race.meeting_id} />
-            : <FieldBody r={race} d={race} meetingId={race.meeting_id} />}
+            ? <ResultBody r={race} d={race} unit={unit} meetingId={race.meeting_id} book={book} />
+            : <FieldBody r={race} d={race} meetingId={race.meeting_id} book={book} />}
         </section>
 
         {race.conditions && (

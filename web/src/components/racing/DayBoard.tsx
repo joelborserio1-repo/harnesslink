@@ -5,7 +5,11 @@ import { listTracks } from "@/lib/api";
 import { sky, trackWeather } from "@/lib/trackWeather";
 import Silk from "@/components/racing/Silk";
 import Icon from "@/components/racing/icons";
-import { RaceFacts, ReplayMark, favourite, isAhead, priceOf, startsIn, trackColour, winnerOf } from "@/components/racing/raceBits";
+import { RaceFacts, ReplayMark, favourite, isAhead, priceOf, startsIn, winnerOf } from "@/components/racing/raceBits";
+import { formBook, type FormBook } from "@/lib/runnerForm";
+import FeatureStrip from "@/components/racing/FeatureStrip";
+import { ordinal } from "@/lib/racingLinks";
+import type { TrackPage } from "@/lib/api";
 import { firstToRun, isResult, meetingHref, nameCase, placings } from "@/components/racing/board";
 import { getMeetingsOn, getRaces, getRacingDays, type Meeting, type RaceDetail, type RaceSummary } from "@/lib/harnesslink";
 import { COUNTRY, raceTime, todayIn, youtubeId, type RacingCountry, type RacingView } from "@/lib/racingLinks";
@@ -15,7 +19,11 @@ import { COUNTRY, raceTime, todayIn, youtubeId, type RacingCountry, type RacingV
 // on a timeline, each with its details as icons and the favourite or the
 // winner beside it. Fields run earliest first; results latest first.
 
-type Row = { r: RaceSummary; m: Meeting; colour: string; d?: RaceDetail };
+type Row = { r: RaceSummary; m: Meeting; d?: RaceDetail };
+
+// "Tamworth NSW": the state from the meeting's time zone (Australia), or NZ.
+const STATE: Record<string, string> = { "Australia/Sydney": "NSW", "Australia/Melbourne": "VIC", "Australia/Brisbane": "QLD", "Australia/Adelaide": "SA", "Australia/Perth": "WA", "Australia/Hobart": "TAS", "Australia/Darwin": "NT", "Australia/Canberra": "ACT" };
+const stateOf = (m: Meeting) => (m.country === "NZ" ? "NZ" : (STATE[m.timezone] ?? ""));
 
 export default async function DayBoard({ country, view, asked, meeting }: { country: RacingCountry; view: RacingView; asked?: string; meeting?: string }) {
   const c = COUNTRY[country];
@@ -34,10 +42,12 @@ export default async function DayBoard({ country, view, asked, meeting }: { coun
 
   const meetings = await getMeetingsOn(c.code, date);
   const ids = meetings.flatMap((m) => m.races.map((r) => r.id));
-  const [details, weather] = await Promise.all([getRaces(ids, view === "results"), meetingWeather(meetings, date)]);
-  const colourOf = new Map(meetings.map((m, i) => [m.id, trackColour(i)]));
+  const tracks = await listTracks().catch(() => [] as TrackPage[]);
+  const [details, weather] = await Promise.all([getRaces(ids, view === "results"), meetingWeather(meetings, date, tracks)]);
+  // Breeding for the placegetters on the results timeline.
+  const book = view === "results" ? await formBook([...details.values()].flatMap((d) => d.entries.filter((e) => e.position && e.position <= 3)), date, false) : undefined;
   const tz = c.tz;
-  const all: Row[] = meetings.flatMap((m) => m.races.map((r) => ({ r, m, colour: colourOf.get(m.id)!, d: details.get(r.id) })));
+  const all: Row[] = meetings.flatMap((m) => m.races.map((r) => ({ r, m, d: details.get(r.id) })));
   const t = (x: Row) => (x.r.start_time ? Date.parse(x.r.start_time) : 0);
   const nextId = firstToRun(meetings)?.id ?? null;
   const highlight =
@@ -84,15 +94,15 @@ export default async function DayBoard({ country, view, asked, meeting }: { coun
                   <details key={m.id} id={`m${m.id}`} open={picked?.id === m.id} className="group scroll-mt-4 overflow-hidden rounded-[14px] border border-line bg-white open:border-navy">
                     <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3.5 sm:px-5 [&::-webkit-details-marker]:hidden">
                       <span className="flex min-w-[150px] items-center gap-2.5">
-                        <span aria-hidden="true" className="h-7 w-1.5 rounded-full" style={{ background: colourOf.get(m.id) }} />
                         <b className="font-display text-[24px] uppercase leading-none text-navy">{m.venue}</b>
-                        <Wx w={weather.get(m.id)} />
+                        {stateOf(m) && <span className="font-display text-[18px] font-bold uppercase leading-none text-[#5B6B85]">{stateOf(m)}</span>}
                       </span>
                       <span className="flex flex-wrap gap-x-4 gap-y-1 text-[14px] text-[#5B6B85]">
                         <span className="flex items-center gap-1.5"><Icon name="list" size={15} />{m.races.length} races</span>
                         {first?.start_time && <span className="flex items-center gap-1.5"><Icon name="clock" size={15} />{raceTime(first.start_time, m.timezone)}–{raceTime(last?.start_time ?? null, m.timezone)}</span>}
                       </span>
                       <span className="ml-auto flex items-center gap-3">
+                        <Wx w={weather.get(m.id)} />
                         <span className="hidden h-1.5 w-28 overflow-hidden rounded-full bg-[#E8ECF4] sm:block"><span className="block h-full bg-[#1E7B45]" style={{ width: `${(run / m.races.length) * 100}%` }} /></span>
                         <span className={`text-[14px] font-semibold tabular-nums ${nx?.id === nextId ? "text-[#8A651A]" : "text-[#33415A]"}`}>
                           {run === m.races.length ? "All run" : nx ? `Next R${nx.race_number} · ${startsIn(nx.start_time) ?? raceTime(nx.start_time, m.timezone)}` : `${run}/${m.races.length}`}
@@ -101,7 +111,7 @@ export default async function DayBoard({ country, view, asked, meeting }: { coun
                       </span>
                     </summary>
                     <ol className="flex flex-col gap-2 border-t border-line bg-[#F4F6FA] p-2.5 sm:p-3">
-                      {rows.map((x) => <TimelineRow key={x.r.id} x={x} view={view} isNext={x.r.id === nextId} tz={x.m.timezone} />)}
+                      {rows.map((x) => <TimelineRow key={x.r.id} x={x} view={view} isNext={x.r.id === nextId} tz={x.m.timezone} book={book} />)}
                     </ol>
                     <Link href={meetingHref(view, m.id)} className="flex items-center justify-center gap-1.5 border-t border-line py-3 text-[14.5px] font-bold text-blue hover:bg-[#F4F6FA]">
                       Full {view === "fields" ? "fields" : "results"} for {m.venue} <Icon name="arrow" size={16} />
@@ -111,6 +121,8 @@ export default async function DayBoard({ country, view, asked, meeting }: { coun
               })}
             </section>
 
+            <FeatureStrip tracks={tracks} />
+
             <p className="text-[12px] text-muted">Fields and results from HRA, HRNZ and TAB, stored by HarnessLink. Prices are TAB fixed odds and can change. Gamble responsibly.</p>
           </>
         )}
@@ -118,6 +130,10 @@ export default async function DayBoard({ country, view, asked, meeting }: { coun
     </div>
   );
 }
+
+const MEDAL = ["bg-[#D9A53A] text-[#1d1500]", "bg-[#B8C0CC] text-[#1F2937]", "bg-[#C08457] text-white"];
+const top3 = (d: RaceDetail | undefined) => (d?.entries ?? []).filter((e) => e.position && e.position <= 3).sort((a, b) => a.position! - b.position!);
+const runners = (x: Row) => x.d?.entries.filter((e) => !e.scratched).length || x.r.starters || 0;
 
 function Spotlight({ x, view, tz }: { x: Row; view: RacingView; tz: string }) {
   const { r, m, d } = x;
@@ -127,12 +143,17 @@ function Spotlight({ x, view, tz }: { x: Row; view: RacingView; tz: string }) {
   return (
     <Link href={href} className="group flex w-[84%] shrink-0 snap-start flex-col gap-3 overflow-hidden rounded-[14px] bg-navy p-4 text-white hover:bg-[#0E2A70] md:w-auto">
       <span className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-2 text-[15px] font-semibold"><span aria-hidden="true" className="h-4 w-1.5 rounded-full" style={{ background: x.colour }} />{m.venue} · R{r.race_number}</span>
+        <span className="flex items-center gap-2 text-[15px] font-semibold">{m.venue} {stateOf(m)} · R{r.race_number}</span>
         <span className="font-display text-[22px] font-bold leading-none">
           {view === "fields" ? (startsIn(r.start_time) ?? raceTime(r.start_time, tz)) : raceTime(r.start_time, tz)}
         </span>
       </span>
       <span className="truncate text-[14px] text-white/75">{r.name ?? `Race ${r.race_number}`}</span>
+      <span className="flex flex-wrap gap-x-4 gap-y-1 text-[13.5px] font-semibold text-white/90">
+        {r.distance_m && <span className="flex items-center gap-1.5"><Icon name="ruler" size={15} />{r.distance_m}m</span>}
+        {runners(x) > 0 && <span className="flex items-center gap-1.5"><Icon name="users" size={15} />{runners(x)} runners</span>}
+        {r.start_type && <span className="flex items-center gap-1.5"><Icon name={/stand|ss/i.test(r.start_type) ? "flag" : "car"} size={15} />{/stand|ss/i.test(r.start_type) ? "Standing" : "Mobile"}</span>}
+      </span>
       {view === "fields" ? (
         fav ? (
           <span className="flex items-center gap-3 rounded-[10px] bg-white/10 p-2.5">
@@ -152,7 +173,7 @@ function Spotlight({ x, view, tz }: { x: Row; view: RacingView; tz: string }) {
   );
 }
 
-function TimelineRow({ x, view, isNext, tz }: { x: Row; view: RacingView; isNext: boolean; tz: string }) {
+function TimelineRow({ x, view, isNext, tz, book }: { x: Row; view: RacingView; isNext: boolean; tz: string; book?: FormBook }) {
   const { r, m, d } = x;
   const res = isResult(r);
   const fav = !res ? favourite(d) : undefined;
@@ -162,7 +183,7 @@ function TimelineRow({ x, view, isNext, tz }: { x: Row; view: RacingView; isNext
     <li>
       <Link href={meetingHref(res && view === "results" ? "results" : res ? "results" : "fields", m.id, r.race_number)}
         className={`group grid grid-cols-[64px_minmax(0,1fr)] items-center gap-x-4 gap-y-3 rounded-[12px] border bg-white p-3.5 transition hover:border-navy md:grid-cols-[72px_minmax(0,1fr)_minmax(0,300px)] ${isNext ? "border-[#D9A53A] ring-2 ring-[#D9A53A]/40" : "border-line"}`}>
-        <span className="flex flex-col items-center gap-0.5 border-r-[3px] pr-3 text-center" style={{ borderColor: x.colour }}>
+        <span className="flex flex-col items-center gap-0.5 border-r border-line pr-3 text-center">
           <span className="font-display text-[20px] font-bold leading-none tabular-nums text-ink">{raceTime(r.start_time, tz)}</span>
           {m.timezone !== tz && <span className="text-[11px] tabular-nums text-muted">{raceTime(r.start_time, m.timezone)} local</span>}
           <span className={`text-[12px] font-semibold ${isNext ? "text-[#8A651A]" : res ? "text-[#1E7B45]" : "text-muted"}`}>{isNext ? `Next ${soon ?? ""}` : res ? "Result" : (soon ?? "")}</span>
@@ -174,6 +195,28 @@ function TimelineRow({ x, view, isNext, tz }: { x: Row; view: RacingView; isNext
           </span>
           <span className="mt-1 block"><RaceFacts r={r} compact /></span>
         </span>
+        {win && view === "results" ? (
+          <span className="col-span-2 border-t border-line pt-3 md:col-span-3">
+            <ol className="grid gap-2 sm:grid-cols-3">
+              {top3(d).map((e) => {
+                const h = book?.horses.get(e.horse_id);
+                return (
+                  <li key={e.horse_id} className="flex min-w-0 items-start gap-2.5 rounded-[10px] bg-[#F4F6FA] p-2.5">
+                    <span className={`grid h-7 min-w-9 shrink-0 place-items-center rounded-full px-1.5 text-[12.5px] font-bold ${MEDAL[(e.position ?? 1) - 1]}`}>{ordinal(e.position!)}</span>
+                    <span className="min-w-0">
+                      <b className="flex items-center gap-1.5 text-[14.5px] uppercase text-ink"><Silk path={e.colours_image} size={18} title={e.colours} /><span className="truncate">{e.saddlecloth}. {e.horse_name}</span></b>
+                      {h && (h.sire || h.dam) && <span className="block truncate text-[12.5px] text-[#5B6B85]" title="Sire × dam">{[h.sire, h.dam].filter(Boolean).join(" × ")}</span>}
+                      <span className="block text-[12px] text-[#5B6B85]">{nameCase(e.driver_name)}{priceOf(e) ? ` · ${priceOf(e)}` : ""}</span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+            <span className="mt-2 flex items-center justify-end gap-1.5 text-[13.5px] font-bold text-blue group-hover:underline">
+              {youtubeId(d?.video_url) && <><ReplayMark /> Replay ·</>} Full results <Icon name="arrow" size={15} />
+            </span>
+          </span>
+        ) : (
         <span className="col-span-2 flex items-center gap-3 border-t border-line pt-3 md:col-span-1 md:border-t-0 md:border-l md:pl-4 md:pt-0">
           {win ? (
             <>
@@ -199,6 +242,7 @@ function TimelineRow({ x, view, isNext, tz }: { x: Row; view: RacingView; isNext
           )}
           <Icon name="arrow" size={18} className="text-[#9AA3B2] group-hover:text-navy" />
         </span>
+        )}
       </Link>
     </li>
   );
@@ -210,9 +254,8 @@ type Wx = { code: number | null; temp: number | null; wind: number | null; rain:
 // today's meetings, the day's forecast for later days. Tracks are matched by the
 // TAB venue names the newsroom keeps on each Track, else by Open-Meteo's place
 // search on the venue's town. Fail-soft: no weather shown.
-async function meetingWeather(meetings: Meeting[], date: string): Promise<Map<number, Wx>> {
+async function meetingWeather(meetings: Meeting[], date: string, tracks: TrackPage[]): Promise<Map<number, Wx>> {
   const out = new Map<number, Wx>();
-  const tracks = await listTracks().catch(() => []);
   await Promise.all(
     meetings.map(async (m) => {
       const v = m.venue.trim().toLowerCase();

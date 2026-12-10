@@ -902,3 +902,8 @@ body {
 .hl-hub a:has(img):hover { text-decoration: none; }
 .hl-hub img { border-radius: 0; }
 .hl-hub table { border-radius: 14px; overflow: hidden; }
+
+/* Track pages: the racing design's rounded cards (and the same for the panels inside). */
+.hl-track .sheet,
+.hl-track .card { border-radius: 14px; overflow: hidden; }
+.hl-track .kicker { font-family: "Barlow", sans-serif; }

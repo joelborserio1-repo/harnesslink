@@ -264,6 +264,18 @@ export async function getRaces(ids: number[], settled = false): Promise<Map<numb
   return out;
 }
 
+/** One uncached read, for callers that keep only a small summary (lib/runnerForm.ts):
+ * a busy driver's full run history is too big for the fetch cache. */
+export async function getUncached<T>(path: string): Promise<T | null> {
+  if (!KEY) return null;
+  try {
+    const res = await fetch(`${BASE}${path}`, { headers: { Authorization: `Bearer ${KEY}`, Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(8000) });
+    return res.ok ? ((await res.json()) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
 const shortRuns = <T extends { runs: RunLine[] }>(p: T | null): T | null => p && { ...p, runs: p.runs.map((r) => ({ ...r, venue: shortVenue(r.venue) })) };
 export const getHorse = async (id: number) => shortRuns(await get<HorseProfile>(`/v1/racing/horses/${id}`, 300));
 export const getPerson = async (id: number) => shortRuns(await get<PersonProfile>(`/v1/racing/people/${id}`, 300));

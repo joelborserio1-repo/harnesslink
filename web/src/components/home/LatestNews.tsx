@@ -30,10 +30,10 @@ const TONE: Record<string, string> = {
 const inCountry = (a: ArticleSummary, slug: string | null) =>
   !slug || a.category?.slug === slug || a.categories.some((c) => c.slug === slug);
 
-export default function LatestNews({ items, start = "all" }: { items: NewsItem[]; start?: string }) {
+export default function LatestNews({ items, start = "all", limit = 7 }: { items: NewsItem[]; start?: string; limit?: number }) {
   const [tab, setTab] = useState<string>(TABS.some((t) => t.key === start) ? start : "all");
   const slug = TABS.find((t) => t.key === tab)?.slug ?? null;
-  const list = items.filter((a) => inCountry(a, slug)).slice(0, 7);
+  const list = items.filter((a) => inCountry(a, slug)).slice(0, limit);
   const [lead, ...rest] = list;
   const label = TABS.find((t) => t.key === tab)?.label;
 

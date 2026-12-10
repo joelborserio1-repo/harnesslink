@@ -62,16 +62,19 @@ export default async function TrackPage({ params }: Params) {
   const records = t.records || [];
 
   return (
-    <div className="wrap my-7">
-      <nav className="meta mb-3" aria-label="Breadcrumb">
-        <Link href="/tracks/" className="hover:underline">Tracks</Link> <span aria-hidden="true">/</span> {t.name}
-      </nav>
-      <header className="mb-6">
-        <p className="kicker kicker-gold">
-          {[t.tagline, t.status ? STATUS[t.status] : t.metro ? "Metropolitan" : null, [t.region, t.country].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}
-        </p>
-        <h1 className="font-headline mt-1 text-[38px] font-bold leading-tight text-navy sm:text-[50px]">{t.name}</h1>
+    <div className="hl-track bg-[#F7F6F2] font-['Barlow',sans-serif]">
+      <header className="border-b border-line bg-white">
+        <div className="wrap py-6">
+          <nav className="flex items-center gap-1.5 text-[14px] text-[#5B6B85]" aria-label="Breadcrumb">
+            <Link href="/tracks/" className="hover:text-navy hover:underline">Tracks</Link> <span aria-hidden="true">›</span> <span className="text-ink">{t.name}</span>
+          </nav>
+          <h1 className="mt-1 font-display text-[40px] font-bold uppercase leading-none text-navy sm:text-[54px]">{t.name}</h1>
+          <p className="mt-2 text-[15px] font-semibold text-[#8A6414]">
+            {[t.tagline, t.status ? STATUS[t.status] : t.metro ? "Metropolitan" : null, [t.region, t.country].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}
+          </p>
+        </div>
       </header>
+      <div className="wrap py-7">
 
       {/* The 3D track first: the picture readers come for. */}
       {/* Drawn only with both measurements: the oval is built from them. */}
@@ -101,7 +104,7 @@ export default async function TrackPage({ params }: Params) {
 
           {!!t.mainEvents?.length && (
             <section className="sheet px-6 py-6 sm:px-8" aria-labelledby="ev-h">
-              <h2 id="ev-h" className="font-headline text-[26px] font-bold text-navy">Main events</h2>
+              <h2 id="ev-h" className="font-display text-[26px] font-bold uppercase text-navy">Main events</h2>
               <ul className="mt-3 divide-y divide-line border-y border-line">
                 {t.mainEvents.map((e) => (
                   <li key={e.name} className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-4 py-3">
@@ -128,10 +131,10 @@ export default async function TrackPage({ params }: Params) {
         </div>
 
         <aside className="space-y-7">
-          {Number.isFinite(lat) && (lat || lng) ? <TrackWeatherPanel weather={weather} place={place} /> : null}
+          {Number.isFinite(lat) && (lat || lng) ? <TrackWeatherPanel weather={weather} place={place} bearing={t.straightBearing} direction={t.direction} /> : null}
           {facts.length > 0 && (
             <section className="sheet px-5 py-5" aria-labelledby="facts-h">
-              <h2 id="facts-h" className="kicker">Track facts</h2>
+              <h2 id="facts-h" className="font-display text-[20px] font-bold uppercase text-navy">Track facts</h2>
               <dl className="mt-2 divide-y divide-line text-[14px]">
                 {facts.map(([k, v]) => (
                   <div key={k} className="flex justify-between gap-4 py-2">
@@ -143,6 +146,7 @@ export default async function TrackPage({ params }: Params) {
             </section>
           )}
         </aside>
+      </div>
       </div>
     </div>
   );

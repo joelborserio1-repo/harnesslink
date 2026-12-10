@@ -159,7 +159,8 @@ export function headerMenu(menu: MenuItem[]): MenuItem[] {
         : [];
   return [
     link("News", "/news/"),
-    heading("Racing", [link("Fields", "/fields/"), link("Results", "/results/")]),
+    // Fields and Results are one tab for now: the page has its own Fields / Results switch.
+    link("Fields & Results", "/fields/"),
     ...featureItem,
     { ...(calendars[0] ?? link("", "/international-race-calendar/")), title: "Race Calendar", items: [] },
     heading("Bloodlines", [link("Expats", "/racing/expats/"), link("Sires", "/racing/sires/")]),

@@ -3,7 +3,6 @@ import Link from "next/link";
 import Icon from "@/components/racing/icons";
 import { listTracks, type TrackPage } from "@/lib/api";
 
-export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: "Harness racing tracks",
@@ -24,8 +23,18 @@ function Facts({ t }: { t: TrackPage }) {
     );
 }
 
-export default async function TracksPage() {
-  const tracks = await listTracks();
+const isNZ = (t: TrackPage) => /^(nz|new zealand)$/i.test(String(t.country ?? "").trim()) || /new zealand|canterbury|auckland|otago|southland|waikato/i.test(String(t.region ?? ""));
+const SORTS = [
+  { key: "all", label: "All", test: () => true },
+  { key: "au", label: "Australia", test: (t: TrackPage) => !isNZ(t) },
+  { key: "nz", label: "New Zealand", test: isNZ },
+] as const;
+
+export default async function TracksPage({ searchParams }: { searchParams: Promise<{ country?: string }> }) {
+  const asked = (await searchParams).country;
+  const sort = SORTS.find((x) => x.key === asked) ?? SORTS[0];
+  const everyTrack = await listTracks();
+  const tracks = everyTrack.filter(sort.test);
   const metro = tracks.filter((t) => t.metro);
   const [premier, ...rest] = metro;
   const others = tracks.filter((t) => !t.metro);
@@ -43,6 +52,19 @@ export default async function TracksPage() {
       </header>
 
       <main className="wrap flex flex-col gap-8 py-7">
+        <nav aria-label="Country" className="flex w-fit rounded-[12px] bg-[#EEF1F6] p-1">
+          {SORTS.map((x) => {
+            const on = x.key === sort.key;
+            const count = everyTrack.filter(x.test).length;
+            return (
+              <Link key={x.key} href={x.key === "all" ? "/tracks/" : `/tracks/?country=${x.key}`} aria-current={on ? "page" : undefined}
+                className={`flex h-10 items-center gap-2 rounded-[9px] px-4 text-[15px] font-semibold transition ${on ? "bg-white text-navy shadow-[0_1px_3px_rgba(0,32,94,0.18)]" : "text-[#4A5670] hover:text-navy"}`}>
+                {x.label} <span className="text-[13px] font-normal text-[#5B6B85]">{count}</span>
+              </Link>
+            );
+          })}
+        </nav>
+        {tracks.length === 0 && <p className="rounded-[14px] bg-white px-6 py-10 text-center text-[15px] text-[#5B6B85]">No tracks here yet.</p>}
         {premier && (
           <Link href={`/tracks/${premier.slug}/`} className="group grid gap-6 rounded-[14px] border border-line bg-white p-6 hover:border-navy sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] sm:p-8">
             <div>

@@ -83,6 +83,11 @@
       ],
       "default": "anticlockwise"
     },
+    "straightBearing": {
+      "type": "integer",
+      "min": 0,
+      "max": 359
+    },
     "sprintLane": {
       "type": "boolean",
       "default": false
