@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Icon from "@/components/racing/icons";
-import { getExpats } from "@/lib/expats";
+import { getExpats, isRecent, isUpcoming } from "@/lib/expats";
 import { getSires, sireHref } from "@/lib/sires";
 
 // /racing/sires/: every sire in Alytica's sires feed (sires found in the
@@ -14,12 +14,12 @@ type Props = { searchParams: Promise<{ q?: string; page?: string }> };
 const PER_PAGE = 60; // the route serves at most 100 a page
 
 export async function generateMetadata(): Promise<Metadata> {
-  const feed = await getSires();
   return {
     title: "Sires – harness racing stallions and their runners",
     description: "Harness racing sires and their offspring, including the Aussie and Kiwi-bred expats racing in the United States and Canada.",
     alternates: { canonical: "/racing/sires/" },
-    ...(feed.sample ? { robots: { index: false, follow: false } } : {}),
+    // Out of search while sire records are still being reviewed.
+    robots: { index: false, follow: false },
   };
 }
 
@@ -33,7 +33,7 @@ export default async function SiresPage({ searchParams }: Props) {
   // Sires of the expats racing or recently raced, most runners first.
   const abroad = new Map<string, { name: string; runs: number; wins: number }>();
   for (const x of expats.runs) {
-    if (!x.sire) continue;
+    if (!x.sire || !(isUpcoming(x) || isRecent(x))) continue;
     const k = x.sire.toLowerCase();
     const s = abroad.get(k) ?? { name: x.sire, runs: 0, wins: 0 };
     s.runs++;

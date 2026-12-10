@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Icon from "@/components/racing/icons";
-import { getExpats, type Bred, type ExpatRun } from "@/lib/expats";
+import { getExpats, isRecent, isUpcoming, type Bred, type ExpatRun } from "@/lib/expats";
 import { dayLabel, horseHref } from "@/lib/racingLinks";
 import { sireHref } from "@/lib/sires";
 
@@ -53,8 +53,8 @@ export default async function ExpatsPage({ searchParams }: Props) {
   const view = sp.view === "results" ? "results" : "upcoming";
   const bred: Bred | null = sp.bred === "AU" || sp.bred === "NZ" ? sp.bred : null;
   const runs = feed.runs.filter((x) => !bred || x.bred === bred);
-  const upcoming = runs.filter((x) => !x.result).sort((a, b) => a.date.localeCompare(b.date) || a.track.localeCompare(b.track) || a.race_number - b.race_number);
-  const results = runs.filter((x) => x.result).sort((a, b) => b.date.localeCompare(a.date) || a.result!.position - b.result!.position);
+  const upcoming = runs.filter((x) => isUpcoming(x)).sort((a, b) => a.date.localeCompare(b.date) || a.track.localeCompare(b.track) || a.race_number - b.race_number);
+  const results = runs.filter((x) => isRecent(x)).sort((a, b) => b.date.localeCompare(a.date) || a.result!.position - b.result!.position);
   const wins = results.filter((x) => x.result!.position === 1);
 
   const days = [...new Set(upcoming.map((x) => x.date))];
@@ -162,7 +162,7 @@ export default async function ExpatsPage({ searchParams }: Props) {
         ) : (
           <section aria-label="Results">
             {results.length === 0 ? (
-              <p className="rounded-[14px] bg-white px-5 py-10 text-center text-[15px] text-muted">No results in the last week.</p>
+              <p className="rounded-[14px] bg-white px-5 py-10 text-center text-[15px] text-muted">No expat results in the last seven days.</p>
             ) : (
               <ol className="flex flex-col gap-2">
                 {results.map((x) => {
@@ -173,7 +173,7 @@ export default async function ExpatsPage({ searchParams }: Props) {
                       <span className="min-w-0">
                         <span className="flex flex-wrap items-center gap-2"><Horse x={x} /><BredMark bred={x.bred} verified={x.verified} /></span>
                         <span className="mt-0.5 block text-[13px] text-[#5B6B85]">
-                          {x.track}, {COUNTRY[x.country] ?? x.country} · R{x.race_number} · {dayLabel(x.date, { weekday: "short", day: "numeric", month: "short" })}{x.sire ? ` · by ${x.sire}` : ""}
+                          {x.track}, {COUNTRY[x.country] ?? x.country} · R{x.race_number} · {dayLabel(x.date, { weekday: "short", day: "numeric", month: "short" })}{x.sire && <> · by <Link href={sireHref(x.sire)} className="hover:text-blue hover:underline">{x.sire}</Link></>}
                         </span>
                       </span>
                       <span className="text-right text-[13.5px] tabular-nums text-[#33415A]">
@@ -208,7 +208,7 @@ export default async function ExpatsPage({ searchParams }: Props) {
 
         <p className="text-[12px] text-muted">
           Covers TAB-listed races in the United States and Canada. AU and NZ come from the A and N suffixes on the horse&apos;s name. Sire figures count only the horses in our data.{" "}
-          Overseas entries and results, updated {new Date(feed.updated).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Australia/Sydney" })} (Sydney). Times are track-local.
+          Overseas entries and results, updated {new Date(feed.updated).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Australia/Sydney" })} (Sydney). Race times are Sydney time.
         </p>
       </main>
     </div>

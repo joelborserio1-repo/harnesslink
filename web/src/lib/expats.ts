@@ -35,6 +35,9 @@ export type ExpatRun = {
   trainer: string | null;
   odds: string | null; // morning line, e.g. "5-2"
   result: { position: number; time: string | null; earnings: number | null } | null;
+  start_time?: string | null; // UTC ISO, from the feed
+  race_status?: string | null;
+  betting_status?: string | null; // e.g. scratched
 };
 
 export type ExpatsFeed = { updated: string; runs: ExpatRun[]; sample: boolean };
@@ -67,9 +70,9 @@ function fromFeed(o: Raw): (ExpatRun & { key: string }) | null {
   const start = str(pick(o, "start_time"));
   if (!bred || !horse || !start) return null;
   const ca = String(pick(o, "country") ?? "US").toUpperCase().startsWith("CA");
-  const tz = ca ? "America/Toronto" : "America/New_York";
   const when = new Date(start);
-  const date = when.toLocaleDateString("en-CA", { timeZone: tz }); // YYYY-MM-DD, track local
+  // The feed dates races by Sydney day (source_date); times are shown in Sydney time too.
+  const date = str(pick(o, "source_date"))?.slice(0, 10) ?? when.toLocaleDateString("en-CA", { timeZone: "Australia/Sydney" });
   const pos = num(pick(o, "finish_position"));
   const settled = FINAL.test(String(pick(o, "race_status") ?? ""));
   const barrier = num(pick(o, "barrier"));
@@ -79,7 +82,7 @@ function fromFeed(o: Raw): (ExpatRun & { key: string }) | null {
     key: String(pick(o, "runner_key") ?? `${pick(o, "race_key")}-${horse}`),
     horse,
     bred,
-    verified: Boolean(pick(o, "identity_match.verified")) || pick(o, "match_status") === "verified",
+    verified: pick(o, "origin_verified") === true || Boolean(pick(o, "identity_match.verified")) || pick(o, "match_status") === "verified",
     sire: title(str(pick(o, "tab_form.sire"))),
     dam: title(str(pick(o, "tab_form.dam"))),
     horse_id: null,
@@ -87,7 +90,10 @@ function fromFeed(o: Raw): (ExpatRun & { key: string }) | null {
     country: ca ? "CAN" : "USA",
     track: title(str(pick(o, "track"))) ?? "–",
     date,
-    post_time: when.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: tz }).toLowerCase(),
+    post_time: when.toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit", timeZone: "Australia/Sydney" }).toLowerCase(),
+    start_time: start,
+    race_status: str(pick(o, "race_status")),
+    betting_status: str(pick(o, "betting_status")),
     race_number: num(pick(o, "race_number")) ?? 0,
     race_name: title(str(pick(o, "race_name"))),
     purse: null,
@@ -101,8 +107,21 @@ function fromFeed(o: Raw): (ExpatRun & { key: string }) | null {
   };
 }
 
+// Still to run in the next week (Sydney days), not scratched or abandoned.
+export function isUpcoming(x: ExpatRun, now = Date.now()): boolean {
+  const today = sydneyDay(0, now), end = sydneyDay(7, now);
+  if (x.result || x.date < today || x.date > end) return false;
+  if (x.start_time && new Date(x.start_time).getTime() <= now) return false;
+  return !/scratch|reserve|abandon|cancel/i.test(`${x.race_status ?? ""} ${x.betting_status ?? ""}`);
+}
+
+// A result from the last seven days.
+export function isRecent(x: ExpatRun, now = Date.now()): boolean {
+  return Boolean(x.result) && x.date >= sydneyDay(-7, now) && x.date <= sydneyDay(0, now);
+}
+
 // Sydney calendar dates, offset by days.
-const sydneyDay = (by: number) => new Date(Date.now() + by * 86400000).toLocaleDateString("en-CA", { timeZone: "Australia/Sydney" });
+const sydneyDay = (by: number, now = Date.now()) => new Date(now + by * 86400000).toLocaleDateString("en-CA", { timeZone: "Australia/Sydney" });
 
 async function page(key: string, date: string, offset: number): Promise<{ rows: Raw[]; more: boolean } | null> {
   const res = await fetch(`${BASE}/v1/integrations/overseas-runners?limit=100&offset=${offset}&meeting_date=${date}`, {
@@ -136,14 +155,17 @@ export async function getExpats(): Promise<ExpatsFeed> {
       );
       if (pages.some((p) => p !== null)) {
         const seen = new Map<string, ExpatRun>();
+        let updated = "";
         for (const o of pages.flat()) {
+          const fetched = o && str(o.fetched_at);
+          if (fetched && fetched > updated) updated = fetched;
           const r = o && fromFeed(o);
           if (r && !seen.has(r.key)) {
             const { key: k, ...run } = r;
             seen.set(k, run);
           }
         }
-        return { updated: new Date().toISOString(), runs: [...seen.values()], sample: false };
+        return { updated: updated || new Date().toISOString(), runs: [...seen.values()], sample: false };
       }
     } catch {
       // fall through to the sample

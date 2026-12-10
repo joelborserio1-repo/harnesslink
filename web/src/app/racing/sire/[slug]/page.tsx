@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import Icon from "@/components/racing/icons";
 import { articlePath, searchArticles } from "@/lib/api";
-import { getExpats, type ExpatRun } from "@/lib/expats";
+import { getExpats, isRecent, isUpcoming, type ExpatRun } from "@/lib/expats";
 import { getSire, nameFromSlug, sireSlug } from "@/lib/sires";
 import { dayLabel, horseHref } from "@/lib/racingLinks";
 
@@ -34,7 +34,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: `${d.name} – sire profile and runners`,
     description: `${d.name}: harness racing sire. Offspring racing overseas, results and HarnessLink stories.`,
     alternates: { canonical: `/racing/sire/${sireSlug(d.name)}/` },
-    ...(d.preview ? { robots: { index: false, follow: true } } : {}),
+    // Out of search while origins and sire matches are still being reviewed.
+    robots: { index: false, follow: false },
   };
 }
 
@@ -70,13 +71,13 @@ export default async function SirePage({ params }: Props) {
   const d = await load((await params).slug);
   if (!d) notFound();
   const { sire, name, runs, news } = d;
-  const upcoming = runs.filter((x) => !x.result).sort((a, b) => a.date.localeCompare(b.date));
-  const results = runs.filter((x) => x.result).sort((a, b) => b.date.localeCompare(a.date));
+  const upcoming = runs.filter((x) => isUpcoming(x)).sort((a, b) => a.date.localeCompare(b.date));
+  const results = runs.filter((x) => isRecent(x)).sort((a, b) => b.date.localeCompare(a.date));
   const wins = results.filter((x) => x.result!.position === 1).length;
 
   const stats: [string, string | number][] = sire
     ? [
-        ["Horses in our records", n(sire.progeny)],
+        ["Recorded progeny", n(sire.progeny)],
         ...(sire.starters != null ? ([["Starters", n(sire.starters)]] as [string, string][]) : []),
         ...(sire.winners != null ? ([["Winners", n(sire.winners)]] as [string, string][]) : []),
         ...(sire.earnings != null ? ([["Progeny earnings", usd(sire.earnings)]] as [string, string][]) : []),
