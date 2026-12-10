@@ -7,6 +7,7 @@ import { Place, ProfileHeader, WinRing, card, cardTitle, daysSince, page, pct, r
 import Icon from "@/components/racing/icons";
 import { articlePath, searchArticles } from "@/lib/api";
 import { getHorse, getRace, type RunLine } from "@/lib/harnesslink";
+import { sireHref } from "@/lib/sires";
 import { dayLabel, money, personHref, raceClock, raceHref, todayIn, youtubeId } from "@/lib/racingLinks";
 
 type Props = { params: Promise<{ id: string }> };
@@ -242,7 +243,7 @@ export default async function HorsePage({ params }: Props) {
                 ["Days since last start", daysSince(latest?.meeting_date, today) ?? "–"],
                 ["Days since last win", daysSince(lastWin?.meeting_date, today) ?? "–"],
                 ["Group 1 wins", h.group1_wins],
-                ["Sire", h.sire ?? "–"],
+                ["Sire", h.sire ? <Link key="sire" href={sireHref(h.sire)} className="hover:text-blue hover:underline">{h.sire}</Link> : "–"],
                 ["Dam", h.dam ?? "–"],
                 ["Foaled", h.foal_date ? dayLabel(h.foal_date, { day: "numeric", month: "short", year: "numeric" }) : (foaled ?? "–")],
               ].map(([k, v]) => (

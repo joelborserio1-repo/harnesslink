@@ -3,6 +3,7 @@ import Link from "next/link";
 import Icon from "@/components/racing/icons";
 import { getExpats, type Bred, type ExpatRun } from "@/lib/expats";
 import { dayLabel, horseHref } from "@/lib/racingLinks";
+import { sireHref } from "@/lib/sires";
 
 // /racing/expats/: Expats, the Aussie and Kiwi-bred horses racing
 // in the US and Canada (TAB-listed races). Who's racing this week (by day, with track, post, morning line and
@@ -131,7 +132,7 @@ export default async function ExpatsPage({ searchParams }: Props) {
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2"><Horse x={x} /><BredMark bred={x.bred} verified={x.verified} /></div>
-                          {x.sire && <p className="mt-0.5 text-[13.5px] text-[#5B6B85]">by {x.sire}{x.dam ? ` out of ${x.dam}` : ""}</p>}
+                          {x.sire && <p className="mt-0.5 text-[13.5px] text-[#5B6B85]">by <Link href={sireHref(x.sire)} className="font-semibold text-[#33415A] hover:text-blue hover:underline">{x.sire}</Link>{x.dam ? ` out of ${x.dam}` : ""}</p>}
                         </div>
                         {x.odds && (
                           <span className="text-right">
@@ -192,15 +193,16 @@ export default async function ExpatsPage({ searchParams }: Props) {
             <h2 id="sires" className="mb-3 flex items-center gap-2 font-display text-[24px] font-bold uppercase text-navy"><Icon name="trophy" size={22} />Sires abroad</h2>
             <ol className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
               {sires.map((s, i) => (
-                <li key={s.name} className="flex items-center gap-3 rounded-[12px] border border-line bg-white p-3.5">
+                <li key={s.name}><Link href={sireHref(s.name)} className="flex h-full items-center gap-3 rounded-[12px] border border-line bg-white p-3.5 hover:border-navy">
                   <span className="grid h-9 w-9 place-items-center rounded-full bg-navy text-[14px] font-bold text-white">{i + 1}</span>
                   <span className="min-w-0 flex-1">
                     <b className="block truncate text-[15.5px] text-ink">{s.name}</b>
                     <span className="text-[13px] text-[#5B6B85]">{s.runners} {s.runners === 1 ? "expat" : "expats"} racing · {s.wins} {s.wins === 1 ? "win" : "wins"} from {s.starts}</span>
                   </span>
-                </li>
+                </Link></li>
               ))}
             </ol>
+            <Link href="/racing/sires/" className="mt-3 inline-block text-[14px] font-semibold text-blue hover:underline">All sires ›</Link>
           </section>
         )}
 
