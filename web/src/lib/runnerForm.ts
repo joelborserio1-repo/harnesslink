@@ -43,7 +43,7 @@ export const horseForm = unstable_cache(
     };
   },
   ["hl-horse-form-v2"],
-  { revalidate: 1800 },
+  { revalidate: 21600 },
 );
 
 export const personForm = unstable_cache(
@@ -55,7 +55,7 @@ export const personForm = unstable_cache(
     return { d7: tally(since(7)), d14: tally(since(14)) };
   },
   ["hl-person-form-v1"],
-  { revalidate: 1800 },
+  { revalidate: 21600 },
 );
 
 /** Run tasks a few at a time. */
@@ -74,16 +74,18 @@ async function pool<T, R>(items: T[], n: number, fn: (x: T) => Promise<R>): Prom
 export type FormBook = { horses: Map<number, HorseForm>; drivers: Map<number, PersonForm>; trainers: Map<number, PersonForm> };
 
 /** Summaries for every horse, driver and trainer in these runners. Fail-soft: missing ones are left out. */
-export async function formBook(entries: { horse_id: number; driver_id: number | null; trainer_id: number | null; scratched?: boolean }[], today: string, people = true): Promise<FormBook> {
+// Kept gentle on the racing API: a few requests at a time; people (whose
+// records carry their whole history) only where the caller asks.
+export async function formBook(entries: { horse_id: number; driver_id: number | null; trainer_id: number | null; scratched?: boolean }[], today: string, people = false): Promise<FormBook> {
   const live = entries.filter((e) => !e.scratched);
   const horseIds = [...new Set(live.map((e) => e.horse_id))];
   const driverIds = people ? [...new Set(live.map((e) => e.driver_id).filter((x): x is number => !!x))] : [];
   const trainerIds = people ? [...new Set(live.map((e) => e.trainer_id).filter((x): x is number => !!x))] : [];
   const safe = <R,>(p: Promise<R>) => p.catch(() => null);
   const [h, d, t] = await Promise.all([
-    pool(horseIds, 16, (id) => safe(horseForm(id, today))),
-    pool(driverIds, 10, (id) => safe(personForm(id, "D", today))),
-    pool(trainerIds, 10, (id) => safe(personForm(id, "T", today))),
+    pool(horseIds, 4, (id) => safe(horseForm(id, today))),
+    pool(driverIds, 3, (id) => safe(personForm(id, "D", today))),
+    pool(trainerIds, 3, (id) => safe(personForm(id, "T", today))),
   ]);
   const map = <R,>(ids: number[], rs: (R | null)[]) => new Map(ids.flatMap((id, i) => (rs[i] ? [[id, rs[i]!] as [number, R]] : [])));
   return { horses: map(horseIds, h), drivers: map(driverIds, d), trainers: map(trainerIds, t) };

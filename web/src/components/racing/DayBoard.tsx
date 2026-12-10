@@ -6,7 +6,7 @@ import { sky, trackWeather } from "@/lib/trackWeather";
 import Silk from "@/components/racing/Silk";
 import Icon from "@/components/racing/icons";
 import { RaceFacts, ReplayMark, favourite, isAhead, priceOf, startsIn, winnerOf } from "@/components/racing/raceBits";
-import { formBook, type FormBook } from "@/lib/runnerForm";
+import type { FormBook } from "@/lib/runnerForm";
 import FeatureStrip from "@/components/racing/FeatureStrip";
 import { ordinal } from "@/lib/racingLinks";
 import type { TrackPage } from "@/lib/api";
@@ -45,7 +45,8 @@ export default async function DayBoard({ country, view, asked, meeting }: { coun
   const tracks = await listTracks().catch(() => [] as TrackPage[]);
   const [details, weather] = await Promise.all([getRaces(ids, view === "results"), meetingWeather(meetings, date, tracks)]);
   // Breeding for the placegetters on the results timeline.
-  const book = view === "results" ? await formBook([...details.values()].flatMap((d) => d.entries.filter((e) => e.position && e.position <= 3)), date, false) : undefined;
+  // (Off for now: ~100 lookups a day page is too much for the racing API. The meeting pages show breeding.)
+  const book: FormBook | undefined = undefined;
   const tz = c.tz;
   const all: Row[] = meetings.flatMap((m) => m.races.map((r) => ({ r, m, d: details.get(r.id) })));
   const t = (x: Row) => (x.r.start_time ? Date.parse(x.r.start_time) : 0);

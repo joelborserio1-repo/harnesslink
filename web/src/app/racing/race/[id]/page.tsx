@@ -44,7 +44,7 @@ export default async function RacePage({ params }: Props) {
   const prev = idx > 0 ? races[idx - 1] : null;
   const next = idx >= 0 && idx < races.length - 1 ? races[idx + 1] : null;
   const win = done ? winnerOf(race) : undefined;
-  const book = await formBook(done ? race.entries.filter((e) => e.position && e.position <= 3) : race.entries, todayIn(tz), !done);
+  const book = await formBook(done ? race.entries.filter((e) => e.position && e.position <= 3) : race.entries, todayIn(tz), !done); // one race: people too
   const fav = !done ? favourite(race) : undefined;
   const soon = !done ? startsIn(race.start_time) : null;
   const view = done ? "results" : "fields";
