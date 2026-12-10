@@ -79,9 +79,9 @@ export async function formBook(entries: { horse_id: number; driver_id: number | 
   const trainerIds = people ? [...new Set(live.map((e) => e.trainer_id).filter((x): x is number => !!x))] : [];
   const safe = <R,>(p: Promise<R>) => p.catch(() => null);
   const [h, d, t] = await Promise.all([
-    pool(horseIds, 12, (id) => safe(horseForm(id, today))),
-    pool(driverIds, 6, (id) => safe(personForm(id, "D", today))),
-    pool(trainerIds, 6, (id) => safe(personForm(id, "T", today))),
+    pool(horseIds, 16, (id) => safe(horseForm(id, today))),
+    pool(driverIds, 10, (id) => safe(personForm(id, "D", today))),
+    pool(trainerIds, 10, (id) => safe(personForm(id, "T", today))),
   ]);
   const map = <R,>(ids: number[], rs: (R | null)[]) => new Map(ids.flatMap((id, i) => (rs[i] ? [[id, rs[i]!] as [number, R]] : [])));
   return { horses: map(horseIds, h), drivers: map(driverIds, d), trainers: map(trainerIds, t) };

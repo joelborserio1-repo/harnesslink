@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import MeetingPage from "@/components/racing/MeetingPage";
-import { getMeeting, getRaces, shortVenue } from "@/lib/harnesslink";
+import { Suspense } from "react";
+import { getMeeting, getRaces, shortVenue, type Meeting, type RaceDetail } from "@/lib/harnesslink";
 import { dayLabel, todayIn } from "@/lib/racingLinks";
 import { formBook } from "@/lib/runnerForm";
 
@@ -31,7 +32,17 @@ export default async function Page({ params }: Props) {
   if (!m) notFound();
   const ids = m.races.map((r) => r.id);
   const details = await getRaces(ids);
-  // Form summaries for every runner: breeding, last 14 starts, last start and stewards, drivers' and trainers' last 7 and 14 days.
+  // The field shows at once; the form summaries (breeding, last 14 starts, last
+  // start and stewards, drivers' and trainers' last 7 and 14 days, HL view)
+  // stream in when ready: the first, uncached load of a meeting takes a while.
+  return (
+    <Suspense fallback={<MeetingPage m={m} view="fields" details={details} />}>
+      <WithForm m={m} details={details} />
+    </Suspense>
+  );
+}
+
+async function WithForm({ m, details }: { m: Meeting; details: Map<number, RaceDetail> }) {
   const book = await formBook([...details.values()].flatMap((d) => d.entries), todayIn(m.timezone));
   return <MeetingPage m={m} view="fields" details={details} book={book} />;
 }
