@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Silk from "@/components/racing/Silk";
 import RaceTabs, { type RaceTab } from "@/components/racing/RaceTabs";
+import MeetingIndex from "@/components/racing/MeetingIndex";
 import Icon, { Fact } from "@/components/racing/icons";
 import { FormDots, RaceFacts, priceOf, startsIn } from "@/components/racing/raceBits";
 import { byNumber, finishOrder, firstToRun, isResult, margin, meetingHref, nameCase, placings } from "@/components/racing/board";
@@ -73,6 +74,7 @@ export default function MeetingPage({ m, view, details, book }: { m: Meeting; vi
           );
         })}
       </RaceTabs>
+      <div className="wrap pb-4"><MeetingIndex meeting={m} details={details} view={view} /></div>
       <p className="wrap pb-8 text-[12px] text-muted">Fields and results from HRA, HRNZ and TAB, stored by HarnessLink. Prices are TAB fixed odds and can change. Gamble responsibly.</p>
     </div>
   );

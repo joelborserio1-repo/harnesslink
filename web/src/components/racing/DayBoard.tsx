@@ -1,3 +1,4 @@
+import MeetingIndex from "@/components/racing/MeetingIndex";
 import Link from "next/link";
 import RacingBar from "@/components/racing/RacingBar";
 import { SkyIcon } from "@/components/analysis/RaceWeather";
@@ -101,7 +102,6 @@ export default async function DayBoard({ country, view, asked, meeting }: { coun
                       </span>
                       <span className="ml-auto flex items-center gap-3">
                         <Wx w={weather.get(m.id)} />
-                        <span className="hidden h-1.5 w-28 overflow-hidden rounded-full bg-[#E8ECF4] sm:block"><span className="block h-full bg-[#1E7B45]" style={{ width: `${(run / m.races.length) * 100}%` }} /></span>
                         <span className={`text-[14px] font-semibold tabular-nums ${nx?.id === nextId ? "text-[#8A651A]" : "text-[#33415A]"}`}>
                           {run === m.races.length ? "All run" : nx ? `Next R${nx.race_number} · ${startsIn(nx.start_time) ?? raceTime(nx.start_time, m.timezone)}` : `${run}/${m.races.length}`}
                         </span>
@@ -111,6 +111,7 @@ export default async function DayBoard({ country, view, asked, meeting }: { coun
                     <ol className="flex flex-col gap-2 border-t border-line bg-[#F4F6FA] p-2.5 sm:p-3">
                       {rows.map((x) => <TimelineRow key={x.r.id} x={x} view={view} isNext={x.r.id === nextId} tz={x.m.timezone} />)}
                     </ol>
+                    <div className="border-t border-line p-2.5"><MeetingIndex meeting={m} details={details} view={view} /></div>
                     <Link href={meetingHref(view, m.id)} className="flex items-center justify-center gap-1.5 border-t border-line py-3 text-[14.5px] font-bold text-blue hover:bg-[#F4F6FA]">
                       Full {view === "fields" ? "fields" : "results"} for {m.venue} <Icon name="arrow" size={16} />
                     </Link>
