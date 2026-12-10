@@ -6,7 +6,7 @@ import { sky, trackWeather } from "@/lib/trackWeather";
 import Silk from "@/components/racing/Silk";
 import Icon from "@/components/racing/icons";
 import { RaceFacts, ReplayMark, favourite, isAhead, priceOf, startsIn, winnerOf } from "@/components/racing/raceBits";
-import type { FormBook } from "@/lib/runnerForm";
+import { up } from "@/lib/runnerForm";
 import FeatureStrip from "@/components/racing/FeatureStrip";
 import { ordinal } from "@/lib/racingLinks";
 import type { TrackPage } from "@/lib/api";
@@ -44,9 +44,6 @@ export default async function DayBoard({ country, view, asked, meeting }: { coun
   const ids = meetings.flatMap((m) => m.races.map((r) => r.id));
   const tracks = await listTracks().catch(() => [] as TrackPage[]);
   const [details, weather] = await Promise.all([getRaces(ids, view === "results"), meetingWeather(meetings, date, tracks)]);
-  // Breeding for the placegetters on the results timeline.
-  // (Off for now: ~100 lookups a day page is too much for the racing API. The meeting pages show breeding.)
-  const book: FormBook | undefined = undefined;
   const tz = c.tz;
   const all: Row[] = meetings.flatMap((m) => m.races.map((r) => ({ r, m, d: details.get(r.id) })));
   const t = (x: Row) => (x.r.start_time ? Date.parse(x.r.start_time) : 0);
@@ -112,7 +109,7 @@ export default async function DayBoard({ country, view, asked, meeting }: { coun
                       </span>
                     </summary>
                     <ol className="flex flex-col gap-2 border-t border-line bg-[#F4F6FA] p-2.5 sm:p-3">
-                      {rows.map((x) => <TimelineRow key={x.r.id} x={x} view={view} isNext={x.r.id === nextId} tz={x.m.timezone} book={book} />)}
+                      {rows.map((x) => <TimelineRow key={x.r.id} x={x} view={view} isNext={x.r.id === nextId} tz={x.m.timezone} />)}
                     </ol>
                     <Link href={meetingHref(view, m.id)} className="flex items-center justify-center gap-1.5 border-t border-line py-3 text-[14.5px] font-bold text-blue hover:bg-[#F4F6FA]">
                       Full {view === "fields" ? "fields" : "results"} for {m.venue} <Icon name="arrow" size={16} />
@@ -174,7 +171,7 @@ function Spotlight({ x, view, tz }: { x: Row; view: RacingView; tz: string }) {
   );
 }
 
-function TimelineRow({ x, view, isNext, tz, book }: { x: Row; view: RacingView; isNext: boolean; tz: string; book?: FormBook }) {
+function TimelineRow({ x, view, isNext, tz }: { x: Row; view: RacingView; isNext: boolean; tz: string }) {
   const { r, m, d } = x;
   const res = isResult(r);
   const fav = !res ? favourite(d) : undefined;
@@ -200,13 +197,14 @@ function TimelineRow({ x, view, isNext, tz, book }: { x: Row; view: RacingView; 
           <span className="col-span-2 border-t border-line pt-3 md:col-span-3">
             <ol className="grid gap-2 sm:grid-cols-3">
               {top3(d).map((e) => {
-                const h = book?.horses.get(e.horse_id);
+                // Breeding comes on the race details themselves: no extra lookups.
+                const breeding = [up(e.sire), up(e.dam)].filter(Boolean).join(" × ");
                 return (
                   <li key={e.horse_id} className="flex min-w-0 items-start gap-2.5 rounded-[10px] bg-[#F4F6FA] p-2.5">
                     <span className={`grid h-7 min-w-9 shrink-0 place-items-center rounded-full px-1.5 text-[12.5px] font-bold ${MEDAL[(e.position ?? 1) - 1]}`}>{ordinal(e.position!)}</span>
                     <span className="min-w-0">
                       <b className="flex items-center gap-1.5 text-[14.5px] uppercase text-ink"><Silk path={e.colours_image} size={18} title={e.colours} /><span className="truncate">{e.saddlecloth}. {e.horse_name}</span></b>
-                      {h && (h.sire || h.dam) && <span className="block truncate text-[12.5px] text-[#5B6B85]" title="Sire × dam">{[h.sire, h.dam].filter(Boolean).join(" × ")}</span>}
+                      {breeding && <span className="block truncate text-[12.5px] text-[#5B6B85]" title="Sire × dam">{breeding}</span>}
                       <span className="block text-[12px] text-[#5B6B85]">{nameCase(e.driver_name)}{priceOf(e) ? ` · ${priceOf(e)}` : ""}</span>
                     </span>
                   </li>

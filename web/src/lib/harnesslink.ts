@@ -35,6 +35,9 @@ export type Entry = {
   mile_rate: string | number | null;
   stakes_won: string | number | null;
   review_comment: string | null;
+  /** On race details since 10 Dec 2026. */
+  sire?: string | null;
+  dam?: string | null;
 };
 export type RaceSummary = {
   id: number;

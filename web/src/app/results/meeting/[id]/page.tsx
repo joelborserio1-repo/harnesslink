@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import MeetingPage from "@/components/racing/MeetingPage";
 import { isResult } from "@/components/racing/board";
 import { getMeeting, getRaces, shortVenue } from "@/lib/harnesslink";
-import { dayLabel, todayIn } from "@/lib/racingLinks";
+import { dayLabel } from "@/lib/racingLinks";
 import { formBook } from "@/lib/runnerForm";
 
 export const dynamic = "force-dynamic";
@@ -32,8 +32,7 @@ export default async function Page({ params }: Props) {
   if (!m) notFound();
   const ids = m.races.filter(isResult).map((r) => r.id);
   const details = await getRaces(ids, true);
-  // Breeding for the placegetters.
-  const podium = [...details.values()].flatMap((d) => d.entries.filter((e) => e.position && e.position <= 3));
-  const book = await formBook(podium, todayIn(m.timezone), false);
+  // Breeding for the placegetters (one meeting-form request, cached).
+  const book = await formBook(m.id);
   return <MeetingPage m={m} view="results" details={details} book={book} />;
 }

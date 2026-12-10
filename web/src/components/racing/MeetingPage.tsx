@@ -197,7 +197,7 @@ export function FieldBody({ r, d, meetingId, book }: { r: RaceSummary; d?: RaceD
                   <span className="flex min-w-0 flex-wrap items-center gap-x-1.5"><Person id={e.driver_id} name={e.driver_name} role="D" junior={e.driver_is_junior} />{e.driver_id && <PersonStats f={book?.drivers.get(e.driver_id)} />}</span>
                 </span>
                 {!e.scratched && h?.last?.comment && (
-                  <span className="mt-1.5 flex gap-1.5 text-[13px] text-[#33415A]"><Icon name="note" size={15} className="mt-0.5 shrink-0 text-[#5B6B85]" /><span><b className="font-semibold">Stewards, last start:</b> {h.last.comment}</span></span>
+                  <span className="mt-1.5 flex gap-1.5 text-[13px] text-[#33415A]"><Icon name="note" size={15} className="mt-0.5 shrink-0 text-[#5B6B85]" /><span><b className="font-semibold">Last start comment:</b> {h.last.comment}</span></span>
                 )}
                 {!e.scratched && v?.comment && (
                   <span className="mt-1.5 flex gap-1.5 text-[13.5px] leading-snug text-navy"><span className="mt-px shrink-0 rounded-[4px] bg-navy px-1 text-[10.5px] font-bold leading-[17px] text-white">HL</span><span>{v.comment}</span></span>
@@ -219,7 +219,7 @@ export function FieldBody({ r, d, meetingId, book }: { r: RaceSummary; d?: RaceD
           );
         })}
       </ol>
-      {book && <p className="border-t border-line bg-[#FAFBFC] px-5 py-2 text-[12px] text-muted">HL comments and the HL Favourite are worked out automatically from the form, the draw, drivers&rsquo; and trainers&rsquo; recent results and the market. Last 14 reads starts: wins-placings.</p>}
+      {book && <p className="border-t border-line bg-[#FAFBFC] px-5 py-2 text-[12px] text-muted">HL comments and the HL Favourite are worked out automatically from the form, the draw, drivers&rsquo; and trainers&rsquo; recent results and the market. Last 14 reads starts: wins-places, where places are top-three finishes, wins included. Form counts only starts before this meeting day.</p>}
     </>
   );
 }
@@ -273,7 +273,7 @@ export function ResultBody({ r, d, unit, meetingId, book }: { r: RaceSummary; d?
               <Person id={e.trainer_id} name={e.trainer_name} role="T" />
               <Person id={e.driver_id} name={e.driver_name} role="D" junior={e.driver_is_junior} />
             </span>
-            {e.review_comment && <span className="flex gap-1.5 text-[12.5px] text-[#33415A]"><Icon name="note" size={15} className="mt-0.5 shrink-0 text-[#5B6B85]" /><span><b className="font-semibold">Stewards:</b> {e.review_comment}</span></span>}
+            {e.review_comment && <span className="flex gap-1.5 text-[12.5px] text-[#33415A]"><Icon name="note" size={15} className="mt-0.5 shrink-0 text-[#5B6B85]" /><span><b className="font-semibold">Run comment:</b> {e.review_comment}</span></span>}
           </li>
         ))}
       </ol>
@@ -286,7 +286,7 @@ export function ResultBody({ r, d, unit, meetingId, book }: { r: RaceSummary; d?
               <span className="min-w-0">
                 <span className="flex items-center gap-2"><Silk path={e.colours_image} size={20} title={e.colours} /><span className="text-[13px] font-bold tabular-nums text-muted">{e.saddlecloth}.</span><HorseName e={e} className="truncate text-[14.5px]" /></span>
                 <span className="mt-0.5 flex flex-wrap gap-x-3 text-[12.5px]"><Person id={e.trainer_id} name={e.trainer_name} role="T" /><Person id={e.driver_id} name={e.driver_name} role="D" /></span>
-                {e.review_comment && <span className="mt-0.5 flex gap-1.5 text-[12px] text-[#33415A]"><Icon name="note" size={14} className="mt-0.5 shrink-0 text-[#5B6B85]" /><span><b className="font-semibold">Stewards:</b> {e.review_comment}</span></span>}
+                {e.review_comment && <span className="mt-0.5 flex gap-1.5 text-[12px] text-[#33415A]"><Icon name="note" size={14} className="mt-0.5 shrink-0 text-[#5B6B85]" /><span><b className="font-semibold">Run comment:</b> {e.review_comment}</span></span>}
               </span>
               <span className="text-right text-[13px] tabular-nums text-[#33415A]">
                 {margin(e.margin_lengths, unit) && <span className="block">{margin(e.margin_lengths, unit)}</span>}
