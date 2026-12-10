@@ -34,22 +34,7 @@ const nextConfig: NextConfig = {
   // SEO XML is built by route handlers under /sitemaps/ and served at the
   // public paths the live site uses. Tracking and signup go to the CMS.
   async rewrites() {
-    // Profile prototypes (static HTML in public/prototypes/, sample data, noindex).
-    // One URL per profile: ?view=ios|web forces a layout, otherwise phones get
-    // the iOS layout and everything else the web layout. Two-segment paths, so
-    // they can never shadow a root-level article slug.
-    const PROTOTYPES: [string, string][] = [
-      ["/runner-index/menangle/", "runner-index"],
-    ];
-    const MOBILE_UA = ".*(iPhone|iPod|Android.*Mobile|Mobile Safari|Windows Phone).*";
-    const prototypes = PROTOTYPES.flatMap(([source, page]) => [
-      { source, has: [{ type: "query" as const, key: "view", value: "ios" }], destination: `/prototypes/${page}-ios.html` },
-      { source, has: [{ type: "query" as const, key: "view", value: "web" }], destination: `/prototypes/${page}-web.html` },
-      { source, has: [{ type: "header" as const, key: "user-agent", value: MOBILE_UA }], destination: `/prototypes/${page}-ios.html` },
-      { source, destination: `/prototypes/${page}-web.html` },
-    ]);
     return [
-      ...prototypes,
       { source: "/sitemap.xml", destination: "/sitemaps/index" },
       { source: "/sitemap-articles-:page.xml", destination: "/sitemaps/articles/:page" },
       { source: "/news-sitemap.xml", destination: "/sitemaps/news" },
