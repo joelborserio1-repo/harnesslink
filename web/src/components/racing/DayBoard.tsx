@@ -5,7 +5,7 @@ import Icon from "@/components/racing/icons";
 import { RaceFacts, ReplayMark, favourite, isAhead, priceOf, startsIn, trackColour, winnerOf } from "@/components/racing/raceBits";
 import { firstToRun, isResult, meetingHref, nameCase, placings } from "@/components/racing/board";
 import { getMeetingsOn, getRaces, getRacingDays, type Meeting, type RaceDetail, type RaceSummary } from "@/lib/harnesslink";
-import { COUNTRY, dayHref, raceTime, todayIn, youtubeId, type RacingCountry, type RacingView } from "@/lib/racingLinks";
+import { COUNTRY, raceTime, todayIn, youtubeId, type RacingCountry, type RacingView } from "@/lib/racingLinks";
 
 // /fields/ and /results/ for Australia and New Zealand, as one race day told in
 // time order: what's up next (or just in), a meeting picker, then every race
@@ -48,9 +48,7 @@ export default async function DayBoard({ country, view, asked, meeting }: { coun
     meetings.find((m) => String(m.id) === meeting) ??
     (view === "fields" ? meetings.find((m) => m.races.some((r) => r.id === nextId)) : highlight[0]?.m) ??
     meetings[0];
-  const rows = all.filter((x) => x.m.id === picked?.id).sort((a, b) => a.r.race_number - b.r.race_number);
 
-  const base = (m?: number) => `${dayHref(country, view, date)}${m ? `&m=${m}` : ""}`;
 
   return (
     <div className="font-['Barlow',sans-serif] bg-[#F7F6F2]">
@@ -76,50 +74,42 @@ export default async function DayBoard({ country, view, asked, meeting }: { coun
               </section>
             )}
 
-            <section aria-labelledby="mt">
-              <h2 id="mt" className="mb-3 flex items-center gap-2 font-display text-[24px] font-bold uppercase text-navy"><Icon name="pin" size={24} />Meetings</h2>
-              <nav aria-label="Meetings" className="grid grid-cols-2 gap-2.5 md:grid-cols-3 lg:grid-cols-4">
-                {meetings.map((m) => {
-                  const run = m.races.filter(isResult).length;
-                  const on = picked?.id === m.id;
-                  const nx = m.races.find((r) => !isResult(r));
-                  const first = m.races[0], last = m.races.at(-1);
-                  return (
-                    <Link key={m.id} href={`${base(m.id)}#races`} scroll={false} aria-current={on ? "true" : undefined}
-                      className={`flex flex-col gap-2 rounded-[14px] border p-3.5 transition ${on ? "border-navy bg-navy text-white" : "border-line bg-white text-ink hover:border-navy"}`}>
-                      <span className="flex items-center gap-2">
-                        <span aria-hidden="true" className="h-5 w-1.5 rounded-full" style={{ background: colourOf.get(m.id) }} />
-                        <b className="truncate text-[17px]">{m.venue}</b>
+            <section aria-labelledby="mt" className="flex flex-col gap-2.5">
+              <h2 id="mt" className="mb-1 flex items-center gap-2 font-display text-[24px] font-bold uppercase text-navy"><Icon name="pin" size={24} />Meetings</h2>
+              {meetings.map((m) => {
+                const run = m.races.filter(isResult).length;
+                const nx = m.races.find((r) => !isResult(r));
+                const first = m.races[0], last = m.races.at(-1);
+                const rows = all.filter((x) => x.m.id === m.id).sort((a, b) => a.r.race_number - b.r.race_number);
+                return (
+                  <details key={m.id} id={`m${m.id}`} open={picked?.id === m.id} className="group scroll-mt-4 overflow-hidden rounded-[14px] border border-line bg-white open:border-navy">
+                    <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3.5 sm:px-5 [&::-webkit-details-marker]:hidden">
+                      <span className="flex min-w-[150px] items-center gap-2.5">
+                        <span aria-hidden="true" className="h-7 w-1.5 rounded-full" style={{ background: colourOf.get(m.id) }} />
+                        <b className="font-display text-[24px] uppercase leading-none text-navy">{m.venue}</b>
                       </span>
-                      <span className={`flex flex-wrap gap-x-3 gap-y-0.5 text-[13px] ${on ? "text-white/80" : "text-[#5B6B85]"}`}>
-                        <span className="flex items-center gap-1"><Icon name="list" size={14} />{m.races.length} races</span>
-                        {first?.start_time && <span className="flex items-center gap-1"><Icon name="clock" size={14} />{raceTime(first.start_time, m.timezone)}–{raceTime(last?.start_time ?? null, m.timezone)}</span>}
+                      <span className="flex flex-wrap gap-x-4 gap-y-1 text-[14px] text-[#5B6B85]">
+                        <span className="flex items-center gap-1.5"><Icon name="list" size={15} />{m.races.length} races</span>
+                        {first?.start_time && <span className="flex items-center gap-1.5"><Icon name="clock" size={15} />{raceTime(first.start_time, m.timezone)}–{raceTime(last?.start_time ?? null, m.timezone)}</span>}
                       </span>
-                      <span className="flex items-center gap-2 text-[12.5px]">
-                        <span className={`h-1.5 flex-1 overflow-hidden rounded-full ${on ? "bg-white/20" : "bg-[#E8ECF4]"}`}><span className={`block h-full ${on ? "bg-white" : "bg-[#1E7B45]"}`} style={{ width: `${(run / m.races.length) * 100}%` }} /></span>
-                        <span className="tabular-nums">{run === m.races.length ? "All run" : nx ? `Next R${nx.race_number}` : `${run}/${m.races.length}`}</span>
+                      <span className="ml-auto flex items-center gap-3">
+                        <span className="hidden h-1.5 w-28 overflow-hidden rounded-full bg-[#E8ECF4] sm:block"><span className="block h-full bg-[#1E7B45]" style={{ width: `${(run / m.races.length) * 100}%` }} /></span>
+                        <span className={`text-[14px] font-semibold tabular-nums ${nx?.id === nextId ? "text-[#8A651A]" : "text-[#33415A]"}`}>
+                          {run === m.races.length ? "All run" : nx ? `Next R${nx.race_number} · ${startsIn(nx.start_time) ?? raceTime(nx.start_time, m.timezone)}` : `${run}/${m.races.length}`}
+                        </span>
+                        <svg viewBox="0 0 24 24" className="h-6 w-6 text-navy transition group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
                       </span>
+                    </summary>
+                    <ol className="flex flex-col gap-2 border-t border-line bg-[#F4F6FA] p-2.5 sm:p-3">
+                      {rows.map((x) => <TimelineRow key={x.r.id} x={x} view={view} isNext={x.r.id === nextId} tz={x.m.timezone} />)}
+                    </ol>
+                    <Link href={meetingHref(view, m.id)} className="flex items-center justify-center gap-1.5 border-t border-line py-3 text-[14.5px] font-bold text-blue hover:bg-[#F4F6FA]">
+                      Full {view === "fields" ? "fields" : "results"} for {m.venue} <Icon name="arrow" size={16} />
                     </Link>
-                  );
-                })}
-              </nav>
+                  </details>
+                );
+              })}
             </section>
-
-            {picked && (
-              <section id="races" aria-labelledby="races-h" className="scroll-mt-4 overflow-hidden rounded-[14px] border border-line bg-white">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3.5 sm:px-5">
-                  <h2 id="races-h" className="flex items-center gap-2.5 font-display text-[26px] font-bold uppercase leading-none text-navy">
-                    <span aria-hidden="true" className="h-6 w-1.5 rounded-full" style={{ background: colourOf.get(picked.id) }} />{picked.venue}
-                  </h2>
-                  <Link href={meetingHref(view, picked.id)} className="flex items-center gap-1.5 rounded-[10px] bg-navy px-4 py-2 text-[14.5px] font-bold text-white hover:bg-navy-deep">
-                    Full {view === "fields" ? "fields" : "results"} <Icon name="arrow" size={16} />
-                  </Link>
-                </div>
-                <ol className="flex flex-col gap-2 bg-[#F4F6FA] p-2.5 sm:p-3">
-                  {rows.map((x) => <TimelineRow key={x.r.id} x={x} view={view} isNext={x.r.id === nextId} tz={x.m.timezone} />)}
-                </ol>
-              </section>
-            )}
 
             <p className="text-[12px] text-muted">Fields and results from HRA, HRNZ and TAB, stored by HarnessLink. Prices are TAB fixed odds and can change. Gamble responsibly.</p>
           </>
@@ -179,7 +169,7 @@ function TimelineRow({ x, view, isNext, tz }: { x: Row; view: RacingView; isNext
         </span>
         <span className="min-w-0">
           <span className="flex items-baseline gap-2">
-            <b className="text-[16px] text-navy">{m.venue} R{r.race_number}</b>
+            <b className="text-[16px] text-navy">R{r.race_number}</b>
             <span className="truncate text-[14px] text-[#33415A] group-hover:text-blue">{r.name ?? ""}</span>
           </span>
           <span className="mt-1 block"><RaceFacts r={r} compact /></span>
