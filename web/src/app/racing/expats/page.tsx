@@ -78,7 +78,7 @@ export default async function ExpatsPage({ searchParams }: Props) {
       <header className="border-b border-line bg-white">
         <div className="wrap flex flex-col gap-5 py-6">
           <div>
-            <p className="flex items-center gap-1.5 text-[14px] font-semibold text-[#5B6B85]"><Icon name="flag" size={16} />Racing overseas</p>
+            <p className="flex items-center gap-1.5 text-[14px] font-semibold text-[#5B6B85]"><Icon name="flag" size={16} />Bloodlines · <Link href="/racing/sires/" className="hover:text-navy">Sires</Link></p>
             <h1 className="mt-1 font-display text-[40px] font-bold uppercase leading-none text-navy sm:text-[52px]">Expats</h1>
             <p className="mt-2 max-w-[62ch] text-[16px] text-[#33415A]">
               Aussie and Kiwi-bred horses racing in the United States and Canada: who&apos;s on this week, who just won, and the sires behind them.
