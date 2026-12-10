@@ -6,7 +6,7 @@ import { formatStakes, today as calendarToday } from "@/lib/raceCalendar";
 
 // Feature races coming up, from the race calendar (lib/featureRaces.ts): each
 // with its date and countdown, track, stakes, news and, when the newsroom has
-// added it on the Track (Main events → TAB futures link), the TAB futures market.
+// TAB futures market (lib/featureRaces.ts FUTURES, or the Track's Main events → TAB futures link).
 const key = (s: string) => s.toLowerCase().replace(/^the\s+/, "").replace(/[^a-z]/g, "");
 
 export default function FeatureStrip({ tracks }: { tracks: TrackPage[] }) {
@@ -28,6 +28,7 @@ export default function FeatureStrip({ tracks }: { tracks: TrackPage[] }) {
           const ev = events.find((e) => key(e.name).includes(key(r.name)) || key(r.name).includes(key(e.name)));
           const track = trackFor(r.track) ?? ev?.track;
           const news = ev?.newsUrl || r.news || `/search/?q=${encodeURIComponent(r.name)}`;
+          const futures = ev?.tabUrl || r.futures;
           const [, mo, d] = r.date.split("-");
           const soon = !r.expected && r.days <= 7;
           return (
@@ -39,7 +40,7 @@ export default function FeatureStrip({ tracks }: { tracks: TrackPage[] }) {
                 </span>
                 <span className="min-w-0">
                   <Link href={ev?.url || news} className="block font-display text-[20px] font-bold uppercase leading-[1.05] text-navy hover:text-blue">{r.name}</Link>
-                  <span className={`mt-1 flex items-center gap-1 text-[13px] font-semibold ${soon ? "text-[#8A6414]" : "text-[#5B6B85]"}`}><Icon name="clock" size={14} />{countdown(r)}</span>
+                  <span className={`mt-1 flex items-center gap-1 text-[13px] font-semibold ${soon ? "text-[#8A6414]" : "text-[#5B6B85]"}`}><Icon name="clock" size={14} />{countdown(r)}{r.tabDate ? " · date per TAB" : ""}</span>
                 </span>
                 {r.grade === "G1" && <span className="ml-auto rounded-[6px] bg-[#D9A53A] px-1.5 py-0.5 text-[11.5px] font-bold text-[#1d1500]">G1</span>}
               </span>
@@ -54,8 +55,8 @@ export default function FeatureStrip({ tracks }: { tracks: TrackPage[] }) {
               </span>
               <span className="mt-auto grid grid-cols-2 gap-1.5 text-[13.5px] font-bold">
                 <Link href={news} className="flex items-center justify-center gap-1.5 rounded-[9px] bg-[#EEF1F6] py-2 text-navy hover:bg-[#E2E7F0]"><Icon name="note" size={15} />News</Link>
-                {ev?.tabUrl ? (
-                  <a href={ev.tabUrl} target="_blank" rel="noopener noreferrer sponsored" className="flex items-center justify-center gap-1.5 rounded-[9px] bg-navy py-2 text-white hover:bg-navy-deep"><Icon name="coins" size={15} />Futures</a>
+                {futures ? (
+                  <a href={futures} target="_blank" rel="noopener noreferrer sponsored" title="TAB futures market (opens tab.com.au)" className="flex items-center justify-center gap-1.5 rounded-[9px] bg-navy py-2 text-white hover:bg-navy-deep"><Icon name="coins" size={15} />TAB futures</a>
                 ) : (
                   <Link href={`/international-race-calendar/?q=${encodeURIComponent(r.name)}${r.expected ? "&view=all" : ""}`} className="flex items-center justify-center gap-1.5 rounded-[9px] bg-[#EEF1F6] py-2 text-navy hover:bg-[#E2E7F0]"><Icon name="calendar" size={15} />Calendar</Link>
                 )}
