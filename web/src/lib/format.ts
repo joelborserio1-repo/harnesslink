@@ -33,3 +33,14 @@ export function formatWire(iso: string | null): string {
   const day = d.toLocaleDateString("en-AU", { day: "numeric", month: "short", timeZone: SITE_TZ });
   return `${day} · ${formatTime(iso)}`;
 }
+
+// "12m ago", "3h ago", "Yesterday", "9 Dec": how long ago a story was filed.
+export function ago(iso: string | null, now = Date.now()): string {
+  if (!iso) return "";
+  const mins = Math.max(0, Math.round((now - new Date(iso).getTime()) / 60000));
+  if (mins < 1) return "Just now";
+  if (mins < 60) return `${mins}m ago`;
+  if (mins < 24 * 60) return `${Math.round(mins / 60)}h ago`;
+  if (mins < 48 * 60) return "Yesterday";
+  return new Date(iso).toLocaleDateString("en-AU", { day: "numeric", month: "short", timeZone: SITE_TZ });
+}

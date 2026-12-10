@@ -5,9 +5,10 @@ import CupPanel from "@/components/home/CupPanel";
 import InsiderPanel from "@/components/home/InsiderPanel";
 import TrendingTile from "@/components/home/TrendingTile";
 import InternationalGrid from "@/components/home/InternationalGrid";
-import WireList from "@/components/home/WireList";
-import NextToGo from "@/components/home/NextToGo";
-import { getRaceBoard } from "@/lib/harnesslink";
+import LatestNews from "@/components/home/LatestNews";
+import { headers } from "next/headers";
+import { geoKey } from "@/lib/countryPref";
+import { ago } from "@/lib/format";
 import type { Metadata } from "next";
 import { HOME_DESCRIPTION, HOME_TITLE, SITE_URL, pageSocial } from "@/lib/seo";
 
@@ -21,11 +22,11 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [{ articles }, slider, top4, raceBoard] = await Promise.all([
+  const [{ articles }, slider, top4, h] = await Promise.all([
     listArticles(1, 48),
     getTag("slider"), // as on the live site: the lead slider is the newest four stories tagged "Slider"
     getCategory("top4"), // fallback if nothing is tagged
-    getRaceBoard(), // null when HARNESSLINK_API_KEY is unset or the API is down: the widget is left out
+    headers(),
   ]);
 
   const heroSlides: ArticleSummary[] = (slider?.articles.length ? slider.articles : top4?.articles.length ? top4.articles : articles).slice(0, 4);
@@ -34,7 +35,9 @@ export default async function HomePage() {
   const isBlog = (a: ArticleSummary) => a.category?.slug === "blog" || a.categories.some((c) => c.slug === "blog");
   const rest = articles.filter((a) => !heroIds.has(a.id) && !isBlog(a));
 
-  const wire = articles.filter((a) => !isBlog(a)).slice(0, 7);
+  // Latest news in the rail: the newest non-Blog stories, starting on the reader's country.
+  const latest = articles.filter((a) => !isBlog(a)).slice(0, 40).map((a) => ({ ...a, when: ago(a.published_at) }));
+  const start = geoKey(h.get("x-hl-country")) ?? "all";
   const trending = rest.slice(0, 5);
   const international = rest.slice(3);
 
@@ -108,8 +111,7 @@ export default async function HomePage() {
             the main column, so the boxes sit just above the footer. */}
         <aside className="flex flex-col gap-7">
           <AdSlot format="mpu" zone="home-rail" />
-          {raceBoard && <NextToGo board={raceBoard} />}
-          <WireList articles={wire} />
+          <LatestNews items={latest} start={start} />
         </aside>
       </div>
     </div>
