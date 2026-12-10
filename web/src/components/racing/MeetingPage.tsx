@@ -116,7 +116,7 @@ function RaceTop({ r, d, tz, isNext }: { r: RaceSummary; d?: RaceDetail; tz: str
 function Person({ id, name, role, junior }: { id: number | null; name: string | null; role: "T" | "D"; junior?: boolean | null }) {
   return (
     <span className="flex min-w-0 items-center gap-1.5" title={role === "T" ? "Trainer" : "Driver"}>
-      <Icon name={role === "T" ? "stable" : "helmet"} size={15} className="text-[#5B6B85]" />
+      <Icon name={role === "T" ? "stable" : "helmet"} size={role === "T" ? 16 : 19} className="text-[#5B6B85]" />
       {!name ? <span className="text-muted">–</span> : id ? <Link href={personHref(id)} className="truncate text-blue hover:underline">{nameCase(name)}</Link> : <span className="truncate">{nameCase(name)}</span>}
       {junior ? <span className="text-[11px] font-bold text-muted">(J)</span> : null}
     </span>
@@ -174,7 +174,7 @@ export function FieldBody({ r, d, meetingId, book }: { r: RaceSummary; d?: RaceD
           const isPick = !e.scratched && pick === e.horse_id;
           return (
             <li key={e.horse_id} className={`flex gap-3 p-3.5 sm:gap-4 sm:px-5 ${e.scratched ? "opacity-45" : isPick ? "bg-[#FBF6EA]" : "bg-white"}`}>
-              <span className="grid h-[58px] w-12 shrink-0 place-items-center rounded-[10px] bg-[#F1F3F7]"><Silk path={e.colours_image} size={34} title={e.colours} /></span>
+              <span className="grid h-[58px] w-12 shrink-0 place-items-center"><Silk path={e.colours_image} size={34} title={e.colours} /></span>
               <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <Cloth n={e.saddlecloth} />
@@ -254,7 +254,7 @@ export function ResultBody({ r, d, unit, meetingId, book }: { r: RaceSummary; d?
               </span>
             </span>
             <span className="flex items-center gap-3">
-              <span className="grid h-[58px] w-12 shrink-0 place-items-center rounded-[10px] bg-[#F1F3F7]"><Silk path={e.colours_image} size={34} title={e.colours} /></span>
+              <span className="grid h-[58px] w-12 shrink-0 place-items-center"><Silk path={e.colours_image} size={34} title={e.colours} /></span>
               <span className="min-w-0">
                 <span className="flex items-center gap-2"><Cloth n={e.saddlecloth} /><HorseName e={e} className="truncate text-[16px]" /></span>
                 {Number(e.stakes_won) > 0 && <span className="mt-1 flex text-[13px]"><Fact icon="coins" title="Prizemoney">{money(e.stakes_won)}</Fact></span>}

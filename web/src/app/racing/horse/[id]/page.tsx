@@ -79,7 +79,7 @@ export default async function HorsePage({ params }: Props) {
     <div className={page}>
       <ProfileHeader
         crumbs={[{ label: "Racing", href: "/racing/" }, { label: "Horses" }, { label: h.name }]}
-        avatar={<span className="grid h-[76px] w-16 shrink-0 place-items-center rounded-[12px] bg-[#F1F3F7]"><Silk path={h.colours_image} size={48} title={h.colours} /></span>}
+        avatar={<span className="grid h-[76px] w-16 shrink-0 place-items-center"><Silk path={h.colours_image} size={48} title={h.colours} /></span>}
         title={h.name}
         suffix={h.country}
         lines={[

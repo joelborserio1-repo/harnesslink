@@ -16,8 +16,10 @@ const P: Record<string, ReactNode> = {
   play: <><circle cx="12" cy="12" r="9" /><path d="m10 8.5 5.5 3.5-5.5 3.5z" fill="currentColor" stroke="none" /></>,
   pin: <><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></>,
   gate: <><path d="M4 20V5M20 20V5M4 9h16M8 9v11M12 9v11M16 9v11" /></>,
-  helmet: <><path d="M4 15a8 8 0 0 1 16 0v1H4z" /><path d="M12 7v4M2 19h20" /></>,
-  stable: <><path d="M3 10 12 4l9 6v10H3z" /><path d="M9 20v-6h6v6" /></>,
+  // Driver: a driver in the sulky behind a pacer.
+  helmet: <><circle cx="4.5" cy="17" r="3"/><path d="M4.5 17 7 12.6h4"/><circle cx="5.2" cy="5.8" r="1.5"/><path d="M5.6 7.4 6.2 11.8l3.4.4.8 1.6M5.9 8.8l2.9 1"/><path d="M8.8 9.8 20.4 8.4"/><path d="M11 11.8c2-1.2 4.8-1 6.4-1.2l2.2-4 .2-1.2.8 1.1 1.8 2.1-.8 1-1.4-.4-1 3c-2.2 1.2-5.6 1.2-7.2.6z"/><path d="M18.4 12.8l2 3-.4 3.8M17.2 13.2l-.2 6.4M12.2 13l-1.6 3.2.8 3.4M13.8 13.4l.4 6.2M11 11.8l-1.4 1.8"/></>,
+  // Trainer: a barn.
+  stable: <><path d="M3 21V10.5L6.5 5.5 12 3l5.5 2.5L21 10.5V21z"/><path d="M3 10.5h18"/><path d="M8.5 21v-7.5h7V21M8.5 13.5l7 7.5M15.5 13.5l-7 7.5"/><path d="M10.5 6.8h3v2.4h-3z"/></>,
   bolt: <><path d="M13 3 5 14h6l-1 7 8-11h-6z" /></>,
   list: <><path d="M8 6h13M8 12h13M8 18h13" /><circle cx="4" cy="6" r="1" /><circle cx="4" cy="12" r="1" /><circle cx="4" cy="18" r="1" /></>,
   podium: <><path d="M3 20v-6h6v6M9 20V9h6v11M15 20v-8h6v8M2 20h20" /></>,
@@ -29,9 +31,12 @@ const P: Record<string, ReactNode> = {
 
 export type IconName = keyof typeof P;
 
+// Finer lines for the detailed drawings.
+const FINE: Partial<Record<string, number>> = { helmet: 1.4, stable: 1.5 };
+
 export default function Icon({ name, size = 18, className = "", label }: { name: IconName; size?: number; className?: string; label?: string }) {
   return (
-    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth={FINE[name] ?? 1.8} strokeLinecap="round" strokeLinejoin="round"
       className={`shrink-0 ${className}`} role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
       {P[name]}
     </svg>

@@ -16,6 +16,6 @@ export default function Silk({ path, size = 28, title }: { path: string | null |
   }
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={silkSrc(path)} alt={title ? `Colours: ${title}` : ""} title={title ?? undefined} width={size} height={h} loading="lazy" className="relative shrink-0 object-contain before:absolute before:inset-0 before:bg-white before:bg-[url(/silk-none.svg)] before:bg-contain before:bg-center before:bg-no-repeat before:content-['']" style={{ width: size, height: h }} />
+    <img src={silkSrc(path)} alt={title ? `Colours: ${title}` : ""} title={title ?? undefined} width={size} height={h} loading="lazy" className="relative shrink-0 object-contain mix-blend-multiply before:absolute before:inset-0 before:bg-white before:bg-[url(/silk-none.svg)] before:bg-contain before:bg-center before:bg-no-repeat before:content-['']" style={{ width: size, height: h }} />
   );
 }
