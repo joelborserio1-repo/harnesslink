@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Silk from "@/components/racing/Silk";
-import { byNumber, finishOrder, firstToRun, isResult, margin, meetingHref, placings, raceMeta } from "@/components/racing/board";
+import { byNumber, finishOrder, firstToRun, isResult, margin, meetingHref, nameCase, placings, raceMeta } from "@/components/racing/board";
 import { winPrice, type Entry, type Meeting, type RaceDetail, type RaceSummary } from "@/lib/harnesslink";
 import { dayLabel, dayHref, dividendLines, horseHref, money, ordinal, personHref, raceClock, raceHref, raceTime, youtubeId, type RacingView } from "@/lib/racingLinks";
 
@@ -64,7 +64,7 @@ export default function MeetingPage({ m, view, details }: { m: Meeting; view: Ra
         {m.races.map((r) => {
           const d = details.get(r.id);
           return view === "results" ? (
-            <ResultRace key={r.id} r={r} d={d} tz={m.timezone} meetingId={m.id} />
+            <ResultRace key={r.id} r={r} d={d} tz={m.timezone} meetingId={m.id} unit={m.country === "NZ" ? "L" : "m"} />
           ) : (
             <FieldRace key={r.id} r={r} d={d} tz={m.timezone} isNext={r.id === nextId} meetingId={m.id} />
           );
@@ -106,9 +106,9 @@ function People({ e }: { e: Entry }) {
   return (
     <>
       T:{" "}
-      {e.trainer_id ? <Link href={personHref(e.trainer_id)} className="text-blue hover:underline">{e.trainer_name}</Link> : (e.trainer_name ?? "–")}
+      {e.trainer_id ? <Link href={personHref(e.trainer_id)} className="text-blue hover:underline">{nameCase(e.trainer_name)}</Link> : (nameCase(e.trainer_name) ?? "–")}
       {" · "}D:{" "}
-      {e.driver_id ? <Link href={personHref(e.driver_id)} className="text-blue hover:underline">{e.driver_name}</Link> : (e.driver_name ?? "–")}
+      {e.driver_id ? <Link href={personHref(e.driver_id)} className="text-blue hover:underline">{nameCase(e.driver_name)}</Link> : (nameCase(e.driver_name) ?? "–")}
       {e.driver_is_junior ? " (J)" : ""}
     </>
   );
@@ -118,7 +118,7 @@ function Person({ id, name, junior }: { id: number | null; name: string | null; 
   if (!name) return <>–</>;
   return (
     <>
-      {id ? <Link href={personHref(id)} className="text-blue hover:underline">{name}</Link> : name}
+      {id ? <Link href={personHref(id)} className="text-blue hover:underline">{nameCase(name)}</Link> : nameCase(name)}
       {junior ? <span className="text-muted"> (J)</span> : null}
     </>
   );
@@ -214,7 +214,7 @@ function FieldRace({ r, d, tz, isNext, meetingId }: { r: RaceSummary; d?: RaceDe
 
 const PLACE = "bg-[#1E7B45] text-white";
 
-function ResultRace({ r, d, tz, meetingId }: { r: RaceSummary; d?: RaceDetail; tz: string; meetingId: number }) {
+function ResultRace({ r, d, tz, meetingId, unit }: { r: RaceSummary; d?: RaceDetail; tz: string; meetingId: number; unit: "m" | "L" }) {
   if (!isResult(r)) {
     return (
       <section id={`r${r.race_number}`} className="scroll-mt-4 overflow-hidden rounded-[10px] border border-line bg-white">
@@ -279,7 +279,7 @@ function ResultRace({ r, d, tz, meetingId }: { r: RaceSummary; d?: RaceDetail; t
                     <td className={`${td} tabular-nums`}>{e.barrier ?? "–"}</td>
                     <td className={td}><Person id={e.trainer_id} name={e.trainer_name} /></td>
                     <td className={td}><Person id={e.driver_id} name={e.driver_name} junior={e.driver_is_junior} /></td>
-                    <td className={`${td} tabular-nums`}>{e.position && e.position > 1 ? (margin(e.margin_lengths) ?? "–") : "–"}</td>
+                    <td className={`${td} tabular-nums`}>{e.position && e.position > 1 ? (margin(e.margin_lengths, unit) ?? "–") : "–"}</td>
                     <td className={`${td} tabular-nums`}>{price(e) ?? "–"}</td>
                     <td className={`${td} max-w-[260px] text-[12.5px] text-[#33415A]`}>{e.review_comment ?? ""}</td>
                   </tr>
@@ -295,7 +295,7 @@ function ResultRace({ r, d, tz, meetingId }: { r: RaceSummary; d?: RaceDetail; t
                   <span className="block text-[15.5px]"><Horse e={e} /></span>
                   <span className="block text-[12.5px] text-muted"><People e={e} /></span>
                   <span className="block text-[12.5px] tabular-nums text-[#33415A]">
-                    {[e.barrier && `BR ${e.barrier}`, e.position && e.position > 1 && margin(e.margin_lengths), price(e), Number(e.stakes_won) > 0 && money(e.stakes_won)].filter(Boolean).join(" · ")}
+                    {[e.barrier && `BR ${e.barrier}`, e.position && e.position > 1 && margin(e.margin_lengths, unit), price(e), Number(e.stakes_won) > 0 && money(e.stakes_won)].filter(Boolean).join(" · ")}
                   </span>
                   {e.review_comment && <span className="mt-0.5 block text-[12px] italic text-muted">{e.review_comment}</span>}
                 </span>

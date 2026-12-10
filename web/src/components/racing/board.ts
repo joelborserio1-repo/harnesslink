@@ -30,11 +30,18 @@ export function finishOrder(entries: Entry[]) {
 
 export const byNumber = (entries: Entry[]) => [...entries].sort((a, b) => (a.saddlecloth ?? 99) - (b.saddlecloth ?? 99));
 
-/** Margin behind the horse in front, in lengths as the feed gives it ("2.5L"); text margins ("HD") as they come. */
-export function margin(v: string | number | null | undefined): string | null {
+/** Margin behind the horse in front: metres in Australia (as HRA shows them), lengths in New Zealand;
+ * text margins ("HD") as they come. */
+export function margin(v: string | number | null | undefined, unit: "m" | "L"): string | null {
   if (v == null || v === "") return null;
   const n = Number(v);
-  return Number.isFinite(n) ? (n === 0 ? null : `${n}L`) : String(v);
+  return Number.isFinite(n) ? (n === 0 ? null : `${unit === "m" ? n.toFixed(1) : n}${unit}`) : String(v);
+}
+
+/** "CLAYTON HARMEY" -> "Clayton Harmey"; names already in mixed case are left alone. */
+export function nameCase(name: string | null): string | null {
+  if (!name || name !== name.toUpperCase()) return name;
+  return name.toLowerCase().replace(/(^|[\s'(-])(mc)?([a-z])/g, (_, pre: string, mc: string | undefined, c: string) => pre + (mc ? "Mc" : "") + c.toUpperCase());
 }
 
 export const raceMeta = (r: RaceSummary) =>
