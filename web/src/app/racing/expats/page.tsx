@@ -33,8 +33,8 @@ function BredMark({ bred, verified }: { bred: Bred; verified: boolean }) {
   const who = bred === "NZ" ? "New Zealand-bred" : "Australian-bred";
   return (
     <span className={`inline-flex h-6 items-center rounded-[6px] px-1.5 text-[11.5px] font-bold ${bred === "NZ" ? "bg-[#111827] text-white" : "bg-[#0F5132] text-[#FFD34E]"}`}
-      title={verified ? who : `${who} (likely; origin still to be confirmed)`}>
-      {bred}-bred{verified ? "" : "?"}
+      title={verified ? who : `${who} (from the A/N suffix)`}>
+      {bred}
     </span>
   );
 }
@@ -103,8 +103,8 @@ export default async function ExpatsPage({ searchParams }: Props) {
             </nav>
             <nav aria-label="Bred in" className="flex rounded-[12px] bg-[#EEF1F6] p-1">
               <Link href={href(view, null)} className={seg(!bred)}>All</Link>
-              <Link href={href(view, "AU")} className={seg(bred === "AU")}>AU-bred</Link>
-              <Link href={href(view, "NZ")} className={seg(bred === "NZ")}>NZ-bred</Link>
+              <Link href={href(view, "AU")} className={seg(bred === "AU")}>AU</Link>
+              <Link href={href(view, "NZ")} className={seg(bred === "NZ")}>NZ</Link>
             </nav>
           </div>
         </div>
@@ -207,7 +207,7 @@ export default async function ExpatsPage({ searchParams }: Props) {
         )}
 
         <p className="text-[12px] text-muted">
-          Covers TAB-listed races in the United States and Canada. A &ldquo;?&rdquo; after AU-bred or NZ-bred means the origin is a likely match still being confirmed. Sire figures count only the horses in our data.{" "}
+          Covers TAB-listed races in the United States and Canada. AU and NZ come from the A and N suffixes on the horse&apos;s name. Sire figures count only the horses in our data.{" "}
           Overseas entries and results, updated {new Date(feed.updated).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Australia/Sydney" })} (Sydney). Times are track-local.
         </p>
       </main>

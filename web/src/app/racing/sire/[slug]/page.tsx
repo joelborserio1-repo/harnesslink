@@ -52,8 +52,8 @@ function Run({ x }: { x: ExpatRun }) {
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-2">
           {x.horse_id ? <Link href={horseHref(x.horse_id)} className="font-bold uppercase text-navy hover:text-blue">{x.horse}</Link> : <b className="uppercase text-navy">{x.horse}</b>}
-          <span className={`inline-flex h-5 items-center rounded-[6px] px-1.5 text-[11px] font-bold ${x.bred === "NZ" ? "bg-[#111827] text-white" : "bg-[#0F5132] text-[#FFD34E]"}`} title={x.verified ? undefined : "Origin still to be confirmed"}>
-            {x.bred}-bred{x.verified ? "" : "?"}
+          <span className={`inline-flex h-5 items-center rounded-[6px] px-1.5 text-[11px] font-bold ${x.bred === "NZ" ? "bg-[#111827] text-white" : "bg-[#0F5132] text-[#FFD34E]"}`} title={x.bred === "NZ" ? "New Zealand-bred" : "Australian-bred"}>
+            {x.bred}
           </span>
         </span>
         <span className="mt-0.5 flex flex-wrap gap-x-3 text-[13px] text-[#5B6B85]">
@@ -161,7 +161,7 @@ export default async function SirePage({ params }: Props) {
         </section>
 
         <p className="text-[12.5px] text-muted">
-          Sire figures count only the horse records we hold, so they aren&apos;t complete breeding statistics. Overseas runs cover TAB-listed US and Canadian races; a &ldquo;?&rdquo; after AU-bred or NZ-bred means the origin is still to be confirmed.
+          Sire figures count only the horse records we hold, so they aren&apos;t complete breeding statistics. Overseas runs cover TAB-listed US and Canadian races; AU and NZ come from the A and N suffixes on the horse&apos;s name.
         </p>
       </main>
     </div>
