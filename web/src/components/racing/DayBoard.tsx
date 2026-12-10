@@ -35,11 +35,14 @@ export default async function DayBoard({ country, view, asked, meeting }: { coun
   const colourOf = new Map(meetings.map((m, i) => [m.id, trackColour(i)]));
   const picked = meetings.find((m) => String(m.id) === meeting) ?? null;
 
+  const tz = c.tz;
   const all: Row[] = meetings.flatMap((m) => m.races.map((r) => ({ r, m, colour: colourOf.get(m.id)!, d: details.get(r.id) })));
+  const allRun = all.length > 0 && all.every((x) => isResult(x.r));
+  const ranAlready = view === "fields" && !allRun ? all.filter((x) => (!picked || x.m.id === picked.id) && isResult(x.r)).length : 0;
   const t = (x: Row) => (x.r.start_time ? Date.parse(x.r.start_time) : 0);
   const shown = all
     .filter((x) => !picked || x.m.id === picked.id)
-    .filter((x) => view === "fields" || isResult(x.r))
+    .filter((x) => (view === "fields" ? !isResult(x.r) || allRun : isResult(x.r)))
     .sort((a, b) => (view === "results" ? t(b) - t(a) : t(a) - t(b)));
   const nextId = firstToRun(meetings)?.id ?? null;
   const highlight =
@@ -79,7 +82,7 @@ export default async function DayBoard({ country, view, asked, meeting }: { coun
                   <Icon name={view === "fields" ? "clock" : "podium"} size={24} /> {view === "fields" ? "Up next" : "Just in"}
                 </h2>
                 <div className="grid gap-3 md:grid-cols-3">
-                  {highlight.map((x) => <Spotlight key={x.r.id} x={x} view={view} />)}
+                  {highlight.map((x) => <Spotlight key={x.r.id} x={x} view={view} tz={tz} />)}
                 </div>
               </section>
             )}
@@ -119,6 +122,12 @@ export default async function DayBoard({ country, view, asked, meeting }: { coun
             )}
 
             <section aria-label="Race day timeline" className="flex flex-col gap-5">
+              {ranAlready > 0 && (
+                <Link href={dayHref(country, "results", date)} className="flex items-center gap-2 rounded-[12px] bg-[#E7F3EC] px-4 py-3 text-[14.5px] font-semibold text-[#155C34] hover:underline">
+                  <Icon name="podium" size={18} />{ranAlready} {ranAlready === 1 ? "race has" : "races have"} already run · see results <Icon name="arrow" size={15} />
+                </Link>
+              )}
+              {meetings.some((m) => m.timezone !== tz) && <p className="flex items-center gap-2 text-[13px] text-muted"><Icon name="clock" size={15} />All times {c.code === "NZ" ? "New Zealand" : "Sydney"} time. Track-local time shown under each race where it differs.</p>}
               {hours.length === 0 && (
                 <p className="rounded-[12px] bg-white px-5 py-8 text-center text-[15px] text-muted">
                   {view === "results" ? "No results yet on this day." : "No races to show."}
@@ -128,7 +137,7 @@ export default async function DayBoard({ country, view, asked, meeting }: { coun
                 <div key={h} className="grid gap-2 sm:grid-cols-[72px_minmax(0,1fr)]">
                   <h3 className="font-display text-[22px] font-bold uppercase leading-none text-navy sm:sticky sm:top-4 sm:self-start sm:pt-4">{h}</h3>
                   <ol className="flex flex-col gap-2">
-                    {rows.map((x) => <TimelineRow key={x.r.id} x={x} view={view} isNext={x.r.id === nextId} />)}
+                    {rows.map((x) => <TimelineRow key={x.r.id} x={x} view={view} isNext={x.r.id === nextId} tz={tz} />)}
                   </ol>
                 </div>
               ))}
@@ -145,7 +154,7 @@ export default async function DayBoard({ country, view, asked, meeting }: { coun
   );
 }
 
-function Spotlight({ x, view }: { x: Row; view: RacingView }) {
+function Spotlight({ x, view, tz }: { x: Row; view: RacingView; tz: string }) {
   const { r, m, d } = x;
   const fav = favourite(d);
   const win = winnerOf(d);
@@ -155,7 +164,7 @@ function Spotlight({ x, view }: { x: Row; view: RacingView }) {
       <span className="flex items-center justify-between gap-2">
         <span className="flex items-center gap-2 text-[15px] font-semibold"><span aria-hidden="true" className="h-4 w-1.5 rounded-full" style={{ background: x.colour }} />{m.venue} · R{r.race_number}</span>
         <span className="font-display text-[22px] font-bold leading-none">
-          {view === "fields" ? (startsIn(r.start_time) ?? raceTime(r.start_time, m.timezone)) : raceTime(r.start_time, m.timezone)}
+          {view === "fields" ? (startsIn(r.start_time) ?? raceTime(r.start_time, tz)) : raceTime(r.start_time, tz)}
         </span>
       </span>
       <span className="truncate text-[14px] text-white/75">{r.name ?? `Race ${r.race_number}`}</span>
@@ -178,7 +187,7 @@ function Spotlight({ x, view }: { x: Row; view: RacingView }) {
   );
 }
 
-function TimelineRow({ x, view, isNext }: { x: Row; view: RacingView; isNext: boolean }) {
+function TimelineRow({ x, view, isNext, tz }: { x: Row; view: RacingView; isNext: boolean; tz: string }) {
   const { r, m, d } = x;
   const res = isResult(r);
   const fav = !res ? favourite(d) : undefined;
@@ -189,7 +198,8 @@ function TimelineRow({ x, view, isNext }: { x: Row; view: RacingView; isNext: bo
       <Link href={meetingHref(res && view === "results" ? "results" : res ? "results" : "fields", m.id, r.race_number)}
         className={`group grid grid-cols-[64px_minmax(0,1fr)] items-center gap-x-4 gap-y-3 rounded-[12px] border bg-white p-3.5 transition hover:border-navy md:grid-cols-[72px_minmax(0,1fr)_minmax(0,300px)] ${isNext ? "border-[#D9A53A] ring-2 ring-[#D9A53A]/40" : "border-line"}`}>
         <span className="flex flex-col items-center gap-0.5 border-r-[3px] pr-3 text-center" style={{ borderColor: x.colour }}>
-          <span className="font-display text-[20px] font-bold leading-none tabular-nums text-ink">{raceTime(r.start_time, m.timezone)}</span>
+          <span className="font-display text-[20px] font-bold leading-none tabular-nums text-ink">{raceTime(r.start_time, tz)}</span>
+          {m.timezone !== tz && <span className="text-[11px] tabular-nums text-muted">{raceTime(r.start_time, m.timezone)} local</span>}
           <span className={`text-[12px] font-semibold ${isNext ? "text-[#8A651A]" : res ? "text-[#1E7B45]" : "text-muted"}`}>{isNext ? `Next ${soon ?? ""}` : res ? "Result" : (soon ?? "")}</span>
         </span>
         <span className="min-w-0">
