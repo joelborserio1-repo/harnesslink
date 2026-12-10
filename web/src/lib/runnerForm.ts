@@ -18,6 +18,8 @@ export type HorseForm = {
 export type PersonForm = { d7: Tally; d14: Tally };
 
 const DAY = 86_400_000;
+// "Rock N Roll Heaven (usa)" → "Rock N Roll Heaven (USA)".
+const up = (n: string | null) => n && n.replace(/\(([a-z]{2,3})\)/gi, (_, c: string) => `(${c.toUpperCase()})`);
 const ran = (r: RunLine) => !r.scratched && (r.position != null || (r.placing != null && r.placing !== ""));
 const tally = (rs: RunLine[]): Tally => ({
   starts: rs.length,
@@ -33,14 +35,14 @@ export const horseForm = unstable_cache(
     const runs = newestFirst(h.runs.filter((r) => r.meeting_date < today && ran(r)));
     const l = runs[0];
     return {
-      sire: h.sire,
-      dam: h.dam,
+      sire: up(h.sire),
+      dam: up(h.dam),
       last14: tally(runs.slice(0, 14)),
       last: l ? { date: l.meeting_date, venue: shortVenue(l.venue), placing: l.placing, position: l.position, distance: l.distance_m, comment: l.review_comment } : null,
       daysSince: l ? Math.round((Date.parse(today) - Date.parse(l.meeting_date)) / DAY) : null,
     };
   },
-  ["hl-horse-form-v1"],
+  ["hl-horse-form-v2"],
   { revalidate: 1800 },
 );
 

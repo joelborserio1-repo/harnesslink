@@ -45,7 +45,7 @@ function formLine(h: HorseForm | undefined): string | null {
   if (t.wins >= 3) return `In great order: ${n(t.wins)} wins ${of}.`;
   if (t.wins) return `${t.wins === 1 ? "One win" : `${n(t.wins)[0].toUpperCase()}${n(t.wins).slice(1)} wins`} and ${n(t.places - t.wins)} other placings ${of}.`;
   if (t.places >= 3) return `Yet to win ${of} but placed ${n(t.places)} times.`;
-  return `Hard to catch: no wins ${of}.`;
+  return `No wins ${of}.`;
 }
 
 function lastLine(h: HorseForm | undefined): string | null {
@@ -97,9 +97,10 @@ export function hlViews(entries: Entry[], book: FormBook | undefined, standing: 
       WEIGHTS.trainer * strike(t) +
       WEIGHTS.freshness * freshScore(h?.daysSince);
     const priceLine = p && p === best ? `Heads the market at $${p.toFixed(2)}.` : p && p >= 21 ? `Rough at $${p.toFixed(0)}.` : null;
-    const parts = [formLine(h), lastLine(h), drawLine(e, standing), peopleLine(e, d, t), priceLine].filter(Boolean) as string[];
-    views.set(e.horse_id, { score, comment: parts.slice(0, 3).join(" ") });
+    const parts = [formLine(h), lastLine(h), drawLine(e, standing), peopleLine(e, d, t)].filter(Boolean) as string[];
+    views.set(e.horse_id, { score, comment: [...parts.slice(0, priceLine ? 2 : 3), ...(priceLine ? [priceLine] : [])].join(" ") });
   }
   const top = [...views].sort((a, b) => b[1].score - a[1].score)[0];
+  if (top) top[1].comment += " Our pick on the numbers.";
   return { views, pick: top ? top[0] : null };
 }
