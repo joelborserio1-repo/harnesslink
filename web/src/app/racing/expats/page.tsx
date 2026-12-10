@@ -1,22 +1,22 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Icon from "@/components/racing/icons";
-import { getExports, type Bred, type ExportRun } from "@/lib/exports";
+import { getExpats, type Bred, type ExpatRun } from "@/lib/expats";
 import { dayLabel, horseHref } from "@/lib/racingLinks";
 
-// /racing/exports/: Southern Exports, the Aussie and Kiwi-bred horses racing
+// /racing/expats/: Expats, the Aussie and Kiwi-bred horses racing
 // overseas. Who's racing this week (by day, with track, post, morning line and
-// their home connections), the latest export winners and placegetters, and
+// their home connections), the latest expat winners and placegetters, and
 // the sires doing best abroad. One column, filtered by where they were bred.
 
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const feed = await getExports();
+  const feed = await getExpats();
   return {
-    title: "Southern Exports – Aussie and Kiwi horses racing overseas",
+    title: "Expats – Aussie and Kiwi horses racing overseas",
     description: "Australian and New Zealand-bred pacers and trotters racing in North America and Europe: this week's runners, latest winners and leading sires.",
-    alternates: { canonical: "/racing/exports/" },
+    alternates: { canonical: "/racing/expats/" },
     ...(feed.sample ? { robots: { index: false, follow: false } } : {}),
   };
 }
@@ -36,7 +36,7 @@ function BredMark({ bred }: { bred: Bred }) {
   );
 }
 
-function Horse({ x }: { x: ExportRun }) {
+function Horse({ x }: { x: ExpatRun }) {
   return x.horse_id ? (
     <Link href={horseHref(x.horse_id)} className="font-bold uppercase text-navy hover:text-blue">{x.horse}</Link>
   ) : (
@@ -44,8 +44,8 @@ function Horse({ x }: { x: ExportRun }) {
   );
 }
 
-export default async function ExportsPage({ searchParams }: Props) {
-  const feed = await getExports();
+export default async function ExpatsPage({ searchParams }: Props) {
+  const feed = await getExpats();
   const sp = await searchParams;
   const view = sp.view === "results" ? "results" : "upcoming";
   const bred: Bred | null = sp.bred === "AU" || sp.bred === "NZ" ? sp.bred : null;
@@ -66,7 +66,7 @@ export default async function ExportsPage({ searchParams }: Props) {
     .sort((a, b) => b.wins - a.wins || b.runners - a.runners)
     .slice(0, 6);
 
-  const href = (v: string, b: Bred | null) => `/racing/exports/?view=${v}${b ? `&bred=${b}` : ""}`;
+  const href = (v: string, b: Bred | null) => `/racing/expats/?view=${v}${b ? `&bred=${b}` : ""}`;
   const seg = (on: boolean) =>
     `flex h-10 items-center gap-2 rounded-[9px] px-4 text-[15px] font-semibold transition ${on ? "bg-white text-navy shadow-[0_1px_3px_rgba(0,32,94,0.18)]" : "text-[#4A5670] hover:text-navy"}`;
 
@@ -76,7 +76,7 @@ export default async function ExportsPage({ searchParams }: Props) {
         <div className="wrap flex flex-col gap-5 py-6">
           <div>
             <p className="flex items-center gap-1.5 text-[14px] font-semibold text-[#5B6B85]"><Icon name="flag" size={16} />Racing overseas</p>
-            <h1 className="mt-1 font-display text-[40px] font-bold uppercase leading-none text-navy sm:text-[52px]">Southern Exports</h1>
+            <h1 className="mt-1 font-display text-[40px] font-bold uppercase leading-none text-navy sm:text-[52px]">Expats</h1>
             <p className="mt-2 max-w-[62ch] text-[16px] text-[#33415A]">
               Aussie and Kiwi-bred horses racing in North America and Europe: who&apos;s on this week, who just won, and the sires behind them. Updated every morning.
             </p>
@@ -116,7 +116,7 @@ export default async function ExportsPage({ searchParams }: Props) {
 
         {view === "upcoming" ? (
           days.length === 0 ? (
-            <p className="rounded-[14px] bg-white px-5 py-10 text-center text-[15px] text-muted">No Southern Exports entered this week yet.</p>
+            <p className="rounded-[14px] bg-white px-5 py-10 text-center text-[15px] text-muted">No expats entered this week yet.</p>
           ) : (
             days.map((d) => (
               <section key={d} aria-label={dayLabel(d, { weekday: "long", day: "numeric", month: "long" })}>
@@ -194,7 +194,7 @@ export default async function ExportsPage({ searchParams }: Props) {
                   <span className="grid h-9 w-9 place-items-center rounded-full bg-navy text-[14px] font-bold text-white">{i + 1}</span>
                   <span className="min-w-0 flex-1">
                     <b className="block truncate text-[15.5px] text-ink">{s.name}</b>
-                    <span className="text-[13px] text-[#5B6B85]">{s.runners} {s.runners === 1 ? "export" : "exports"} racing · {s.wins} {s.wins === 1 ? "win" : "wins"} from {s.starts}</span>
+                    <span className="text-[13px] text-[#5B6B85]">{s.runners} {s.runners === 1 ? "expat" : "expats"} racing · {s.wins} {s.wins === 1 ? "win" : "wins"} from {s.starts}</span>
                   </span>
                 </li>
               ))}

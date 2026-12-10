@@ -1,14 +1,14 @@
 import "server-only";
 
-// Southern Exports: Australian- and New Zealand-bred horses racing overseas
+// Expats: Australian- and New Zealand-bred horses racing overseas
 // (mostly North America, some Europe). Filled once a day from the overseas
 // racing feed (Alytica or the HarnessLink admin API) into one JSON document:
-// set EXPORTS_FEED_URL to it. Until a feed is set, the page shows the sample
+// set EXPATS_FEED_URL to it. Until a feed is set, the page shows the sample
 // below, clearly marked as sample data and kept out of search.
 
 export type Bred = "AU" | "NZ";
 
-export type ExportRun = {
+export type ExpatRun = {
   horse: string;
   bred: Bred;
   sire: string | null;
@@ -31,17 +31,17 @@ export type ExportRun = {
   result: { position: number; time: string | null; earnings: number | null } | null;
 };
 
-export type ExportsFeed = { updated: string; runs: ExportRun[]; sample: boolean };
+export type ExpatsFeed = { updated: string; runs: ExpatRun[]; sample: boolean };
 
-export async function getExports(): Promise<ExportsFeed> {
-  const url = process.env.EXPORTS_FEED_URL;
+export async function getExpats(): Promise<ExpatsFeed> {
+  const url = process.env.EXPATS_FEED_URL;
   if (url) {
     try {
       const headers: Record<string, string> = { Accept: "application/json" };
       if (process.env.HARNESSLINK_API_KEY && url.includes("harnesslink.com")) headers.Authorization = `Bearer ${process.env.HARNESSLINK_API_KEY}`;
       const res = await fetch(url, { headers, next: { revalidate: 1800 }, signal: AbortSignal.timeout(8000) });
       if (res.ok) {
-        const d = (await res.json()) as { updated?: string; runs?: ExportRun[] };
+        const d = (await res.json()) as { updated?: string; runs?: ExpatRun[] };
         if (Array.isArray(d.runs)) return { updated: d.updated ?? new Date().toISOString(), runs: d.runs, sample: false };
       }
     } catch {
@@ -52,11 +52,11 @@ export async function getExports(): Promise<ExportsFeed> {
 }
 
 // Sample only: invented horses (real sires), to show the page's shape.
-const r = (o: Partial<ExportRun> & Pick<ExportRun, "horse" | "bred" | "sire" | "country" | "track" | "date" | "race_number">): ExportRun => ({
+const r = (o: Partial<ExpatRun> & Pick<ExpatRun, "horse" | "bred" | "sire" | "country" | "track" | "date" | "race_number">): ExpatRun => ({
   dam: null, horse_id: null, home_trainer: null, post_time: null, race_name: null, purse: null, currency: "USD",
   gait: "pace", post: null, driver: null, trainer: null, odds: null, result: null, ...o,
 });
-const SAMPLE: ExportRun[] = [
+const SAMPLE: ExpatRun[] = [
   r({ horse: "Sample Southern Star", bred: "NZ", sire: "Bettor's Delight", dam: "Sample Mare", home_trainer: "Sample Stable (Canterbury)", country: "USA", track: "Meadowlands", date: "2026-12-11", post_time: "7:40 pm", race_number: 6, race_name: "Open Handicap Pace", purse: 30000, post: 3, driver: "Sample Driver", trainer: "Sample Trainer", odds: "5-2" }),
   r({ horse: "Sample Harbour Light", bred: "AU", sire: "Captaintreacherous", home_trainer: "Sample Stable (Menangle)", country: "USA", track: "Yonkers", date: "2026-12-11", post_time: "8:12 pm", race_number: 8, race_name: "Preferred Handicap", purse: 44000, post: 5, driver: "Sample Driver", trainer: "Sample Trainer", odds: "3-1" }),
   r({ horse: "Sample Kiwi Express", bred: "NZ", sire: "Art Major", country: "USA", track: "Dover Downs", date: "2026-12-12", post_time: "4:55 pm", race_number: 4, race_name: "Conditioned Pace", purse: 18500, post: 1, driver: "Sample Driver", trainer: "Sample Trainer", odds: "9-5" }),

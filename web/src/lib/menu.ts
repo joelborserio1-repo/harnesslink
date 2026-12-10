@@ -122,7 +122,7 @@ const DEFAULT_FOOTER: MenuItem[] = [
   link("Directory", "/directory/"),
 ];
 
-// The header bar: News · Racing · Directory · More (The Insider, Tracks, Podcasts, Writers),
+// The header bar: News · Racing · Race Calendar · Expats · Directory · More (The Insider, Tracks),
 // then More for anything else in Strapi's "Main menu". No country menus: News,
 // Fields and Results are single pages with the country as a filter on the page
 // (lib/countryPref.ts). Racing opens Fields, Results, Feature Races and the race
@@ -137,11 +137,11 @@ export function headerMenu(menu: MenuItem[]): MenuItem[] {
   const calendars = racingLinks.filter((i) => /international/i.test(i.title) && /calendar/i.test(i.title)).slice(0, 1);
   const directory = menu.find((i) => /directory/i.test(i.title) || i.href === "/directory/");
   const top: MenuItem[] = directory ? [{ ...directory, items: [] as MenuItem[] }] : [];
-  // The Insider, Tracks, Podcasts and Writers are kept off the bar, under More.
-  const extras: MenuItem[] = [link("The Insider", "/the-insider/"), link("Tracks", "/tracks/"), link("Podcasts", "/podcasts/"), link("Writers", "/writers/")];
+  // The Insider and Tracks are kept off the bar, under More. Podcasts and Writers aren't in the menu.
+  const extras: MenuItem[] = [link("The Insider", "/the-insider/"), link("Tracks", "/tracks/")];
   const taken = new Set(top.map((i) => i.href));
   const skip = (i: MenuItem) =>
-    ["news", "racing", "login"].includes(i.title.toLowerCase()) || i.href === "/form-guide/" || taken.has(i.href);
+    ["news", "racing", "login"].includes(i.title.toLowerCase()) || ["/form-guide/", "/podcasts/", "/writers/"].includes(i.href ?? "") || /calendar/i.test(i.title) || taken.has(i.href);
   const seen = new Set<string>();
   const more = [...extras, ...menu.filter((i) => !skip(i))]
     .flatMap((i) => (i.items.length ? i.items : [i]))
@@ -154,7 +154,9 @@ export function headerMenu(menu: MenuItem[]): MenuItem[] {
         : [];
   return [
     link("News", "/news/"),
-    heading("Racing", [link("Fields", "/fields/"), link("Results", "/results/"), link("Southern Exports", "/racing/exports/"), ...calendars, ...featureItem]),
+    heading("Racing", [link("Fields", "/fields/"), link("Results", "/results/"), ...featureItem]),
+    { ...(calendars[0] ?? link("", "/international-race-calendar/")), title: "Race Calendar", items: [] },
+    link("Expats", "/racing/expats/"),
     ...top,
     ...(more.length ? [heading("More", more)] : []),
   ];
