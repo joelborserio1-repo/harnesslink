@@ -5,7 +5,7 @@ import { getExpats, type Bred, type ExpatRun } from "@/lib/expats";
 import { dayLabel, horseHref } from "@/lib/racingLinks";
 
 // /racing/expats/: Expats, the Aussie and Kiwi-bred horses racing
-// overseas. Who's racing this week (by day, with track, post, morning line and
+// in the US and Canada (TAB-listed races). Who's racing this week (by day, with track, post, morning line and
 // their home connections), the latest expat winners and placegetters, and
 // the sires doing best abroad. One column, filtered by where they were bred.
 
@@ -15,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const feed = await getExpats();
   return {
     title: "Expats – Aussie and Kiwi horses racing overseas",
-    description: "Australian and New Zealand-bred pacers and trotters racing in North America and Europe: this week's runners, latest winners and leading sires.",
+    description: "Australian and New Zealand-bred pacers and trotters racing in the United States and Canada: this week's runners, latest winners and leading sires.",
     alternates: { canonical: "/racing/expats/" },
     ...(feed.sample ? { robots: { index: false, follow: false } } : {}),
   };
@@ -23,15 +23,17 @@ export async function generateMetadata(): Promise<Metadata> {
 
 type Props = { searchParams: Promise<{ view?: string; bred?: string }> };
 
-const COUNTRY: Record<string, string> = { USA: "United States", CAN: "Canada", SWE: "Sweden", FRA: "France", ITA: "Italy", NOR: "Norway" };
+const COUNTRY: Record<string, string> = { USA: "United States", CAN: "Canada" };
 const money = (n: number | null, cur: string) =>
   n == null ? null : new Intl.NumberFormat("en-AU", { style: "currency", currency: cur, maximumFractionDigits: 0 }).format(n);
 const ordinal = (n: number) => `${n}${["th", "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10 < 4 ? n % 10 : 0]}`;
 
-function BredMark({ bred }: { bred: Bred }) {
+function BredMark({ bred, verified }: { bred: Bred; verified: boolean }) {
+  const who = bred === "NZ" ? "New Zealand-bred" : "Australian-bred";
   return (
-    <span className={`inline-flex h-6 items-center rounded-[6px] px-1.5 text-[11.5px] font-bold ${bred === "NZ" ? "bg-[#111827] text-white" : "bg-[#0F5132] text-[#FFD34E]"}`} title={bred === "NZ" ? "New Zealand-bred" : "Australian-bred"}>
-      {bred}-bred
+    <span className={`inline-flex h-6 items-center rounded-[6px] px-1.5 text-[11.5px] font-bold ${bred === "NZ" ? "bg-[#111827] text-white" : "bg-[#0F5132] text-[#FFD34E]"}`}
+      title={verified ? who : `${who} (likely; origin still to be confirmed)`}>
+      {bred}-bred{verified ? "" : "?"}
     </span>
   );
 }
@@ -78,7 +80,7 @@ export default async function ExpatsPage({ searchParams }: Props) {
             <p className="flex items-center gap-1.5 text-[14px] font-semibold text-[#5B6B85]"><Icon name="flag" size={16} />Racing overseas</p>
             <h1 className="mt-1 font-display text-[40px] font-bold uppercase leading-none text-navy sm:text-[52px]">Expats</h1>
             <p className="mt-2 max-w-[62ch] text-[16px] text-[#33415A]">
-              Aussie and Kiwi-bred horses racing in North America and Europe: who&apos;s on this week, who just won, and the sires behind them. Updated every morning.
+              Aussie and Kiwi-bred horses racing in the United States and Canada: who&apos;s on this week, who just won, and the sires behind them.
             </p>
           </div>
           <dl className="grid grid-cols-3 gap-y-3 border-t border-line pt-4 sm:max-w-[640px] sm:divide-x sm:divide-line">
@@ -128,7 +130,7 @@ export default async function ExpatsPage({ searchParams }: Props) {
                     <li key={`${x.horse}-${x.track}-${x.race_number}`} className="flex flex-col gap-3 rounded-[14px] border border-line bg-white p-4">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2"><Horse x={x} /><BredMark bred={x.bred} /></div>
+                          <div className="flex flex-wrap items-center gap-2"><Horse x={x} /><BredMark bred={x.bred} verified={x.verified} /></div>
                           {x.sire && <p className="mt-0.5 text-[13.5px] text-[#5B6B85]">by {x.sire}{x.dam ? ` out of ${x.dam}` : ""}</p>}
                         </div>
                         {x.odds && (
@@ -168,7 +170,7 @@ export default async function ExpatsPage({ searchParams }: Props) {
                     <li key={`${x.horse}-${x.date}`} className="grid grid-cols-[52px_minmax(0,1fr)_auto] items-center gap-3 rounded-[12px] border border-line bg-white p-3.5">
                       <span className={`grid h-11 w-11 place-items-center rounded-full text-[15px] font-bold ${p === 1 ? "bg-[#D9A53A] text-[#1d1500]" : p === 2 ? "bg-[#B8C0CC] text-[#1F2937]" : p === 3 ? "bg-[#C08457] text-white" : "bg-[#EEF0F3] text-[#5B6B85]"}`}>{ordinal(p)}</span>
                       <span className="min-w-0">
-                        <span className="flex flex-wrap items-center gap-2"><Horse x={x} /><BredMark bred={x.bred} /></span>
+                        <span className="flex flex-wrap items-center gap-2"><Horse x={x} /><BredMark bred={x.bred} verified={x.verified} /></span>
                         <span className="mt-0.5 block text-[13px] text-[#5B6B85]">
                           {x.track}, {COUNTRY[x.country] ?? x.country} · R{x.race_number} · {dayLabel(x.date, { weekday: "short", day: "numeric", month: "short" })}{x.sire ? ` · by ${x.sire}` : ""}
                         </span>
@@ -203,6 +205,7 @@ export default async function ExpatsPage({ searchParams }: Props) {
         )}
 
         <p className="text-[12px] text-muted">
+          Covers TAB-listed races in the United States and Canada. A &ldquo;?&rdquo; after AU-bred or NZ-bred means the origin is a likely match still being confirmed. Sire figures count only the horses in our data.{" "}
           Overseas entries and results, updated {new Date(feed.updated).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Australia/Sydney" })} (Sydney). Times are track-local.
         </p>
       </main>
