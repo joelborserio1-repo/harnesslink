@@ -1,4 +1,4 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import DayBoard from "@/components/racing/DayBoard";
 import RacingBar from "@/components/racing/RacingBar";
 import { COUNTRY_COOKIE, RACING_COUNTRIES, pickCountry } from "@/lib/countryPref";
@@ -9,7 +9,9 @@ import type { RacingView } from "@/lib/racingLinks";
 // the official source, without leaving the section.
 export default async function RacingSection({ view, country, date, meeting }: { view: RacingView; country?: string; date?: string; meeting?: string }) {
   const remembered = (await cookies()).get(COUNTRY_COOKIE)?.value;
-  const c = pickCountry(RACING_COUNTRIES, country, remembered, "au");
+  const iso = (await headers()).get("x-hl-country");
+  // Racing data is Australian and New Zealand: a New Zealand reader opens on NZ, everyone else on Australia.
+  const c = pickCountry(RACING_COUNTRIES, country, remembered, "au", iso?.toUpperCase() === "NZ" ? "nz" : undefined);
   if (c.racing) return <DayBoard country={c.racing} view={view} asked={date} meeting={meeting} />;
   return (
     <>

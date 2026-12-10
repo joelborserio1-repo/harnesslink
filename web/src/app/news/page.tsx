@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import CountryTabs from "@/components/CountryTabs";
 import RegionLanding from "@/components/RegionLanding";
 import { getCategory, listArticles } from "@/lib/api";
-import { COUNTRY_COOKIE, NEWS_COUNTRIES, pickCountry } from "@/lib/countryPref";
+import { COUNTRY_COOKIE, NEWS_COUNTRIES, geoKey, pickCountry } from "@/lib/countryPref";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +18,8 @@ export const metadata: Metadata = {
 // (/country/{slug}/, /category/{slug}/) keep working for search and old links.
 export default async function NewsPage({ searchParams }: Props) {
   const remembered = (await cookies()).get(COUNTRY_COOKIE)?.value;
-  const c = pickCountry(NEWS_COUNTRIES, (await searchParams).country, remembered, "all");
+  const geo = geoKey((await headers()).get("x-hl-country"));
+  const c = pickCountry(NEWS_COUNTRIES, (await searchParams).country, remembered, "all", geo);
   const articles = c.news ? ((await getCategory(c.news))?.articles ?? []) : (await listArticles(1, 24)).articles;
   return (
     <RegionLanding
@@ -27,7 +28,7 @@ export default async function NewsPage({ searchParams }: Props) {
       articles={articles}
       kicker="News"
       intro={`Harness racing news, results and features from ${c.key === "all" ? "around the world" : c.name}, updated daily by Harnesslink.`}
-      nav={<CountryTabs label="Show news from" options={NEWS_COUNTRIES} active={c.key} href={(k) => `/news/?country=${k}`} />}
+      nav={<CountryTabs label="News from" options={NEWS_COUNTRIES} active={c.key} href={(k) => `/news/?country=${k}`} />}
     />
   );
 }

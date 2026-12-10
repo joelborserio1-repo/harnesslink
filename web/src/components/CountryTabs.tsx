@@ -2,10 +2,8 @@ import Link from "next/link";
 import RememberCountry from "@/components/RememberCountry";
 import type { CountryOption } from "@/lib/countryPref";
 
-// The country filter at the top of News, Fields and Results: the same page,
-// filtered. A labelled row of square buttons with full country names, the
-// chosen one filled in, so it reads as a switch rather than a heading.
-// "dark" sits on the navy racing bar.
+// The country filter at the top of News (and the non-AU/NZ racing pages): the
+// same page, filtered. A soft segmented switch, the chosen country raised.
 export default function CountryTabs({
   options,
   active,
@@ -22,27 +20,24 @@ export default function CountryTabs({
   return (
     <>
       <RememberCountry country={active} />
-      <nav aria-label="Country" className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
-        <span className={`shrink-0 text-[12px] font-bold uppercase tracking-[0.14em] ${dark ? "text-white/70" : "text-muted"}`}>
-          {label}
-        </span>
-        <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-          <div className={`flex w-max border ${dark ? "border-white/40" : "border-navy"}`}>
-            {options.map((c, i) => {
+      <nav aria-label="Country" className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+        <span className={`shrink-0 text-[14px] ${dark ? "text-white/70" : "text-[#5B6B85]"}`}>{label}</span>
+        <div className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">
+          <div className={`flex w-max gap-0.5 rounded-[12px] p-1 ${dark ? "bg-white/10" : "bg-[#EEF1F6]"}`}>
+            {options.map((c) => {
               const on = c.key === active;
               const tone = dark
-                ? on ? "bg-white text-navy" : "text-white hover:bg-white/10"
-                : on ? "bg-navy text-white" : "bg-white text-navy hover:bg-navy/5";
-              const divider = i ? (dark ? "border-l border-white/40" : "border-l border-navy") : "";
+                ? on ? "bg-white text-navy" : "text-white/80 hover:text-white"
+                : on ? "bg-white text-navy shadow-[0_1px_3px_rgba(0,32,94,0.18)]" : "text-[#4A5670] hover:text-navy";
               return (
                 <Link
                   key={c.key}
                   href={href(c.key)}
                   scroll={false}
                   aria-current={on ? "page" : undefined}
-                  className={`whitespace-nowrap px-4 py-2.5 text-[14px] font-semibold ${divider} ${tone}`}
+                  className={`whitespace-nowrap rounded-[9px] px-3.5 py-2 text-[14.5px] font-semibold transition ${tone}`}
                 >
-                  {c.key === "all" ? "All countries" : c.name}
+                  {c.key === "all" ? "All" : c.name}
                 </Link>
               );
             })}

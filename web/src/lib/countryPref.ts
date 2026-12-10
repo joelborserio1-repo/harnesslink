@@ -1,7 +1,8 @@
-// The reader's country: one filter shared by News, Fields and Results. The
-// choice is in the address (?country=nz, so a view can be shared) and is
-// remembered in a cookie so every section opens on it next time.
-export const COUNTRY_COOKIE = "hl_country";
+// The reader's country: one filter shared by News, Fields and Results. It
+// opens on where the reader is (Australia → Australian, New Zealand → NZ);
+// a country they pick (?country=nz, so a view can be shared) is remembered in
+// a cookie and wins from then on.
+export const COUNTRY_COOKIE = "hl_country_pick"; // renamed from hl_country, which stored any country shown, not only a chosen one
 
 export type CountryKey = "all" | "au" | "nz" | "usa" | "ca" | "europe" | "uk-ire";
 
@@ -39,11 +40,26 @@ export const COUNTRY_OPTIONS: CountryOption[] = [
 export const NEWS_COUNTRIES = COUNTRY_OPTIONS;
 export const RACING_COUNTRIES = COUNTRY_OPTIONS.filter((c) => c.racing || c.official);
 
-/** The country to show: the address first, then the remembered choice, then the fallback. */
-export function pickCountry(list: CountryOption[], asked: string | undefined, remembered: string | undefined, fallback: CountryKey): CountryOption {
+const EUROPE = new Set(["SE", "FR", "NO", "FI", "DK", "IT", "DE", "NL", "BE", "AT", "CH", "ES", "MT"]);
+
+/** The option for a visitor's location (ISO country from Cloudflare's CF-IPCountry, via proxy.ts's x-hl-country). */
+export function geoKey(iso: string | null | undefined): CountryKey | undefined {
+  const c = (iso || "").toUpperCase();
+  if (c === "AU") return "au";
+  if (c === "NZ") return "nz";
+  if (c === "US") return "usa";
+  if (c === "CA") return "ca";
+  if (c === "GB" || c === "IE") return "uk-ire";
+  if (EUROPE.has(c)) return "europe";
+  return undefined;
+}
+
+/** The country to show: the address first, then the reader's own earlier choice, then where they are, then the fallback. */
+export function pickCountry(list: CountryOption[], asked: string | undefined, remembered: string | undefined, fallback: CountryKey, geo?: CountryKey): CountryOption {
   return (
     list.find((c) => c.key === asked) ||
     list.find((c) => c.key === remembered) ||
+    list.find((c) => c.key === geo) ||
     list.find((c) => c.key === fallback) ||
     list[0]
   );
