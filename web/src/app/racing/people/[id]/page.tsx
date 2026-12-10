@@ -128,24 +128,24 @@ export default async function PersonPage({ params, searchParams }: Props) {
 
   return (
     <div className={page}>
-      <header className="bg-navy text-white">
+      <header className="border-b border-line bg-white">
         <div className="wrap grid gap-6 py-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-end">
           <div className="min-w-0">
-            <nav aria-label="Breadcrumb" className="mb-3 flex flex-wrap gap-1.5 text-[13px] text-white/70">
-              <Link href="/racing/" className="text-white hover:underline">Racing</Link><span aria-hidden="true">›</span>
+            <nav aria-label="Breadcrumb" className="mb-3 flex flex-wrap gap-1.5 text-[14px] text-[#5B6B85]">
+              <Link href="/racing/" className="hover:text-navy">Racing</Link><span aria-hidden="true">›</span>
               <span>{role === "driver" ? "Drivers" : "Trainers"}</span><span aria-hidden="true">›</span><span>{name}</span>
             </nav>
             <div className="flex items-center gap-4">
               <Initials name={name} />
               <div className="min-w-0">
-                <h1 className="font-display text-[40px] font-bold uppercase leading-none sm:text-[52px]">{name}</h1>
-                <p className="mt-1 text-[15px] text-white/75">
+                <h1 className="font-display text-[40px] font-bold uppercase leading-none text-navy sm:text-[52px]">{name}</h1>
+                <p className="mt-1 text-[15px] text-[#33415A]">
                   {role === "driver" ? "Driver" : "Trainer"}{p.locality ? ` · ${p.locality}` : ""}
-                  {mood && <> · <b className={mood === "hot" ? "text-[#7CE0A3]" : mood === "cool" ? "text-[#9FB8E8]" : "text-white"}>{mood === "hot" ? "In form" : mood === "cool" ? "Quiet spell" : "Steady"}</b></>}
+                  {mood && <> · <b className={mood === "hot" ? "text-[#1E7B45]" : mood === "cool" ? "text-[#1A4BB5]" : "text-ink"}>{mood === "hot" ? "In form" : mood === "cool" ? "Quiet spell" : "Steady"}</b></>}
                 </p>
               </div>
             </div>
-            <p className="mt-4 max-w-[68ch] text-[17px] leading-relaxed text-white/90">{read}</p>
+            <p className="mt-4 max-w-[68ch] border-l-[3px] border-[#D9A53A] pl-4 text-[17px] leading-relaxed text-ink">{read}</p>
           </div>
           <div className="flex flex-col gap-3 lg:items-end">
             {drives.length > 0 && trains.length > 0 && (
@@ -156,12 +156,12 @@ export default async function PersonPage({ params, searchParams }: Props) {
             )}
             {form.length > 0 && (
               <div>
-                <p className="mb-1 text-[12px] text-white/60 lg:text-right">Last {form.length}, oldest to latest</p>
+                <p className="mb-1 text-[12px] text-[#5B6B85] lg:text-right">Last {form.length}, oldest to latest</p>
                 <ol className="flex gap-1">
                   {form.map((r) => (
                     <li key={`${r.race_id}-${r.horse_id}`}>
                       <Link href={raceHref(r.race_id)} title={`${r.horse_name}, ${r.venue} ${dayLabel(r.meeting_date)}`}
-                        className={`grid h-8 w-8 place-items-center rounded-[6px] text-[14px] font-bold tabular-nums ${r.position === 1 ? "bg-[#1E7B45]" : r.position && r.position <= 3 ? "bg-white/25" : "bg-white/10 text-white/70"}`}>
+                        className={`grid h-8 w-8 place-items-center rounded-[6px] text-[14px] font-bold tabular-nums ${r.position === 1 ? "bg-[#1E7B45] text-white" : r.position && r.position <= 3 ? "bg-[#DCE7FB] text-[#1A4BB5]" : "bg-[#EEF0F3] text-[#7A8190]"}`}>
                         {r.position ?? r.placing ?? "–"}
                       </Link>
                     </li>

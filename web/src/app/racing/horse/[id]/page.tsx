@@ -67,7 +67,7 @@ export default async function HorsePage({ params }: Props) {
     <div className={page}>
       <ProfileHeader
         crumbs={[{ label: "Racing", href: "/racing/" }, { label: "Horses" }, { label: h.name }]}
-        avatar={<span className="grid h-[76px] w-16 shrink-0 place-items-center rounded-[10px] bg-white"><Silk path={h.colours_image} size={48} title={h.colours} /></span>}
+        avatar={<span className="grid h-[76px] w-16 shrink-0 place-items-center rounded-[12px] bg-[#F1F3F7]"><Silk path={h.colours_image} size={48} title={h.colours} /></span>}
         title={h.name}
         suffix={h.country}
         lines={[
@@ -77,7 +77,7 @@ export default async function HorsePage({ params }: Props) {
         ]}
         aside={
           replay && (
-            <Link href={replay} className="flex h-10 items-center gap-2 rounded-[10px] bg-white px-4 text-[14px] font-bold text-navy hover:bg-white/90">
+            <Link href={replay} className="flex h-10 items-center gap-2 rounded-[10px] bg-navy px-4 text-[14px] font-bold text-white hover:bg-navy-deep">
               <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" /></svg>
               Latest replay
             </Link>

@@ -18,29 +18,29 @@ export default function MeetingPage({ m, view, details }: { m: Meeting; view: Ra
   const track = m.races.map((r) => details.get(r.id)?.track_condition).find(Boolean);
   const first = m.races[0], last = m.races.at(-1);
   const tab = (active: boolean) =>
-    `flex h-10 items-center gap-2 rounded-[10px] px-4 text-[15px] font-semibold ${active ? "bg-white text-navy" : "border border-white/40 text-white hover:bg-white/10"}`;
+    `flex h-10 items-center gap-2 rounded-[9px] px-4 text-[15px] font-semibold ${active ? "bg-white text-navy shadow-[0_1px_3px_rgba(0,32,94,0.18)]" : "text-[#4A5670] hover:text-navy"}`;
 
   return (
     <div className="font-['Barlow',sans-serif] bg-[#F7F6F2]">
-      <header className="bg-navy text-white">
+      <header className="border-b border-line bg-white">
         <div className="wrap flex flex-col gap-4 py-6">
-          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-[13px] text-white/70">
-            <Link href={dayHref(country, view, m.meeting_date)} className="flex items-center gap-1 text-white hover:underline"><Icon name="calendar" size={14} />{dayLabel(m.meeting_date, { weekday: "long", day: "numeric", month: "short" })}</Link>
-            <span aria-hidden="true">›</span><span>{m.venue}</span>
+          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-[14px] text-[#5B6B85]">
+            <Link href={dayHref(country, view, m.meeting_date)} className="flex items-center gap-1.5 hover:text-navy"><Icon name="calendar" size={15} />{dayLabel(m.meeting_date, { weekday: "long", day: "numeric", month: "short" })}</Link>
+            <span aria-hidden="true">›</span><span className="text-ink">{m.venue}</span>
           </nav>
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <h1 className="flex items-center gap-3 font-display text-[42px] font-bold uppercase leading-none sm:text-[54px]">
-                <Icon name="pin" size={34} className="text-white/60" />{m.venue}<span className="text-[20px] text-white/60">{m.country}</span>
+              <h1 className="flex items-center gap-3 font-display text-[42px] font-bold uppercase leading-none text-navy sm:text-[54px]">
+                <Icon name="pin" size={34} className="text-[#5B6B85]" />{m.venue}<span className="text-[20px] text-[#5B6B85]">{m.country}</span>
               </h1>
-              <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-[15px] text-white/80">
+              <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-[15px] text-[#33415A]">
                 <span className="flex items-center gap-1.5"><Icon name="list" size={17} />{m.races.length} races</span>
                 {first?.start_time && <span className="flex items-center gap-1.5"><Icon name="clock" size={17} />{raceTime(first.start_time, m.timezone)} – {raceTime(last?.start_time ?? null, m.timezone)}</span>}
                 <span className="flex items-center gap-1.5"><Icon name="podium" size={17} />{done} of {m.races.length} resulted</span>
                 {track && <span className="flex items-center gap-1.5"><Icon name="track" size={17} />Track {track}</span>}
               </p>
             </div>
-            <nav aria-label="Meeting" className="flex gap-2">
+            <nav aria-label="Meeting" className="flex rounded-[12px] bg-[#EEF1F6] p-1">
               <Link href={meetingHref("fields", m.id)} className={tab(view === "fields")} aria-current={view === "fields" ? "page" : undefined}><Icon name="users" size={17} />Fields</Link>
               <Link href={meetingHref("results", m.id)} className={tab(view === "results")} aria-current={view === "results" ? "page" : undefined}><Icon name="podium" size={17} />Results</Link>
             </nav>
@@ -131,7 +131,7 @@ function Cloth({ n, tone = "bg-navy text-white" }: { n: number | null; tone?: st
   return <span className={`grid h-7 min-w-7 place-items-center rounded-full px-1 text-[13px] font-bold tabular-nums ${tone}`}>{n ?? "–"}</span>;
 }
 
-function FieldBody({ r, d, meetingId }: { r: RaceSummary; d?: RaceDetail; meetingId: number }) {
+export function FieldBody({ r, d, meetingId }: { r: RaceSummary; d?: RaceDetail; meetingId: number }) {
   const entries = byNumber(d?.entries ?? []);
   if (!entries.length) return <p className="flex items-center gap-2 p-5 text-[15px] text-muted"><Icon name="list" />Field not published yet.</p>;
   const prices = entries.filter((e) => !e.scratched).map(priceOf).filter(Boolean);
@@ -169,6 +169,7 @@ function FieldBody({ r, d, meetingId }: { r: RaceSummary; d?: RaceDetail; meetin
                 ) : p ? (
                   <>
                     <span className={`min-w-[66px] rounded-[10px] px-2 py-2 text-center text-[16px] font-bold tabular-nums ${Number(p.slice(1)) === fav ? "bg-navy text-white" : "bg-[#E8ECF4] text-navy"}`}>{p}</span>
+                    <Move e={e} />
                     {Number(p.slice(1)) === fav && <span className="text-[11.5px] font-semibold text-muted">Favourite</span>}
                   </>
                 ) : null}
@@ -184,7 +185,7 @@ function FieldBody({ r, d, meetingId }: { r: RaceSummary; d?: RaceDetail; meetin
 
 const MEDAL = ["bg-[#D9A53A] text-[#1d1500]", "bg-[#B8C0CC] text-[#1F2937]", "bg-[#C08457] text-white"];
 
-function ResultBody({ r, d, unit, meetingId }: { r: RaceSummary; d?: RaceDetail; unit: "m" | "L"; meetingId: number }) {
+export function ResultBody({ r, d, unit, meetingId }: { r: RaceSummary; d?: RaceDetail; unit: "m" | "L"; meetingId: number }) {
   if (!isResult(r)) {
     return (
       <Link href={meetingHref("fields", meetingId, r.race_number)} className="flex items-center gap-2 p-5 text-[15px] font-semibold text-blue hover:underline">
@@ -253,6 +254,8 @@ function ResultBody({ r, d, unit, meetingId }: { r: RaceSummary; d?: RaceDetail;
           {d?.track_condition && <Fact icon="track" title="Track">Track <b>{d.track_condition}</b></Fact>}
           {raceClock(d?.win_time) && <Fact icon="stopwatch" title="Winning time">Time <b className="tabular-nums">{raceClock(d?.win_time)}</b></Fact>}
           {raceClock(d?.mile_rate) && <Fact icon="gauge" title="Mile rate">Mile rate <b className="tabular-nums">{raceClock(d?.mile_rate)}</b></Fact>}
+          {d?.last_800 != null && <Fact icon="bolt" title="Last 800m">Last 800 <b className="tabular-nums">{Number(d.last_800).toFixed(1)}</b></Fact>}
+          {d?.last_400 != null && <Fact icon="bolt" title="Last 400m">Last 400 <b className="tabular-nums">{Number(d.last_400).toFixed(1)}</b></Fact>}
         </div>
         {divs.length > 0 && (
           <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13.5px] text-[#33415A]">
@@ -268,5 +271,16 @@ function ResultBody({ r, d, unit, meetingId }: { r: RaceSummary; d?: RaceDetail;
         )}
       </div>
     </>
+  );
+}
+
+/** TAB fixed-odds move since the market opened: green when the price shortens. */
+function Move({ e }: { e: Entry }) {
+  const m = globalThis.Number(e.latest_prices.find((p) => p.market_type === "win")?.change_pct ?? 0);
+  if (!m || !globalThis.Number.isFinite(m)) return null;
+  return (
+    <span className={`text-[11.5px] font-bold tabular-nums ${m < 0 ? "text-[#1E7B45]" : "text-red"}`} title="Price move">
+      {m < 0 ? "▼" : "▲"} {Math.abs(Math.round(m))}%
+    </span>
   );
 }

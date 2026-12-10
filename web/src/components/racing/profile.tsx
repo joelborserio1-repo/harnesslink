@@ -23,13 +23,13 @@ export function ProfileHeader({
   stats: { label: string; value: ReactNode }[];
 }) {
   return (
-    <header className="bg-navy text-white">
+    <header className="border-b border-line bg-white">
       <div className="wrap flex flex-col gap-5 py-5">
-        <nav aria-label="Breadcrumb" className="flex flex-wrap gap-1.5 text-[13px] text-white/70">
+        <nav aria-label="Breadcrumb" className="flex flex-wrap gap-1.5 text-[14px] text-[#5B6B85]">
           {crumbs.map((c, i) => (
             <span key={i} className="flex gap-1.5">
               {i > 0 && <span aria-hidden="true">›</span>}
-              {c.href ? <Link href={c.href} className="text-white hover:underline">{c.label}</Link> : <span>{c.label}</span>}
+              {c.href ? <Link href={c.href} className="hover:text-navy">{c.label}</Link> : <span className="text-ink">{c.label}</span>}
             </span>
           ))}
         </nav>
@@ -37,21 +37,21 @@ export function ProfileHeader({
           <div className="flex min-w-0 items-center gap-4">
             {avatar}
             <div className="min-w-0">
-              <h1 className="font-display text-[38px] font-bold uppercase leading-none sm:text-[46px]">
-                {title} {suffix && <span className="text-[18px] text-white/70">{suffix}</span>}
+              <h1 className="font-display text-[38px] font-bold uppercase leading-none text-navy sm:text-[46px]">
+                {title} {suffix && <span className="text-[18px] text-[#5B6B85]">{suffix}</span>}
               </h1>
               {lines.filter(Boolean).map((l, i) => (
-                <p key={i} className="mt-1 text-[14.5px] text-white/80">{l}</p>
+                <p key={i} className="mt-1 text-[15px] text-[#33415A]">{l}</p>
               ))}
             </div>
           </div>
           {(tabs || aside) && <div className="flex flex-col items-end gap-3">{tabs}{aside}</div>}
         </div>
-        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-[repeat(var(--n),minmax(0,1fr))]" style={{ ["--n" as string]: stats.length }}>
+        <dl className="grid grid-cols-2 gap-y-3 border-t border-line pt-4 sm:grid-cols-3 lg:grid-cols-[repeat(var(--n),minmax(0,1fr))] lg:divide-x lg:divide-line" style={{ ["--n" as string]: stats.length }}>
           {stats.map((s) => (
-            <div key={s.label} className="rounded-[10px] bg-white/10 px-3.5 py-2.5">
-              <dt className="text-[11.5px] font-semibold text-white/70">{s.label}</dt>
-              <dd className="mt-0.5 font-display text-[22px] font-bold leading-tight tabular-nums">{s.value}</dd>
+            <div key={s.label} className="lg:px-5 lg:first:pl-0">
+              <dt className="text-[13px] text-[#5B6B85]">{s.label}</dt>
+              <dd className="font-display text-[28px] font-bold leading-tight tabular-nums text-navy">{s.value}</dd>
             </div>
           ))}
         </dl>
@@ -61,11 +61,11 @@ export function ProfileHeader({
 }
 
 export const tabClass = (active: boolean) =>
-  `flex h-9 items-center rounded-[8px] px-4 text-[14px] font-semibold ${active ? "bg-white text-navy" : "border border-white/40 text-white hover:bg-white/10"}`;
+  `flex h-9 items-center rounded-[9px] px-4 text-[14px] font-semibold ${active ? "bg-navy text-white" : "bg-[#EEF1F6] text-navy hover:bg-[#E2E7F0]"}`;
 
 export function Initials({ name }: { name: string }) {
   const ini = name.split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
-  return <span aria-hidden="true" className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-white font-display text-[26px] font-bold text-navy">{ini}</span>;
+  return <span aria-hidden="true" className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-navy font-display text-[26px] font-bold text-white">{ini}</span>;
 }
 
 export type Tally = { starts: number; wins: number; seconds: number; thirds: number; stakes: number };

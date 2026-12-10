@@ -3,11 +3,16 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import Replay from "@/components/racing/Replay";
 import Silk from "@/components/racing/Silk";
-import { Hero, Panel, PlaceSquare, SectionTitle, StatCard } from "@/components/racing/ui";
-import { getMeeting, getRace, winPrice, type Entry } from "@/lib/harnesslink";
-import {
-  dayHref, dayLabel, dividendLines, horseHref, money, personHref, raceClock, raceHref, raceTime, youtubeId, type RacingCountry,
-} from "@/lib/racingLinks";
+import Icon from "@/components/racing/icons";
+import { FieldBody, ResultBody } from "@/components/racing/MeetingPage";
+import { RaceFacts, favourite, priceOf, startsIn, winnerOf } from "@/components/racing/raceBits";
+import { isResult, meetingHref, nameCase, placings } from "@/components/racing/board";
+import { getMeeting, getRace } from "@/lib/harnesslink";
+import { dayHref, dayLabel, raceHref, raceTime, youtubeId, type RacingCountry } from "@/lib/racingLinks";
+
+// One race: what it is and when it goes (or who won), the replay, then the
+// field as runner cards or the result as a podium. A race strip moves
+// between the meeting's races. One column, no side panels.
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -22,177 +27,147 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return r ? { title: `${r.venue} R${r.race_number} ${r.name ?? ""}`.trim() } : {};
 }
 
-const tenths = (v: string | number | null) => (v == null ? null : Number(v).toFixed(1));
-
 export default async function RacePage({ params }: Props) {
   const id = await raceId(params);
-  const race = id ? await getRace(id) : null;
+  const race = id ? await getRace(id, true) : null;
   if (!race) notFound();
   const meeting = await getMeeting(race.meeting_id);
   const tz = race.timezone ?? meeting?.timezone ?? "Pacific/Auckland";
   const country: RacingCountry = (meeting?.country ?? "NZ") === "AU" ? "au" : "nz";
-  const done = race.status.startsWith("result");
+  const unit: "m" | "L" = country === "nz" ? "L" : "m";
+  const done = isResult(race);
   const video = youtubeId(race.video_url);
   const date = race.meeting_date ?? meeting?.meeting_date ?? "";
-  const runners = [...race.entries].sort((a, b) =>
-    a.scratched !== b.scratched ? (a.scratched ? 1 : -1)
-      : done ? (a.position ?? 99) - (b.position ?? 99) || (a.saddlecloth ?? 99) - (b.saddlecloth ?? 99)
-        : (a.saddlecloth ?? 99) - (b.saddlecloth ?? 99),
-  );
-  const starters = race.entries.filter((e) => !e.scratched).length;
-  const barriers = race.entries.some((e) => e.barrier);
   const races = meeting ? [...meeting.races].sort((a, b) => a.race_number - b.race_number) : [];
+  const idx = races.findIndex((r) => r.id === race.id);
+  const prev = idx > 0 ? races[idx - 1] : null;
+  const next = idx >= 0 && idx < races.length - 1 ? races[idx + 1] : null;
+  const win = done ? winnerOf(race) : undefined;
+  const fav = !done ? favourite(race) : undefined;
+  const soon = !done ? startsIn(race.start_time) : null;
+  const view = done ? "results" : "fields";
 
   return (
-    <>
-      <Hero
-        crumbs={[
-          { label: "Racing", href: "/racing/" },
-          { label: `${country === "au" ? "AUS" : "NZ"} ${done ? "results" : "fields"}`, href: dayHref(country, done ? "results" : "fields", date) },
-          { label: `${race.venue} · ${date && dayLabel(date)}` },
-        ]}
-        tags={[race.major_race_name, race.gait, race.start_type, race.class_short].filter((t): t is string => Boolean(t))}
-        title={`R${race.race_number} ${race.venue}`}
-        lines={[race.name, [date && dayLabel(date, { weekday: "long", day: "numeric", month: "long" }), raceTime(race.start_time, tz), race.distance_m && `${race.distance_m}m`].filter(Boolean).join(" · ")]}
-        actions={
-          races.length > 1 && (
-            <nav className="flex flex-wrap gap-1.5" aria-label="Races at this meeting">
-              {races.map((r) => (
-                <Link
-                  key={r.id}
-                  href={raceHref(r.id)}
-                  aria-current={r.id === race.id ? "page" : undefined}
-                  className={`rounded-[4px] px-2.5 py-1.5 text-center text-[12px] font-bold ${r.id === race.id ? "bg-white text-navy" : "border border-white/30 text-white/80 hover:bg-white/10"}`}
-                >
-                  R{r.race_number}
-                  <span className="ml-1.5 font-semibold opacity-70">{r.status.startsWith("result") ? "✓" : raceTime(r.start_time, tz)}</span>
+    <div className="font-['Barlow',sans-serif] bg-[#F7F6F2]">
+      <header className="border-b border-line bg-white">
+        <div className="wrap flex flex-col gap-4 py-5">
+          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-[14px] text-[#5B6B85]">
+            <Link href={dayHref(country, view, date)} className="flex items-center gap-1.5 hover:text-navy"><Icon name="calendar" size={15} />{date && dayLabel(date, { weekday: "long", day: "numeric", month: "short" })}</Link>
+            <span aria-hidden="true">›</span>
+            {meeting ? <Link href={meetingHref(view, meeting.id, race.race_number)} className="flex items-center gap-1.5 hover:text-navy"><Icon name="pin" size={15} />{race.venue}</Link> : <span>{race.venue}</span>}
+            <span aria-hidden="true">›</span><span className="text-ink">Race {race.race_number}</span>
+          </nav>
+
+          <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
+            <div className="flex min-w-0 items-start gap-4">
+              <div className={`grid h-[72px] w-[72px] shrink-0 place-items-center rounded-[14px] font-display text-[40px] font-bold text-white ${done ? "bg-[#1E7B45]" : "bg-navy"}`}>{race.race_number}</div>
+              <div className="min-w-0">
+                <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[14.5px] font-semibold text-[#33415A]">
+                  <span className="flex items-center gap-1.5"><Icon name="pin" size={16} className="text-[#5B6B85]" />{race.venue}</span>
+                  <span className="flex items-center gap-1.5"><Icon name="clock" size={16} className="text-[#5B6B85]" />{raceTime(race.start_time, tz)}</span>
+                  {race.track_condition && <span className="flex items-center gap-1.5"><Icon name="track" size={16} className="text-[#5B6B85]" />{race.track_condition}</span>}
+                </p>
+                <h1 className="mt-1 text-[24px] font-bold leading-tight text-ink sm:text-[30px]">{race.major_race_name || race.name || `Race ${race.race_number}`}</h1>
+                {race.major_race_name && race.name && <p className="text-[14.5px] text-[#5B6B85]">{race.name}</p>}
+                <div className="mt-2"><RaceFacts r={race} /></div>
+              </div>
+            </div>
+
+            {done && win ? (
+              <div className="flex items-center gap-3 rounded-[14px] bg-[#E7F3EC] p-3 pr-4">
+                <span className="grid h-14 w-12 place-items-center rounded-[10px] bg-white"><Silk path={win.colours_image} size={32} title={win.colours} /></span>
+                <span>
+                  <span className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#155C34]"><Icon name="trophy" size={14} />Winner · {placings(race)?.replaceAll(",", "-")}</span>
+                  <b className="block text-[17px] uppercase text-ink">{win.saddlecloth}. {win.horse_name}</b>
+                  <span className="text-[13px] text-[#33415A]">{nameCase(win.driver_name)}{priceOf(win) ? ` · ${priceOf(win)}` : ""}</span>
+                </span>
+              </div>
+            ) : !done ? (
+              <div className="flex items-center gap-4 rounded-[14px] bg-navy p-3 pl-4 text-white">
+                <span>
+                  <span className="block text-[12.5px] text-white/70">Starts</span>
+                  <b className="font-display text-[30px] leading-none">{soon ?? raceTime(race.start_time, tz)}</b>
+                </span>
+                {fav && (
+                  <span className="flex items-center gap-2.5 border-l border-white/20 pl-4">
+                    <span className="grid h-12 w-10 place-items-center rounded-[8px] bg-white"><Silk path={fav.colours_image} size={28} title={fav.colours} /></span>
+                    <span>
+                      <span className="block text-[12px] text-white/70">Favourite</span>
+                      <b className="block text-[15px] uppercase">{fav.saddlecloth}. {fav.horse_name}</b>
+                      <span className="text-[14px] font-bold tabular-nums">{priceOf(fav)}</span>
+                    </span>
+                  </span>
+                )}
+              </div>
+            ) : null}
+          </div>
+        </div>
+      </header>
+
+      {races.length > 1 && (
+        <nav aria-label="Races at this meeting" className="sticky top-0 z-20 border-b border-line bg-white/95 backdrop-blur">
+          <div className="wrap flex items-center gap-1.5 overflow-x-auto py-2 [scrollbar-width:none]">
+            {races.map((r) => {
+              const on = r.id === race.id;
+              const res = isResult(r);
+              return (
+                <Link key={r.id} href={raceHref(r.id)} aria-current={on ? "page" : undefined}
+                  className={`flex min-w-[66px] shrink-0 flex-col items-center rounded-[10px] px-2 py-1.5 ${on ? "bg-navy text-white" : res ? "bg-[#E7F3EC] text-[#155C34]" : "bg-[#EEF1F6] text-navy"} hover:ring-2 hover:ring-navy/30`}>
+                  <span className="text-[15px] font-bold">R{r.race_number}</span>
+                  <span className="text-[12px] tabular-nums opacity-80">{res ? "Result" : raceTime(r.start_time, tz)}</span>
                 </Link>
-              ))}
-            </nav>
-          )
-        }
-      />
-
-      <StatCard
-        stats={
-          done
-            ? [
-                { label: "Winning time", value: raceClock(race.win_time) ?? "–", accent: true },
-                { label: "Mile rate", value: raceClock(race.mile_rate) ?? "–" },
-                { label: "Last 800m", value: tenths(race.last_800) ?? "–" },
-                { label: "Last 400m", value: tenths(race.last_400) ?? "–" },
-                { label: "Stake", value: money(race.stakes_total) ?? "–" },
-                { label: "Starters", value: starters },
-                ...(race.track_condition ? [{ label: "Track", value: race.track_condition }] : []),
-              ]
-            : [
-                { label: "Start", value: raceTime(race.start_time, tz), accent: true },
-                { label: "Distance", value: race.distance_m ? `${race.distance_m}m` : "–" },
-                { label: "Starters", value: starters },
-                { label: "Stake", value: money(race.stakes_total) ?? "–" },
-                ...(race.track_condition ? [{ label: "Track", value: race.track_condition }] : []),
-              ]
-        }
-      />
-
-      <div className="wrap max-w-[1180px]! grid gap-6 py-8 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <div className="min-w-0">
-          {done && video && (
-            <section id="replay" className="mb-8 scroll-mt-24 overflow-hidden rounded-md">
-              <Replay id={video} title={`${race.venue} R${race.race_number} – ${race.name ?? "replay"}`} />
-            </section>
-          )}
-          <SectionTitle>{done ? "Result" : "Field"}</SectionTitle>
-          <div className="overflow-x-auto rounded-md border border-line bg-white">
-            <table className="w-full min-w-[640px] text-[13.5px]">
-              <thead>
-                <tr className="border-b border-line text-left text-[10.5px] font-bold uppercase tracking-[0.14em] text-muted">
-                  <th className="px-4 py-3">{done ? "Pl" : "No"}</th>
-                  <th className="px-2 py-3">Horse</th>
-                  {done ? <th className="px-2 py-3">Margin · time</th> : barriers && <th className="px-2 py-3">Barrier</th>}
-                  <th className="px-2 py-3">Driver / trainer</th>
-                  <th className="px-4 py-3 text-right">{done ? "SP" : "Fixed"}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {runners.map((e) => <Row key={`${e.horse_id}-${e.saddlecloth}`} e={e} done={done} barriers={barriers} />)}
-              </tbody>
-            </table>
+              );
+            })}
           </div>
-          {race.conditions && <p className="mt-4 text-[12px] leading-relaxed text-muted">{race.conditions}</p>}
-        </div>
+        </nav>
+      )}
 
-        <aside className="flex flex-col gap-4">
-          {done && race.dividends_text && (
-            <Panel title={country === "au" ? "Dividends · TAB (AU pools)" : "Dividends · NZ pools"}>
-              <ul className="divide-y divide-line text-[13.5px]">
-                {dividendLines(race.dividends_text).map((line, i) => <li key={i} className="py-1.5 tabular-nums">{line}</li>)}
-              </ul>
-            </Panel>
-          )}
-          {done && !video && (
-            <Panel title="Replay">
-              <p className="text-[13px] text-muted">
-                {country === "au" ? "Replays for Australian races aren't in our data yet." : "The replay appears here once HRNZ publishes it."}
-              </p>
-            </Panel>
-          )}
-          <p className="text-[11.5px] text-muted">
-            Data: {race.sources.map((s) => s.toUpperCase()).join(" + ") || "HarnessLink"}.{!done && " Fixed odds from TAB; they can change."} Gamble responsibly.
+      <main className="wrap flex max-w-[1100px]! flex-col gap-6 py-6">
+        {done && video && (
+          <section id="replay" className="scroll-mt-20 overflow-hidden rounded-[14px] bg-black">
+            <Replay id={video} title={`${race.venue} R${race.race_number} – ${race.name ?? "replay"}`} />
+          </section>
+        )}
+        {done && !video && (
+          <p id="replay" className="flex items-center gap-2 rounded-[12px] bg-white px-4 py-3 text-[14px] text-[#5B6B85]">
+            <Icon name="play" size={18} />
+            {country === "au" ? "Replays for Australian races aren't in our data yet." : "The replay appears here once HRNZ publishes it."}
           </p>
-        </aside>
-      </div>
-    </>
-  );
-}
+        )}
 
-function Row({ e, done, barriers }: { e: Entry; done: boolean; barriers: boolean }) {
-  const price = winPrice(e);
-  const move = Number(e.latest_prices.find((p) => p.market_type === "win")?.change_pct ?? 0);
-  return (
-    <tr className={`border-b border-line align-top last:border-0 ${e.scratched ? "opacity-45" : ""}`}>
-      <td className="px-4 py-3">
-        {done ? (
-          e.scratched ? <span className="text-[11px] font-bold text-muted">SCR</span> : <PlaceSquare placing={e.placing} position={e.position} size="md" />
-        ) : (
-          <span className="inline-grid h-7 min-w-7 place-items-center rounded-[3px] bg-navy px-1 text-[12px] font-bold text-white">{e.saddlecloth ?? "–"}</span>
+        <section className="overflow-hidden rounded-[14px] border border-line bg-white">
+          <h2 className="flex items-center gap-2 border-b border-line px-5 py-3.5 font-display text-[22px] font-bold uppercase text-navy">
+            <Icon name={done ? "podium" : "users"} size={22} />{done ? "Result" : "The field"}
+            {!done && <span className="ml-auto font-sans text-[13px] font-normal normal-case text-muted">TAB fixed odds · moves since open</span>}
+          </h2>
+          {done
+            ? <ResultBody r={race} d={race} unit={unit} meetingId={race.meeting_id} />
+            : <FieldBody r={race} d={race} meetingId={race.meeting_id} />}
+        </section>
+
+        {race.conditions && (
+          <p className="flex gap-2 text-[13px] leading-relaxed text-[#5B6B85]"><Icon name="note" size={16} className="mt-0.5" />{race.conditions}</p>
         )}
-      </td>
-      <td className="px-2 py-3">
-        <div className="flex items-start gap-2.5">
-          <Silk path={e.colours_image} size={24} title={e.colours} />
-          <div className="min-w-0">
-            <Link href={horseHref(e.horse_id)} className={`font-semibold text-ink hover:text-blue ${e.scratched ? "line-through" : ""}`}>
-              {done && e.saddlecloth != null && <span className="font-normal text-muted">{e.saddlecloth}. </span>}
-              {e.horse_name}
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          {prev ? (
+            <Link href={raceHref(prev.id)} className="flex items-center gap-3 rounded-[12px] border border-line bg-white p-4 hover:border-navy">
+              <Icon name="arrow" size={20} className="rotate-180 text-navy" />
+              <span><span className="block text-[12.5px] text-muted">Previous race</span><b className="text-[15px] text-ink">R{prev.race_number} · {raceTime(prev.start_time, tz)}</b></span>
             </Link>
-            {!done && e.form && <p className="text-[12px] tabular-nums text-muted">Form {e.form}</p>}
-            {done && e.review_comment && <p className="max-w-[320px] text-[12px] italic text-muted">{e.review_comment}</p>}
-          </div>
+          ) : <span />}
+          {next && (
+            <Link href={raceHref(next.id)} className="flex items-center justify-end gap-3 rounded-[12px] border border-line bg-white p-4 text-right hover:border-navy">
+              <span><span className="block text-[12.5px] text-muted">Next race</span><b className="text-[15px] text-ink">R{next.race_number} · {raceTime(next.start_time, tz)}</b></span>
+              <Icon name="arrow" size={20} className="text-navy" />
+            </Link>
+          )}
         </div>
-      </td>
-      {(done || barriers) && <td className="whitespace-nowrap px-2 py-3 tabular-nums">
-        {done
-          ? [e.position && e.position > 1 && e.margin_lengths != null ? `${Number(e.margin_lengths)}L` : null, raceClock(e.horse_time)].filter(Boolean).join(" · ") || ""
-          : <>{e.barrier ?? "–"}{e.handicap_m ? <span className="text-muted"> ({e.handicap_m}m)</span> : null}</>}
-        {done && Number(e.stakes_won) > 0 && <span className="block text-[12px] text-muted">{money(e.stakes_won)}</span>}
-      </td>}
-      <td className="px-2 py-3 text-[13px]">
-        {e.driver_id ? <Link href={`${personHref(e.driver_id)}?as=driver`} className="font-semibold text-navy hover:underline">{e.driver_name}</Link> : e.driver_name ?? "TBA"}
-        <span className="block text-muted">
-          {e.trainer_id ? <Link href={`${personHref(e.trainer_id)}?as=trainer`} className="hover:underline">{e.trainer_name}</Link> : e.trainer_name}
-        </span>
-      </td>
-      <td className="px-4 py-3 text-right">
-        {!e.scratched && price && (
-          <>
-            <span className="font-display text-[19px] font-bold tabular-nums text-ink">${price.toFixed(2)}</span>
-            {!done && move !== 0 && Number.isFinite(move) && (
-              <span className={`block text-[11px] font-bold tabular-nums ${move < 0 ? "text-[#1f7a44]" : "text-red"}`}>{move < 0 ? "▼" : "▲"} {Math.abs(Math.round(move))}%</span>
-            )}
-          </>
-        )}
-      </td>
-    </tr>
+
+        <p className="text-[12px] text-muted">
+          Data: {race.sources.map((s) => s.toUpperCase()).join(" + ") || "HarnessLink"}.{!done && " Fixed odds from TAB; they can change."} Gamble responsibly.
+        </p>
+      </main>
+    </div>
   );
 }
