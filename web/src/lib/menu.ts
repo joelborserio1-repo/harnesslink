@@ -122,7 +122,7 @@ const DEFAULT_FOOTER: MenuItem[] = [
   link("Directory", "/directory/"),
 ];
 
-// The header bar: News · Racing · Tracks (a searchable mega menu of every track) · The Insider · Directory · More (Podcasts, Writers),
+// The header bar: News · Racing · Directory · More (The Insider, Tracks, Podcasts, Writers),
 // then More for anything else in Strapi's "Main menu". No country menus: News,
 // Fields and Results are single pages with the country as a filter on the page
 // (lib/countryPref.ts). Racing opens Fields, Results, Feature Races and the race
@@ -135,12 +135,9 @@ export function headerMenu(menu: MenuItem[]): MenuItem[] {
   const features = racingLinks.filter((i) => (i.feature || /feature/i.test(i.title)) && !/calendar/i.test(i.title));
   const calendars = racingLinks.filter((i) => /calendar/i.test(i.title));
   const directory = menu.find((i) => /directory/i.test(i.title) || i.href === "/directory/");
-  const top: MenuItem[] = [
-    link("The Insider", "/the-insider/"),
-    ...(directory ? [{ ...directory, items: [] as MenuItem[] }] : []),
-  ];
-  // Podcasts and Writers are kept off the bar, under More.
-  const extras: MenuItem[] = [link("Podcasts", "/podcasts/"), link("Writers", "/writers/")];
+  const top: MenuItem[] = directory ? [{ ...directory, items: [] as MenuItem[] }] : [];
+  // The Insider, Tracks, Podcasts and Writers are kept off the bar, under More.
+  const extras: MenuItem[] = [link("The Insider", "/the-insider/"), link("Tracks", "/tracks/"), link("Podcasts", "/podcasts/"), link("Writers", "/writers/")];
   const taken = new Set(top.map((i) => i.href));
   const skip = (i: MenuItem) =>
     ["news", "racing", "login"].includes(i.title.toLowerCase()) || i.href === "/form-guide/" || taken.has(i.href);
@@ -156,8 +153,7 @@ export function headerMenu(menu: MenuItem[]): MenuItem[] {
         : [];
   return [
     link("News", "/news/"),
-    heading("Racing", [link("Fields", "/fields/"), link("Results", "/results/"), ...featureItem, ...calendars]),
-    { ...link("Tracks", "/tracks/"), mega: "tracks" as const },
+    heading("Racing", [link("Fields", "/fields/"), link("Results", "/results/"), link("Southern Exports", "/racing/exports/"), ...featureItem, ...calendars]),
     ...top,
     ...(more.length ? [heading("More", more)] : []),
   ];
