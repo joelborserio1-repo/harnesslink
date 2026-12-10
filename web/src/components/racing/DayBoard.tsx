@@ -33,33 +33,22 @@ export default async function DayBoard({ country, view, asked, meeting }: { coun
   const ids = meetings.flatMap((m) => m.races.map((r) => r.id));
   const details = await getRaces(ids, view === "results");
   const colourOf = new Map(meetings.map((m, i) => [m.id, trackColour(i)]));
-  const picked = meetings.find((m) => String(m.id) === meeting) ?? null;
-
   const tz = c.tz;
   const all: Row[] = meetings.flatMap((m) => m.races.map((r) => ({ r, m, colour: colourOf.get(m.id)!, d: details.get(r.id) })));
-  const allRun = all.length > 0 && all.every((x) => isResult(x.r));
-  const ranAlready = view === "fields" && !allRun ? all.filter((x) => (!picked || x.m.id === picked.id) && isResult(x.r)).length : 0;
   const t = (x: Row) => (x.r.start_time ? Date.parse(x.r.start_time) : 0);
-  const shown = all
-    .filter((x) => !picked || x.m.id === picked.id)
-    .filter((x) => (view === "fields" ? !isResult(x.r) || allRun : isResult(x.r)))
-    .sort((a, b) => (view === "results" ? t(b) - t(a) : t(a) - t(b)));
   const nextId = firstToRun(meetings)?.id ?? null;
   const highlight =
     view === "fields"
       ? all.filter((x) => !isResult(x.r) && isAhead(x.r.start_time)).sort((a, b) => t(a) - t(b)).slice(0, 3)
       : all.filter((x) => isResult(x.r)).sort((a, b) => t(b) - t(a)).slice(0, 3);
-  const waiting = view === "results" ? all.filter((x) => !isResult(x.r)).length : 0;
 
-  // Group the timeline by the hour, in the country's clock.
-  const hourOf = (x: Row) =>
-    x.r.start_time ? new Date(x.r.start_time).toLocaleTimeString("en-AU", { hour: "numeric", hour12: true, timeZone: c.tz }).replace(" ", "").toLowerCase() : "Time TBC";
-  const hours: { h: string; rows: Row[] }[] = [];
-  for (const x of shown) {
-    const h = hourOf(x);
-    if (hours.at(-1)?.h !== h) hours.push({ h, rows: [] });
-    hours.at(-1)!.rows.push(x);
-  }
+  // The meeting on show: the one asked for, else where the next race is (fields)
+  // or the latest result (results), else the first.
+  const picked =
+    meetings.find((m) => String(m.id) === meeting) ??
+    (view === "fields" ? meetings.find((m) => m.races.some((r) => r.id === nextId)) : highlight[0]?.m) ??
+    meetings[0];
+  const rows = all.filter((x) => x.m.id === picked?.id).sort((a, b) => a.r.race_number - b.r.race_number);
 
   const base = (m?: number) => `${dayHref(country, view, date)}${m ? `&m=${m}` : ""}`;
 
@@ -87,64 +76,50 @@ export default async function DayBoard({ country, view, asked, meeting }: { coun
               </section>
             )}
 
-            <nav aria-label="Meetings" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
-              <Link href={base()} aria-current={!picked ? "true" : undefined}
-                className={`flex min-h-[56px] shrink-0 items-center gap-2 rounded-[12px] border px-4 ${!picked ? "border-navy bg-navy text-white" : "border-line bg-white text-ink hover:border-navy"}`}>
-                <Icon name="list" size={20} />
-                <span className="leading-tight"><b className="block text-[15px]">All meetings</b><span className="text-[12.5px] opacity-75">{meetings.length} tracks · {all.length} races</span></span>
-              </Link>
-              {meetings.map((m) => {
-                const run = m.races.filter(isResult).length;
-                const on = picked?.id === m.id;
-                return (
-                  <Link key={m.id} href={base(m.id)} aria-current={on ? "true" : undefined}
-                    className={`flex min-h-[56px] shrink-0 items-center gap-2.5 rounded-[12px] border px-4 ${on ? "border-navy bg-navy text-white" : "border-line bg-white text-ink hover:border-navy"}`}>
-                    <span aria-hidden="true" className="h-8 w-1.5 rounded-full" style={{ background: colourOf.get(m.id) }} />
-                    <span className="leading-tight">
-                      <b className="block text-[15px]">{m.venue}</b>
-                      <span className="flex items-center gap-1.5 text-[12.5px] opacity-75">
-                        {run}/{m.races.length} run
-                        <span className="inline-block h-1.5 w-12 overflow-hidden rounded-full bg-current/20"><span className="block h-full bg-current" style={{ width: `${(run / m.races.length) * 100}%` }} /></span>
+            <section aria-labelledby="mt">
+              <h2 id="mt" className="mb-3 flex items-center gap-2 font-display text-[24px] font-bold uppercase text-navy"><Icon name="pin" size={24} />Meetings</h2>
+              <nav aria-label="Meetings" className="grid grid-cols-2 gap-2.5 md:grid-cols-3 lg:grid-cols-4">
+                {meetings.map((m) => {
+                  const run = m.races.filter(isResult).length;
+                  const on = picked?.id === m.id;
+                  const nx = m.races.find((r) => !isResult(r));
+                  const first = m.races[0], last = m.races.at(-1);
+                  return (
+                    <Link key={m.id} href={`${base(m.id)}#races`} scroll={false} aria-current={on ? "true" : undefined}
+                      className={`flex flex-col gap-2 rounded-[14px] border p-3.5 transition ${on ? "border-navy bg-navy text-white" : "border-line bg-white text-ink hover:border-navy"}`}>
+                      <span className="flex items-center gap-2">
+                        <span aria-hidden="true" className="h-5 w-1.5 rounded-full" style={{ background: colourOf.get(m.id) }} />
+                        <b className="truncate text-[17px]">{m.venue}</b>
                       </span>
-                    </span>
-                  </Link>
-                );
-              })}
-            </nav>
+                      <span className={`flex flex-wrap gap-x-3 gap-y-0.5 text-[13px] ${on ? "text-white/80" : "text-[#5B6B85]"}`}>
+                        <span className="flex items-center gap-1"><Icon name="list" size={14} />{m.races.length} races</span>
+                        {first?.start_time && <span className="flex items-center gap-1"><Icon name="clock" size={14} />{raceTime(first.start_time, m.timezone)}–{raceTime(last?.start_time ?? null, m.timezone)}</span>}
+                      </span>
+                      <span className="flex items-center gap-2 text-[12.5px]">
+                        <span className={`h-1.5 flex-1 overflow-hidden rounded-full ${on ? "bg-white/20" : "bg-[#E8ECF4]"}`}><span className={`block h-full ${on ? "bg-white" : "bg-[#1E7B45]"}`} style={{ width: `${(run / m.races.length) * 100}%` }} /></span>
+                        <span className="tabular-nums">{run === m.races.length ? "All run" : nx ? `Next R${nx.race_number}` : `${run}/${m.races.length}`}</span>
+                      </span>
+                    </Link>
+                  );
+                })}
+              </nav>
+            </section>
 
             {picked && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] bg-white px-4 py-3">
-                <span className="flex items-center gap-2 text-[15px]"><Icon name="pin" className="text-navy" /> <b>{picked.venue}</b> · {picked.races.length} races</span>
-                <Link href={meetingHref(view, picked.id)} className="flex items-center gap-1.5 text-[15px] font-bold text-blue hover:underline">
-                  Open the full {view === "fields" ? "fields" : "results"} <Icon name="arrow" size={16} />
-                </Link>
-              </div>
-            )}
-
-            <section aria-label="Race day timeline" className="flex flex-col gap-5">
-              {ranAlready > 0 && (
-                <Link href={dayHref(country, "results", date)} className="flex items-center gap-2 rounded-[12px] bg-[#E7F3EC] px-4 py-3 text-[14.5px] font-semibold text-[#155C34] hover:underline">
-                  <Icon name="podium" size={18} />{ranAlready} {ranAlready === 1 ? "race has" : "races have"} already run · see results <Icon name="arrow" size={15} />
-                </Link>
-              )}
-              {meetings.some((m) => m.timezone !== tz) && <p className="flex items-center gap-2 text-[13px] text-muted"><Icon name="clock" size={15} />All times {c.code === "NZ" ? "New Zealand" : "Sydney"} time. Track-local time shown under each race where it differs.</p>}
-              {hours.length === 0 && (
-                <p className="rounded-[12px] bg-white px-5 py-8 text-center text-[15px] text-muted">
-                  {view === "results" ? "No results yet on this day." : "No races to show."}
-                </p>
-              )}
-              {hours.map(({ h, rows }) => (
-                <div key={h} className="grid gap-2 sm:grid-cols-[72px_minmax(0,1fr)]">
-                  <h3 className="font-display text-[22px] font-bold uppercase leading-none text-navy sm:sticky sm:top-4 sm:self-start sm:pt-4">{h}</h3>
-                  <ol className="flex flex-col gap-2">
-                    {rows.map((x) => <TimelineRow key={x.r.id} x={x} view={view} isNext={x.r.id === nextId} tz={tz} />)}
-                  </ol>
+              <section id="races" aria-labelledby="races-h" className="scroll-mt-4 overflow-hidden rounded-[14px] border border-line bg-white">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3.5 sm:px-5">
+                  <h2 id="races-h" className="flex items-center gap-2.5 font-display text-[26px] font-bold uppercase leading-none text-navy">
+                    <span aria-hidden="true" className="h-6 w-1.5 rounded-full" style={{ background: colourOf.get(picked.id) }} />{picked.venue}
+                  </h2>
+                  <Link href={meetingHref(view, picked.id)} className="flex items-center gap-1.5 rounded-[10px] bg-navy px-4 py-2 text-[14.5px] font-bold text-white hover:bg-navy-deep">
+                    Full {view === "fields" ? "fields" : "results"} <Icon name="arrow" size={16} />
+                  </Link>
                 </div>
-              ))}
-              {waiting > 0 && (
-                <p className="flex items-center gap-2 text-[14px] text-muted"><Icon name="clock" size={16} /> {waiting} more {waiting === 1 ? "race" : "races"} still to run or awaiting results. <Link href={dayHref(country, "fields", date)} className="font-semibold text-blue hover:underline">See fields</Link></p>
-              )}
-            </section>
+                <ol className="flex flex-col gap-2 bg-[#F4F6FA] p-2.5 sm:p-3">
+                  {rows.map((x) => <TimelineRow key={x.r.id} x={x} view={view} isNext={x.r.id === nextId} tz={x.m.timezone} />)}
+                </ol>
+              </section>
+            )}
 
             <p className="text-[12px] text-muted">Fields and results from HRA, HRNZ and TAB, stored by HarnessLink. Prices are TAB fixed odds and can change. Gamble responsibly.</p>
           </>
