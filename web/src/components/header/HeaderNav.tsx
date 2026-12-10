@@ -9,7 +9,8 @@ import TracksMenu, { TracksMobileList, type TrackLink } from "@/components/heade
 // The header bar's menu: plain links, and dropdowns that open on hover, click
 // or keyboard (useDropdown). Computers only; phones use MobileNav.
 
-const ITEM = "font-ui flex h-16 items-center gap-1.5 whitespace-nowrap px-3 text-[15px] font-semibold uppercase tracking-[0.04em] text-white hover:text-white/75 xl:px-4";
+// Tighter between 1024 and 1280px so the whole bar (and the search/account icons) fits.
+const ITEM = "font-ui flex h-16 items-center gap-1 whitespace-nowrap px-2 text-[13.5px] font-semibold uppercase tracking-[0.02em] text-white hover:text-white/75 xl:gap-1.5 xl:px-4 xl:text-[15px] xl:tracking-[0.04em]";
 const SUB = "font-['Barlow',sans-serif] flex items-center gap-2.5 whitespace-nowrap px-5 py-2.5 text-[16.5px] font-medium text-white hover:bg-white/10";
 const GROUP = "font-['Barlow',sans-serif] block px-5 pb-1 pt-3 text-[12.5px] font-semibold uppercase tracking-[0.08em] text-amber";
 

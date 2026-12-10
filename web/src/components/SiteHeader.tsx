@@ -28,7 +28,7 @@ export default async function SiteHeader() {
           HarnessLink
         </Link>
 
-        <div className="ml-4 hidden lg:block xl:ml-8">
+        <div className="ml-2 hidden lg:block xl:ml-8">
           <HeaderNav menu={menu} tracks={tracks} />
         </div>
 
