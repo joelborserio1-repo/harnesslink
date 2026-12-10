@@ -45,12 +45,8 @@ export default async function DayBoard({ country, view, asked, meeting }: { coun
       ? all.filter((x) => !isResult(x.r) && isAhead(x.r.start_time)).sort((a, b) => t(a) - t(b)).slice(0, 3)
       : all.filter((x) => isResult(x.r)).sort((a, b) => t(b) - t(a)).slice(0, 3);
 
-  // The meeting on show: the one asked for, else where the next race is (fields)
-  // or the latest result (results), else the first.
-  const picked =
-    meetings.find((m) => String(m.id) === meeting) ??
-    (view === "fields" ? meetings.find((m) => m.races.some((r) => r.id === nextId)) : highlight[0]?.m) ??
-    meetings[0];
+  // Meetings all start closed; only one asked for by link (?m=) opens.
+  const picked = meetings.find((m) => String(m.id) === meeting);
 
 
   return (
