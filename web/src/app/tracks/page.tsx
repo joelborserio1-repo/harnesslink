@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Icon from "@/components/racing/icons";
 import { listTracks, type TrackPage } from "@/lib/api";
 
 export const revalidate = 300;
@@ -10,10 +11,18 @@ export const metadata: Metadata = {
   alternates: { canonical: "https://harnesslink.com/tracks/" },
 };
 
-const facts = (t: TrackPage) =>
-  [t.circumference ? `${t.circumference}m circumference` : null, t.straight ? `${t.straight}m home straight` : null, t.sprintLane ? "Sprint lane" : null].filter(Boolean).join(" · ");
-
 const firstPara = (s?: string | null) => (s || "").split(/\n\s*\n/)[0]?.trim() || "";
+
+function Facts({ t }: { t: TrackPage }) {
+  return (
+    <span className="flex flex-wrap gap-x-3.5 gap-y-1 text-[13.5px] text-[#33415A]">
+      {(t.region || t.country) && <span className="flex items-center gap-1"><Icon name="pin" size={14} className="text-[#5B6B85]" />{t.region || t.country}</span>}
+      {t.circumference && <span className="flex items-center gap-1"><Icon name="track" size={14} className="text-[#5B6B85]" />{t.circumference}m</span>}
+      {t.straight && <span className="flex items-center gap-1"><Icon name="ruler" size={14} className="text-[#5B6B85]" />{t.straight}m straight</span>}
+      {t.sprintLane && <span className="flex items-center gap-1"><Icon name="bolt" size={14} className="text-[#5B6B85]" />Sprint lane</span>}
+    </span>
+    );
+}
 
 export default async function TracksPage() {
   const tracks = await listTracks();
@@ -22,76 +31,77 @@ export default async function TracksPage() {
   const others = tracks.filter((t) => !t.metro);
 
   return (
-    <div className="wrap my-7">
-      <header className="mb-6">
-        <p className="kicker">Racing</p>
-        <h1 className="font-headline mt-1 text-[40px] font-bold leading-none text-navy sm:text-[52px]">Tracks</h1>
-        <p className="mt-3 max-w-[640px] text-[16px] text-[#4a4e57]">
-          The metropolitan tracks of Australian and New Zealand harness racing: their feature races, today&rsquo;s weather, track records and the shape of each circuit.
-        </p>
+    <div className="font-['Barlow',sans-serif] bg-[#F7F6F2]">
+      <header className="border-b border-line bg-white">
+        <div className="wrap py-6">
+          <p className="flex items-center gap-1.5 text-[14px] font-semibold text-[#5B6B85]"><Icon name="track" size={16} />Racing</p>
+          <h1 className="mt-1 font-display text-[40px] font-bold uppercase leading-none text-navy sm:text-[52px]">Tracks</h1>
+          <p className="mt-2 max-w-[640px] text-[16px] text-[#33415A]">
+            The metropolitan tracks of Australian and New Zealand harness racing: their feature races, today&rsquo;s weather, track records and the shape of each circuit.
+          </p>
+        </div>
       </header>
 
-      {premier && (
-        <Link href={`/tracks/${premier.slug}/`} className="sheet group mb-7 grid gap-6 px-6 py-7 sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] sm:px-9">
-          <div>
-            <p className="kicker kicker-gold">{premier.tagline || "Premier track"}</p>
-            <h2 className="font-headline mt-1 text-[34px] font-bold leading-tight text-navy group-hover:underline">{premier.name}</h2>
-            <p className="meta mt-1">{[premier.region, facts(premier)].filter(Boolean).join(" · ")}</p>
-            {premier.description && <p className="mt-4 text-[16px] leading-relaxed text-ink">{firstPara(premier.description)}</p>}
-            <span className="btn mt-5 inline-block">Track guide</span>
-          </div>
-          {!!premier.mainEvents?.length && (
-            <div className="border-t border-line pt-4 sm:border-l sm:border-t-0 sm:pl-6 sm:pt-0">
-              <p className="kicker">Main events</p>
-              <ul className="mt-2 divide-y divide-line">
-                {premier.mainEvents.map((e) => (
-                  <li key={e.name} className="flex items-baseline justify-between gap-3 py-2">
-                    <span className="font-semibold text-ink">{e.name}</span>
-                    {e.when && <span className="text-[13px] text-muted">{e.when}</span>}
-                  </li>
-                ))}
-              </ul>
+      <main className="wrap flex flex-col gap-8 py-7">
+        {premier && (
+          <Link href={`/tracks/${premier.slug}/`} className="group grid gap-6 rounded-[14px] border border-line bg-white p-6 hover:border-navy sm:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] sm:p-8">
+            <div>
+              <p className="flex items-center gap-1.5 text-[14px] font-semibold text-[#8A6414]"><Icon name="trophy" size={16} />{premier.tagline || "Premier track"}</p>
+              <h2 className="mt-1 font-display text-[36px] font-bold uppercase leading-none text-navy">{premier.name}</h2>
+              <div className="mt-2"><Facts t={premier} /></div>
+              {premier.description && <p className="mt-4 text-[16px] leading-relaxed text-ink">{firstPara(premier.description)}</p>}
+              <span className="mt-5 inline-flex h-11 items-center gap-2 rounded-[10px] bg-navy px-5 text-[15px] font-bold text-white group-hover:bg-navy-deep">Track guide <span aria-hidden>→</span></span>
             </div>
-          )}
-        </Link>
-      )}
+            {!!premier.mainEvents?.length && (
+              <div className="rounded-[12px] bg-[#F4F6FA] p-4">
+                <p className="flex items-center gap-1.5 text-[14px] font-semibold text-[#5B6B85]"><Icon name="flag" size={15} />Main events</p>
+                <ul className="mt-2 divide-y divide-line">
+                  {premier.mainEvents.map((e) => (
+                    <li key={e.name} className="flex items-baseline justify-between gap-3 py-2">
+                      <span className="font-semibold text-ink">{e.name}</span>
+                      {e.when && <span className="text-[13px] text-[#5B6B85]">{e.when}</span>}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </Link>
+        )}
 
-      {rest.length > 0 && (
-        <section aria-labelledby="metro-h">
-          <h2 id="metro-h" className="rule-head">Metropolitan tracks</h2>
-          <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {rest.map((t) => (
-              <Link key={t.slug} href={`/tracks/${t.slug}/`} className="sheet group flex flex-col px-5 py-5">
-                <p className="kicker">{t.region || t.country}</p>
-                <h3 className="font-headline mt-1 text-[24px] font-bold leading-tight text-navy group-hover:underline">{t.name}</h3>
-                {facts(t) && <p className="meta mt-1">{facts(t)}</p>}
-                {t.description && <p className="mt-3 line-clamp-3 text-[14px] leading-relaxed text-ink">{firstPara(t.description)}</p>}
-                {!!t.mainEvents?.length && (
-                  <p className="mt-auto pt-3 text-[13px] text-muted">
-                    <b className="font-semibold text-ink">Main events:</b> {t.mainEvents.map((e) => e.name).join(", ")}
-                  </p>
-                )}
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {others.length > 0 && (
-        <section aria-labelledby="other-h" className="mt-9">
-          <h2 id="other-h" className="rule-head">Other tracks</h2>
-          <ul className="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-3">
-            {others.map((t) => (
-              <li key={t.slug}>
-                <Link href={`/tracks/${t.slug}/`} className="font-semibold text-navy hover:underline">
-                  {t.name}
+        {rest.length > 0 && (
+          <section aria-labelledby="metro-h">
+            <h2 id="metro-h" className="mb-3 flex items-center gap-2 font-display text-[24px] font-bold uppercase text-navy"><Icon name="track" size={22} />Metropolitan tracks</h2>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {rest.map((t) => (
+                <Link key={t.slug} href={`/tracks/${t.slug}/`} className="group flex flex-col gap-2 rounded-[14px] border border-line bg-white p-5 hover:border-navy">
+                  <h3 className="font-display text-[26px] font-bold uppercase leading-none text-navy">{t.name}</h3>
+                  <Facts t={t} />
+                  {t.description && <p className="line-clamp-3 text-[14.5px] leading-relaxed text-[#33415A]">{firstPara(t.description)}</p>}
+                  {!!t.mainEvents?.length && (
+                    <p className="mt-auto flex items-start gap-1.5 border-t border-line pt-2.5 text-[13.5px] text-[#33415A]">
+                      <Icon name="trophy" size={15} className="mt-0.5 shrink-0 text-[#8A6414]" />{t.mainEvents.map((e) => e.name).join(", ")}
+                    </p>
+                  )}
                 </Link>
-                {t.region && <span className="text-[13px] text-muted"> · {t.region}</span>}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+              ))}
+            </div>
+          </section>
+        )}
+
+        {others.length > 0 && (
+          <section aria-labelledby="other-h">
+            <h2 id="other-h" className="mb-3 flex items-center gap-2 font-display text-[24px] font-bold uppercase text-navy"><Icon name="pin" size={22} />Other tracks</h2>
+            <ul className="grid gap-x-6 rounded-[14px] border border-line bg-white px-5 py-2 sm:grid-cols-2 lg:grid-cols-3">
+              {others.map((t) => (
+                <li key={t.slug} className="border-b border-line py-2.5 last:border-b-0">
+                  <Link href={`/tracks/${t.slug}/`} className="font-semibold text-navy hover:text-blue hover:underline">{t.name}</Link>
+                  {t.region && <span className="text-[13.5px] text-[#5B6B85]"> · {t.region}</span>}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </main>
     </div>
   );
 }

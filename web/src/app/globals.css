@@ -857,3 +857,48 @@ body {
 .hl-track .hlpp-baf-records td:nth-child(3){color:#0A5BC4;font-weight:600;white-space:normal}
 .hl-track .hlpp-baf-track-note{margin:14px 0 0;font-size:.75rem;color:#5b6772}
 @media(max-width:1000px){.hl-track .hlpp-baf-track-grid{grid-template-columns:1fr}}
+
+/* Feature race hubs (Strapi pages laid out in their own HTML, data-hl-page="full"):
+   the racing design laid over the page's inline styles, so the content stays as
+   the newsroom wrote it — Barlow type, rounded white cards, condensed headings. */
+.hl-hub,
+.hl-hub [style*="font-family"] { font-family: "Barlow", var(--font-sans) !important; }
+.hl-hub > div > div:first-child { margin-top: 0 !important; }
+.hl-hub [style*="border-top:5px"] {
+  border: 1px solid var(--color-line, #e3e6ec) !important;
+  border-radius: 14px !important;
+  background: #fff !important;
+  padding: 26px 28px !important;
+  margin-bottom: 28px !important;
+}
+.hl-hub [style*="border-top:5px"] > p:first-child { color: #5B6B85 !important; letter-spacing: 0 !important; text-transform: none !important; font-size: 14px !important; font-weight: 600 !important; }
+.hl-hub h2 {
+  font-family: "Barlow Condensed", "Arial Narrow", var(--font-sans) !important;
+  text-transform: uppercase;
+  font-weight: 700 !important;
+  color: #00205E !important;
+  border-bottom: 0 !important;
+  padding-bottom: 0 !important;
+  font-size: 30px !important;
+  line-height: 1.05 !important;
+}
+.hl-hub [style*="border-top:5px"] h2 { font-size: 44px !important; }
+.hl-hub h3 { font-weight: 700 !important; font-size: 21px !important; line-height: 1.2 !important; }
+.hl-hub h3, .hl-hub h3 a { color: #00205E !important; }
+.hl-hub article,
+.hl-hub [style*="border:1px solid"] {
+  border-radius: 14px !important;
+  border-color: #e3e6ec !important;
+  overflow: hidden;
+}
+.hl-hub article { transition: border-color 0.15s; }
+.hl-hub article:hover { border-color: #00205E !important; }
+.hl-hub p { line-height: 1.45; }
+.hl-hub [style*="color:#586579"] { color: #5B6B85 !important; }
+.hl-hub [style*="text-transform:uppercase"][style*="font-size:11px"] { letter-spacing: 0.02em !important; font-size: 12px !important; }
+.hl-hub article a[href]:not(:has(img)):last-child,
+.hl-hub a[style*="font-weight:700"] { color: #1A4BB5 !important; }
+.hl-hub a:hover { text-decoration: underline; }
+.hl-hub a:has(img):hover { text-decoration: none; }
+.hl-hub img { border-radius: 0; }
+.hl-hub table { border-radius: 14px; overflow: hidden; }

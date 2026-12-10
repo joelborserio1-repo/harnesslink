@@ -8,7 +8,8 @@ export default function StaticPageView({ page }: { page: StaticPage }) {
   if (page.body_html && /data-hl-page="full"/.test(page.body_html)) {
     return (
       <div className="wrap my-7">
-        <div dangerouslySetInnerHTML={{ __html: page.body_html }} />
+        {/* hl-hub: the racing design over the page's own inline styles (globals.css). */}
+        <div className="hl-hub" dangerouslySetInnerHTML={{ __html: page.body_html }} />
       </div>
     );
   }

@@ -132,7 +132,11 @@ export function headerMenu(menu: MenuItem[]): MenuItem[] {
   const racing = menu.find((i) => i.title.toLowerCase() === "racing");
   const racingLinks = racing ? flat(racing.items) : [];
   // Feature races: the feature races page plus each race page marked "feature" in Strapi's menu.
-  const features = racingLinks.filter((i) => (i.feature || /feature/i.test(i.title)) && !/calendar/i.test(i.title));
+  // The race of the moment leads the list (now the WA Pacing Cup); the rest keep Strapi's order.
+  const LEAD = /wa-pacing-cup/i;
+  const features = racingLinks
+    .filter((i) => (i.feature || /feature/i.test(i.title)) && !/calendar/i.test(i.title))
+    .sort((a, b) => Number(LEAD.test(b.href ?? "")) - Number(LEAD.test(a.href ?? "")));
   // Only the international calendar; the country calendars are reached from it.
   const calendars = racingLinks.filter((i) => /international/i.test(i.title) && /calendar/i.test(i.title)).slice(0, 1);
   const directory = menu.find((i) => /directory/i.test(i.title) || i.href === "/directory/");
