@@ -41,7 +41,11 @@ export function upcomingFeatures(today: string, limit = 6): Upcoming[] {
     if ([...out.keys()].some((x) => k.includes(x) || x.includes(k))) continue;
     out.set(k, { ...r, name: r.race.replace(/\s*\(Grand Circuit\)/i, ""), expected: false, news: null, days: days(r.date) });
   }
-  return [...out.values()].sort((a, b) => a.date.localeCompare(b.date)).slice(0, limit);
+  // The big races always show (soonest first); the other Group 1s fill the rest by date.
+  const all = [...out.values()].sort((a, b) => a.date.localeCompare(b.date));
+  const big = all.filter((u) => u.news !== null).slice(0, Math.ceil(limit * 0.6));
+  const rest = all.filter((u) => u.news === null).slice(0, limit - big.length);
+  return [...big, ...rest].sort((a, b) => a.date.localeCompare(b.date));
 }
 
 /** "Today", "Tomorrow", "In 9 days", "In 3 weeks", "Expected Mar 2027". */

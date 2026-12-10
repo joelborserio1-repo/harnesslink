@@ -10,7 +10,7 @@ import { formatStakes, today as calendarToday } from "@/lib/raceCalendar";
 const key = (s: string) => s.toLowerCase().replace(/^the\s+/, "").replace(/[^a-z]/g, "");
 
 export default function FeatureStrip({ tracks }: { tracks: TrackPage[] }) {
-  const races = upcomingFeatures(calendarToday(), 6);
+  const races = upcomingFeatures(calendarToday(), 8);
   if (!races.length) return null;
   const events = tracks.flatMap((t) => (t.mainEvents ?? []).map((e) => ({ ...e, track: t })));
   const trackFor = (name: string) => {
@@ -23,7 +23,7 @@ export default function FeatureStrip({ tracks }: { tracks: TrackPage[] }) {
         <h2 id="fr" className="flex items-center gap-2 font-display text-[24px] font-bold uppercase text-navy"><Icon name="trophy" size={24} />Feature races coming up</h2>
         <Link href="/international-race-calendar/" className="flex items-center gap-1 text-[14px] font-bold text-blue hover:underline"><Icon name="calendar" size={15} />Race calendar <Icon name="arrow" size={15} /></Link>
       </div>
-      <ul className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0">
+      <ul className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-2 lg:grid-cols-4 md:overflow-visible md:px-0">
         {races.map((r) => {
           const ev = events.find((e) => key(e.name).includes(key(r.name)) || key(r.name).includes(key(e.name)));
           const track = trackFor(r.track) ?? ev?.track;
