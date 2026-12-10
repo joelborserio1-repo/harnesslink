@@ -17,7 +17,7 @@ export const RACING: RacingCountry[] = [
     name: "Australia",
     flag: "au",
     fields: "/fields/?country=au",
-    results: "https://www.harness.org.au/racing/results/?event=resultsIndex&search_type=daily", // as WordPress, until full results/replays
+    results: "/results/?country=au",
     calendar: "/feature-race-calendar-au/",
   },
   {
@@ -25,7 +25,7 @@ export const RACING: RacingCountry[] = [
     name: "New Zealand",
     flag: "nz",
     fields: "/fields/?country=nz",
-    results: "https://infohorse.hrnz.co.nz/datahrs/results/results.htm", // as WordPress, until full results/replays
+    results: "/results/?country=nz",
     calendar: "/feature-race-calendar-nz/",
   },
   {
