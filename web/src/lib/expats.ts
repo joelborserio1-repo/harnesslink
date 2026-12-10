@@ -52,61 +52,99 @@ const pick = (o: Raw | undefined, ...keys: string[]) => {
   return null;
 };
 
-// One runner from the feed, read defensively: the exact field names are
-// confirmed when the key is issued, so each value tries the likely names.
-function fromFeed(o: Raw): ExpatRun | null {
-  const origin = String(pick(o, "origin", "origin_flag", "bred", "suffix", "horse.origin") ?? "").toUpperCase();
-  const bred: Bred | null = origin.startsWith("NZ") || origin === "N" ? "NZ" : origin.startsWith("AU") || origin === "A" ? "AU" : null;
-  const horse = str(pick(o, "horse_name", "horse.name", "name"));
-  const date = str(pick(o, "meeting_date", "race.meeting_date", "date"));
-  if (!bred || !horse || !date) return null;
-  const country = String(pick(o, "country", "race.country", "meeting.country") ?? "US").toUpperCase();
-  const pos = num(pick(o, "result.position", "position", "finish_position", "placing"));
-  const start = str(pick(o, "start_time", "race.start_time", "post_time"));
-  const tz = str(pick(o, "timezone", "race.timezone", "meeting.timezone")) ?? (country.startsWith("CA") ? "America/Toronto" : "America/New_York");
+// One runner row from the feed. Field names as the route returns them
+// (checked against the live route 10 Dec 2026): race_key, country (US|CA),
+// track, race_number, race_name, start_time (UTC ISO), race_status,
+// runner_key, runner_number, horse_name (with an " A"/" N" suffix),
+// origin_candidate (AU|NZ), match_status, identity_match {verified},
+// driver_name, trainer_name, barrier, win_odds + odds_source,
+// finish_position, last5, tab_form {sire, dam, …}, silk_url.
+const FINAL = /paying|final|result|closed|interim/i;
+function fromFeed(o: Raw): (ExpatRun & { key: string }) | null {
+  const origin = String(pick(o, "origin_candidate") ?? "").toUpperCase();
+  const bred: Bred | null = origin === "NZ" ? "NZ" : origin === "AU" ? "AU" : null;
+  const horse = str(pick(o, "horse_name"))?.replace(/\s+(A|N|AUS|NZ)$/i, "");
+  const start = str(pick(o, "start_time"));
+  if (!bred || !horse || !start) return null;
+  const ca = String(pick(o, "country") ?? "US").toUpperCase().startsWith("CA");
+  const tz = ca ? "America/Toronto" : "America/New_York";
+  const when = new Date(start);
+  const date = when.toLocaleDateString("en-CA", { timeZone: tz }); // YYYY-MM-DD, track local
+  const pos = num(pick(o, "finish_position"));
+  const settled = FINAL.test(String(pick(o, "race_status") ?? ""));
+  const barrier = num(pick(o, "barrier"));
+  const odds = num(pick(o, "win_odds"));
+  const title = (v: string | null) => v && v.toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (_, p: string, c: string) => p + c.toUpperCase());
   return {
+    key: String(pick(o, "runner_key") ?? `${pick(o, "race_key")}-${horse}`),
     horse,
     bred,
-    verified: Boolean(pick(o, "verified", "match_verified", "identity_verified")),
-    sire: str(pick(o, "sire", "sire_name", "horse.sire")),
-    dam: str(pick(o, "dam", "dam_name", "horse.dam")),
-    horse_id: num(pick(o, "national_horse_id", "matched_horse_id", "horse_id")),
-    home_trainer: str(pick(o, "home_trainer", "national.trainer", "last_home_trainer")),
-    country: country.startsWith("CA") ? "CAN" : "USA",
-    track: str(pick(o, "venue", "track", "race.venue", "meeting.venue")) ?? "–",
-    date: date.slice(0, 10),
-    post_time: start && start.includes("T") ? new Date(start).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: tz }).toLowerCase() : start,
-    race_number: num(pick(o, "race_number", "race.race_number", "race.number")) ?? 0,
-    race_name: str(pick(o, "race_name", "race.name")),
-    purse: num(pick(o, "purse", "stakes", "race.purse", "race.stakes_total")),
-    currency: country.startsWith("CA") ? "CAD" : "USD",
-    gait: /trot/i.test(String(pick(o, "gait", "race.gait") ?? "")) ? "trot" : "pace",
-    post: num(pick(o, "barrier", "post", "post_position", "saddlecloth")),
-    driver: str(pick(o, "driver", "driver_name")),
-    trainer: str(pick(o, "trainer", "trainer_name")),
-    odds: str(pick(o, "morning_line", "odds", "win_price")),
-    result: pos ? { position: pos, time: str(pick(o, "result.time", "horse_time", "time")), earnings: num(pick(o, "result.earnings", "stakes_won", "earnings")) } : null,
+    verified: Boolean(pick(o, "identity_match.verified")) || pick(o, "match_status") === "verified",
+    sire: title(str(pick(o, "tab_form.sire"))),
+    dam: title(str(pick(o, "tab_form.dam"))),
+    horse_id: null,
+    home_trainer: null,
+    country: ca ? "CAN" : "USA",
+    track: title(str(pick(o, "track"))) ?? "–",
+    date,
+    post_time: when.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: tz }).toLowerCase(),
+    race_number: num(pick(o, "race_number")) ?? 0,
+    race_name: title(str(pick(o, "race_name"))),
+    purse: null,
+    currency: ca ? "CAD" : "USD",
+    gait: /trot/i.test(String(pick(o, "race_name") ?? "")) ? "trot" : "pace",
+    post: barrier && barrier > 0 ? barrier : num(pick(o, "runner_number")),
+    driver: title(str(pick(o, "driver_name"))),
+    trainer: title(str(pick(o, "trainer_name"))),
+    odds: odds && odds > 0 ? `$${odds.toFixed(2)}` : null,
+    result: settled && pos && pos > 0 ? { position: pos, time: null, earnings: null } : null,
   };
+}
+
+// Sydney calendar dates, offset by days.
+const sydneyDay = (by: number) => new Date(Date.now() + by * 86400000).toLocaleDateString("en-CA", { timeZone: "Australia/Sydney" });
+
+async function page(key: string, date: string, offset: number): Promise<{ rows: Raw[]; more: boolean } | null> {
+  const res = await fetch(`${BASE}/v1/integrations/overseas-runners?limit=100&offset=${offset}&meeting_date=${date}`, {
+    headers: { Accept: "application/json", Authorization: `Bearer ${key}` },
+    next: { revalidate: 1800 },
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!res.ok) return null;
+  const d = (await res.json()) as Raw;
+  return { rows: (d.rows as Raw[]) ?? [], more: Boolean(d.has_more) };
 }
 
 export async function getExpats(): Promise<ExpatsFeed> {
   const key = process.env.EXPATS_API_KEY || process.env.HARNESSLINK_API_KEY;
   if (key) {
     try {
-      const runs: ExpatRun[] = [];
-      for (let offset = 0; offset < 500; offset += 100) {
-        const res = await fetch(`${BASE}/v1/integrations/overseas-runners?limit=100&offset=${offset}`, {
-          headers: { Accept: "application/json", Authorization: `Bearer ${key}` },
-          next: { revalidate: 1800 },
-          signal: AbortSignal.timeout(8000),
-        });
-        if (!res.ok) break;
-        const d = (await res.json()) as Raw | Raw[];
-        const list = (Array.isArray(d) ? d : (pick(d, "items", "results", "data", "runners") as Raw[] | null)) ?? [];
-        for (const o of list) { const r = fromFeed(o); if (r) runs.push(r); }
-        if (list.length < 100) break;
+      // The last week of results and the next few days of entries, one
+      // meeting date (Sydney) at a time.
+      const dates = Array.from({ length: 10 }, (_, i) => sydneyDay(i - 7));
+      const pages = await Promise.all(
+        dates.map(async (date) => {
+          const rows: Raw[] = [];
+          for (let offset = 0; offset < 500; offset += 100) {
+            const p = await page(key, date, offset);
+            if (!p) return offset === 0 ? null : rows;
+            rows.push(...p.rows);
+            if (!p.more) break;
+          }
+          return rows;
+        }),
+      );
+      if (pages.some((p) => p !== null)) {
+        const seen = new Map<string, ExpatRun>();
+        for (const o of pages.flat()) {
+          const r = o && fromFeed(o);
+          if (r && !seen.has(r.key)) {
+            const { key: k, ...run } = r;
+            seen.set(k, run);
+          }
+        }
+        return { updated: new Date().toISOString(), runs: [...seen.values()], sample: false };
       }
-      if (runs.length) return { updated: new Date().toISOString(), runs, sample: false };
     } catch {
       // fall through to the sample
     }

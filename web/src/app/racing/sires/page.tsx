@@ -11,7 +11,7 @@ import { getSires, sireHref } from "@/lib/sires";
 export const dynamic = "force-dynamic";
 
 type Props = { searchParams: Promise<{ q?: string; page?: string }> };
-const PER_PAGE = 60;
+const PER_PAGE = 60; // the route serves at most 100 a page
 
 export async function generateMetadata(): Promise<Metadata> {
   const feed = await getSires();
@@ -27,16 +27,21 @@ const n = (v: number | null) => (v == null ? "–" : v.toLocaleString("en-AU"));
 
 export default async function SiresPage({ searchParams }: Props) {
   const { q = "", page: pageParam } = await searchParams;
-  const [feed, expats] = await Promise.all([getSires(q), getExpats()]);
-
-  const abroad = new Map<string, number>();
-  for (const x of expats.runs) if (x.sire) abroad.set(x.sire.toLowerCase(), (abroad.get(x.sire.toLowerCase()) ?? 0) + 1);
-  const sires = [...feed.sires].sort(
-    (a, b) => (abroad.get(b.name.toLowerCase()) ?? 0) - (abroad.get(a.name.toLowerCase()) ?? 0) || (b.progeny ?? 0) - (a.progeny ?? 0) || a.name.localeCompare(b.name),
-  );
   const page = Math.max(1, parseInt(pageParam || "1", 10) || 1);
-  const pages = Math.max(1, Math.ceil(sires.length / PER_PAGE));
-  const visible = sires.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+  const [feed, expats] = await Promise.all([getSires(q, (page - 1) * PER_PAGE, PER_PAGE), getExpats()]);
+
+  // Sires of the expats racing or recently raced, most runners first.
+  const abroad = new Map<string, { name: string; runs: number; wins: number }>();
+  for (const x of expats.runs) {
+    if (!x.sire) continue;
+    const k = x.sire.toLowerCase();
+    const s = abroad.get(k) ?? { name: x.sire, runs: 0, wins: 0 };
+    s.runs++;
+    if (x.result?.position === 1) s.wins++;
+    abroad.set(k, s);
+  }
+  const top = [...abroad.values()].sort((a, b) => b.wins - a.wins || b.runs - a.runs || a.name.localeCompare(b.name)).slice(0, 9);
+  const sires = feed.sires;
   const href = (p: number) => `/racing/sires/?${new URLSearchParams({ ...(q ? { q } : {}), ...(p > 1 ? { page: String(p) } : {}) })}`;
 
   return (
@@ -65,18 +70,37 @@ export default async function SiresPage({ searchParams }: Props) {
           </p>
         )}
 
+        {!q && page === 1 && top.length > 0 && (
+          <section aria-labelledby="abroad">
+            <h2 id="abroad" className="mb-3 flex items-center gap-2 font-display text-[24px] font-bold uppercase text-navy"><Icon name="flag" size={22} />Sires of this week&apos;s expats</h2>
+            <ol className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+              {top.map((s) => (
+                <li key={s.name}>
+                  <Link href={sireHref(s.name)} className="flex h-full items-center gap-3 rounded-[12px] border border-[#E7C873] bg-[#FFFBF0] p-3.5 hover:border-navy">
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-navy text-white"><Icon name="stable" size={20} /></span>
+                    <span className="min-w-0 flex-1">
+                      <b className="block truncate text-[16px] uppercase text-navy">{s.name}</b>
+                      <span className="text-[13px] text-[#5B6B85]">{s.runs} {s.runs === 1 ? "run" : "runs"} in the US and Canada{s.wins ? ` · ${s.wins} ${s.wins === 1 ? "win" : "wins"}` : ""}</span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+
+        <h2 className="-mb-2 flex items-center gap-2 font-display text-[24px] font-bold uppercase text-navy"><Icon name="list" size={22} />{q ? <>Sires matching &ldquo;{q}&rdquo;</> : "All sires, A to Z"}</h2>
         <p className="text-[15px] text-[#33415A]" aria-live="polite">
-          <b>{sires.length.toLocaleString("en-AU")}</b> {sires.length === 1 ? "sire" : "sires"}
-          {q ? <> matching &ldquo;{q}&rdquo; · <Link href="/racing/sires/" className="font-semibold text-blue hover:underline">Show all</Link></> : ""}
-          {pages > 1 && ` · page ${page} of ${pages}`}
+          {q ? <Link href="/racing/sires/" className="font-semibold text-blue hover:underline">Show all sires</Link> : "Every sire named in the horse records we hold."}
+          {page > 1 && ` · page ${page}`}
         </p>
 
-        {visible.length === 0 ? (
+        {sires.length === 0 ? (
           <p className="rounded-[14px] border border-line bg-white px-5 py-10 text-center text-[15px] text-[#33415A]">No sires match &ldquo;{q}&rdquo;.</p>
         ) : (
           <ol className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-            {visible.map((s) => {
-              const away = abroad.get(s.name.toLowerCase()) ?? 0;
+            {sires.map((s) => {
+              const away = abroad.get(s.name.toLowerCase())?.runs ?? 0;
               return (
                 <li key={s.slug}>
                   <Link href={sireHref(s.name)} className="flex h-full items-center gap-3 rounded-[12px] border border-line bg-white p-3.5 hover:border-navy">
@@ -84,12 +108,12 @@ export default async function SiresPage({ searchParams }: Props) {
                     <span className="min-w-0 flex-1">
                       <b className="block truncate text-[16px] uppercase text-navy">{s.name}</b>
                       <span className="text-[13px] text-[#5B6B85]">
-                        {[s.country, s.foaled && `foaled ${s.foaled}`, s.progeny != null && `${n(s.progeny)} progeny`].filter(Boolean).join(" · ") || "Sire"}
+                        {s.progeny != null ? `${n(s.progeny)} ${s.progeny === 1 ? "horse" : "horses"} in our records` : "Sire"}
                       </span>
                     </span>
                     {away > 0 && (
                       <span className="shrink-0 rounded-[8px] bg-[#FBF3E0] px-2 py-1 text-center text-[12px] font-semibold leading-tight text-[#6B4E00]">
-                        <b className="block text-[16px]">{away}</b>expat{away === 1 ? "" : "s"}
+                        <b className="block text-[16px]">{away}</b>{away === 1 ? "run" : "runs"} abroad
                       </span>
                     )}
                   </Link>
@@ -99,10 +123,10 @@ export default async function SiresPage({ searchParams }: Props) {
           </ol>
         )}
 
-        {pages > 1 && (
+        {(page > 1 || feed.more) && (
           <nav aria-label="Pages" className="flex items-center justify-between text-[15px] font-semibold">
             {page > 1 ? <Link href={href(page - 1)} className="text-blue hover:underline">← Previous</Link> : <span />}
-            {page < pages ? <Link href={href(page + 1)} className="text-blue hover:underline">Next →</Link> : <span />}
+            {feed.more ? <Link href={href(page + 1)} className="text-blue hover:underline">Next →</Link> : <span />}
           </nav>
         )}
 

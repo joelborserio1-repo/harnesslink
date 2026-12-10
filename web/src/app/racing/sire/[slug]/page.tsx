@@ -24,7 +24,7 @@ async function load(slug: string) {
   const name = sire?.name ?? runs[0]?.sire ?? nameFromSlug(slug);
   const news = (await searchArticles(name).catch(() => null))?.articles.slice(0, 6) ?? [];
   if (!sire && !runs.length && !news.length) return null;
-  return { sire, name, runs, news, preview: sample || expats.sample || !sire };
+  return { sire, name, runs, news, sample: sample || expats.sample, preview: sample || expats.sample || !sire };
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -76,13 +76,13 @@ export default async function SirePage({ params }: Props) {
 
   const stats: [string, string | number][] = sire
     ? [
-        ["Progeny", n(sire.progeny)],
-        ["Starters", n(sire.starters)],
-        ["Winners", n(sire.winners)],
-        ["Progeny earnings", usd(sire.earnings)],
+        ["Horses in our records", n(sire.progeny)],
+        ...(sire.starters != null ? ([["Starters", n(sire.starters)]] as [string, string][]) : []),
+        ...(sire.winners != null ? ([["Winners", n(sire.winners)]] as [string, string][]) : []),
+        ...(sire.earnings != null ? ([["Progeny earnings", usd(sire.earnings)]] as [string, string][]) : []),
       ]
     : [];
-  stats.push(["Expats this week", upcoming.length], ["Expat wins", wins]);
+  stats.push(["Expats racing", upcoming.length], ["Wins abroad, last 7 days", wins]);
 
   return (
     <div className="font-['Barlow',sans-serif] bg-[#F7F6F2]">
@@ -113,7 +113,7 @@ export default async function SirePage({ params }: Props) {
         {d.preview && (
           <p className="flex items-center gap-2 rounded-[12px] border border-[#E7C873] bg-[#FFF8E5] px-4 py-3 text-[14.5px] text-[#6B4E00]">
             <Icon name="note" size={18} />
-            {sire ? "Preview. The overseas feeds aren't connected yet, so runners shown here are sample data." : `${name} isn't in our sires data yet; this page shows what we do have.`}
+            {d.sample ? "Preview. The overseas feeds aren't connected yet, so runners shown here are sample data." : `${name} isn't in our sires data yet; this page shows what we do have.`}
           </p>
         )}
 

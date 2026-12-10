@@ -137,7 +137,7 @@ export default async function ExpatsPage({ searchParams }: Props) {
                         {x.odds && (
                           <span className="text-right">
                             <span className="block rounded-[10px] bg-[#E8ECF4] px-2.5 py-1.5 text-[16px] font-bold tabular-nums text-navy">{x.odds}</span>
-                            <span className="text-[11px] text-muted">Morning line</span>
+                            <span className="text-[11px] text-muted">Win, fixed</span>
                           </span>
                         )}
                       </div>
