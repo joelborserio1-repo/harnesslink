@@ -10,8 +10,8 @@ import TracksMenu, { TracksMobileList, type TrackLink } from "@/components/heade
 // or keyboard (useDropdown). Computers only; phones use MobileNav.
 
 const ITEM = "font-ui flex h-16 items-center gap-1.5 whitespace-nowrap px-3 text-[15px] font-semibold uppercase tracking-[0.04em] text-white hover:text-white/75 xl:px-4";
-const SUB = "font-ui flex items-center gap-2.5 whitespace-nowrap px-5 py-2.5 text-[15px] font-medium text-white hover:bg-white/10";
-const GROUP = "font-ui block px-5 pb-1 pt-3 text-[12px] font-semibold uppercase tracking-[0.08em] text-amber";
+const SUB = "font-['Barlow',sans-serif] flex items-center gap-2.5 whitespace-nowrap px-5 py-2.5 text-[16.5px] font-medium text-white hover:bg-white/10";
+const GROUP = "font-['Barlow',sans-serif] block px-5 pb-1 pt-3 text-[12.5px] font-semibold uppercase tracking-[0.08em] text-amber";
 
 // A dropdown entry: a link, or a group (e.g. Feature Races) shown as a small
 // heading over its own links, indented.
@@ -117,8 +117,8 @@ export function MobileNav({ menu, signedIn, tracks = [] }: { menu: MenuItem[]; s
                             key={`${child.title}-${j}`}
                             child={child}
                             onPick={close}
-                            link="font-ui flex items-center gap-2.5 py-2 pl-3 text-[15px] text-white/90"
-                            group="font-ui block pb-1 pl-3 pt-3 text-[12px] font-semibold uppercase tracking-[0.08em] text-amber"
+                            link="font-['Barlow',sans-serif] flex items-center gap-2.5 py-2 pl-3 text-[16.5px] text-white/90"
+                            group="font-['Barlow',sans-serif] block pb-1 pl-3 pt-3 text-[12.5px] font-semibold uppercase tracking-[0.08em] text-amber"
                           />
                         ))}
                       </div>
