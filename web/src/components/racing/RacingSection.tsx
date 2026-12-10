@@ -7,10 +7,10 @@ import type { RacingView } from "@/lib/racingLinks";
 // /fields/ and /results/: one page each, the country a filter on it. Australia
 // and New Zealand come from our racing data; for the others the page points to
 // the official source, without leaving the section.
-export default async function RacingSection({ view, country, date }: { view: RacingView; country?: string; date?: string }) {
+export default async function RacingSection({ view, country, date, meeting }: { view: RacingView; country?: string; date?: string; meeting?: string }) {
   const remembered = (await cookies()).get(COUNTRY_COOKIE)?.value;
   const c = pickCountry(RACING_COUNTRIES, country, remembered, "au");
-  if (c.racing) return <DayBoard country={c.racing} view={view} asked={date} />;
+  if (c.racing) return <DayBoard country={c.racing} view={view} asked={date} meeting={meeting} />;
   return (
     <>
       <RacingBar country={c.key} view={view} />
