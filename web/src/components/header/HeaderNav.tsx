@@ -18,9 +18,9 @@ const GROUP = "font-ui block px-5 pb-1 pt-3 text-[12px] font-semibold uppercase 
 function DropdownEntry({ child, onPick, link, group }: { child: MenuItem; onPick: () => void; link: string; group: string }) {
   if (!child.items.length) return <MenuLink item={child} role="menuitem" onClick={onPick} className={link} />;
   return (
-    <div role="group" aria-label={child.title}>
+    <div role="group" aria-label={child.title} className="mt-2 border-t border-white/15 pt-1">
       <span className={group}>{child.title}</span>
-      <div className="pl-3">
+      <div>
         {child.items.map((g, k) => (
           <MenuLink key={`${g.title}-${k}`} item={g} role="menuitem" onClick={onPick} className={link} />
         ))}

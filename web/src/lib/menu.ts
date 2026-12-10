@@ -133,7 +133,8 @@ export function headerMenu(menu: MenuItem[]): MenuItem[] {
   const racingLinks = racing ? flat(racing.items) : [];
   // Feature races: the feature races page plus each race page marked "feature" in Strapi's menu.
   const features = racingLinks.filter((i) => (i.feature || /feature/i.test(i.title)) && !/calendar/i.test(i.title));
-  const calendars = racingLinks.filter((i) => /calendar/i.test(i.title));
+  // Only the international calendar; the country calendars are reached from it.
+  const calendars = racingLinks.filter((i) => /international/i.test(i.title) && /calendar/i.test(i.title)).slice(0, 1);
   const directory = menu.find((i) => /directory/i.test(i.title) || i.href === "/directory/");
   const top: MenuItem[] = directory ? [{ ...directory, items: [] as MenuItem[] }] : [];
   // The Insider, Tracks, Podcasts and Writers are kept off the bar, under More.
@@ -153,7 +154,7 @@ export function headerMenu(menu: MenuItem[]): MenuItem[] {
         : [];
   return [
     link("News", "/news/"),
-    heading("Racing", [link("Fields", "/fields/"), link("Results", "/results/"), link("Southern Exports", "/racing/exports/"), ...featureItem, ...calendars]),
+    heading("Racing", [link("Fields", "/fields/"), link("Results", "/results/"), link("Southern Exports", "/racing/exports/"), ...calendars, ...featureItem]),
     ...top,
     ...(more.length ? [heading("More", more)] : []),
   ];
