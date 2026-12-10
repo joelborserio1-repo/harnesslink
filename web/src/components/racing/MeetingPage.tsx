@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Silk from "@/components/racing/Silk";
+import RaceTabs, { type RaceTab } from "@/components/racing/RaceTabs";
 import Icon, { Fact } from "@/components/racing/icons";
 import { FormDots, RaceFacts, priceOf, startsIn } from "@/components/racing/raceBits";
 import { byNumber, finishOrder, firstToRun, isResult, margin, meetingHref, nameCase, placings } from "@/components/racing/board";
@@ -8,7 +9,7 @@ import { hlViews } from "@/lib/hlComment";
 import { pct, type FormBook, type PersonForm, type Tally } from "@/lib/runnerForm";
 import { dayHref, dayLabel, dividendLines, horseHref, money, ordinal, personHref, raceClock, raceHref, raceTime, youtubeId, type RacingView } from "@/lib/racingLinks";
 
-// One meeting: a sticky race picker, then each race as a card. Fields show
+// One meeting: sticky race tabs showing one race at a time (RaceTabs). Fields show
 // every runner as a card (silks, form dots, barrier, trainer, driver, price);
 // results show the first three on a podium, then the rest of the field and
 // the race facts. Horses, trainers and drivers link to their profiles.
@@ -19,6 +20,17 @@ export default function MeetingPage({ m, view, details, book }: { m: Meeting; vi
   const done = m.races.filter(isResult).length;
   const track = m.races.map((r) => details.get(r.id)?.track_condition).find(Boolean);
   const first = m.races[0], last = m.races.at(-1);
+  // Race tabs: the next to run opens first on Fields, the latest result on Results.
+  const tabs: RaceTab[] = m.races.map((r) => {
+    const res = isResult(r);
+    return {
+      n: r.race_number,
+      sub: res ? (view === "results" ? (placings(details.get(r.id))?.replaceAll(",", "-") ?? "Result") : "Result") : raceTime(r.start_time, m.timezone),
+      tone: r.id === nextId ? "next" : res ? "done" : "open",
+    };
+  });
+  const lastDone = m.races.filter(isResult).at(-1);
+  const initial = (view === "results" ? lastDone : m.races.find((r) => r.id === nextId))?.race_number ?? m.races[0]?.race_number ?? 1;
   const tab = (active: boolean) =>
     `flex h-10 items-center gap-2 rounded-[9px] px-4 text-[15px] font-semibold ${active ? "bg-white text-navy shadow-[0_1px_3px_rgba(0,32,94,0.18)]" : "text-[#4A5670] hover:text-navy"}`;
 
@@ -50,23 +62,7 @@ export default function MeetingPage({ m, view, details, book }: { m: Meeting; vi
         </div>
       </header>
 
-      <nav aria-label="Races" className="sticky top-0 z-20 border-b border-line bg-white/95 backdrop-blur">
-        <div className="wrap flex gap-1.5 overflow-x-auto py-2 [scrollbar-width:none]">
-          {m.races.map((r) => {
-            const res = isResult(r);
-            const sub = res ? (view === "results" ? (placings(details.get(r.id))?.replaceAll(",", "-") ?? "Result") : "Result") : raceTime(r.start_time, m.timezone);
-            return (
-              <a key={r.id} href={`#r${r.race_number}`}
-                className={`flex min-w-[66px] shrink-0 flex-col items-center rounded-[10px] px-2 py-1.5 ${r.id === nextId ? "bg-[#D9A53A] text-[#1d1500]" : res ? "bg-[#E7F3EC] text-[#155C34]" : "bg-[#EEF1F6] text-navy"} hover:ring-2 hover:ring-navy/30`}>
-                <span className="text-[15px] font-bold">R{r.race_number}</span>
-                <span className="text-[12px] tabular-nums opacity-80">{sub}</span>
-              </a>
-            );
-          })}
-        </div>
-      </nav>
-
-      <main className="wrap flex flex-col gap-6 py-6">
+      <RaceTabs tabs={tabs} initial={initial}>
         {m.races.map((r) => {
           const d = details.get(r.id);
           return (
@@ -76,8 +72,8 @@ export default function MeetingPage({ m, view, details, book }: { m: Meeting; vi
             </section>
           );
         })}
-        <p className="text-[12px] text-muted">Fields and results from HRA, HRNZ and TAB, stored by HarnessLink. Prices are TAB fixed odds and can change. Gamble responsibly.</p>
-      </main>
+      </RaceTabs>
+      <p className="wrap pb-8 text-[12px] text-muted">Fields and results from HRA, HRNZ and TAB, stored by HarnessLink. Prices are TAB fixed odds and can change. Gamble responsibly.</p>
     </div>
   );
 }
