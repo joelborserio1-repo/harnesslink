@@ -30,7 +30,7 @@ export function RaceFacts({ r, compact }: { r: RaceSummary; compact?: boolean })
 
 /** Last starts as dots, oldest to latest: green win, blue placing, grey otherwise. */
 export function FormDots({ form, max = 6 }: { form: string | null; max?: number }) {
-  if (!form) return <span className="text-[12px] text-muted">First start</span>;
+  if (!form) return <span className="text-[12px] text-muted">Form unavailable</span>;
   const marks = form.replace(/\s/g, "").slice(-max).split("");
   return (
     <span className="flex items-center gap-1" aria-label={`Recent form ${form}`} title={`Form ${form}`}>

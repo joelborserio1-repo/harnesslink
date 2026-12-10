@@ -138,7 +138,7 @@ function Rec({ label, t, title }: { label: string; t: Tally | undefined; title: 
   return (
     <span className="whitespace-nowrap" title={title}>
       <span className="text-[#5B6B85]">{label}</span>{" "}
-      <b className="tabular-nums text-ink">{t.starts}: {t.wins}-{t.places - t.wins}</b>{" "}
+      <b className="tabular-nums text-ink">{t.starts}: {t.wins}-{t.places}</b>{" "}
       <span className="tabular-nums text-[#5B6B85]">W {pct(t.wins, t.starts)} · P {pct(t.places, t.starts)}</span>
     </span>
   );
@@ -188,7 +188,7 @@ export function FieldBody({ r, d, meetingId, book }: { r: RaceSummary; d?: RaceD
                   <Rec label="Last 14" t={h?.last14} title="Starts: wins-placings, win and place strike rate, last 14 starts" />
                   {h?.last && (
                     <span className="text-[#33415A]">
-                      Last start <b>{h.last.position ? ordinal(h.last.position) : (h.last.placing || "–")}</b> {h.last.venue}{h.daysSince != null ? ` · ${h.daysSince}d ago` : ""}
+                      Last start <b>{h.last.position ? ordinal(h.last.position) : (h.last.placing || "–")}</b> {h.last.venue}{h.daysSince != null ? ` · ${h.daysSince}d before meeting` : ""}
                     </span>
                   )}
                 </span>
