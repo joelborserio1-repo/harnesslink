@@ -53,7 +53,7 @@ const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : type
 
 // One sire row, as the route returns it (checked 10 Dec 2026): name
 // (upper case), official_id, recorded_progeny_count, identity_status, source.
-const title = (v: string) => v.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (_, p: string, c: string) => p + c.toUpperCase());
+const title = (v: string) => v.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (_, p: string, c: string) => p + c.toUpperCase()).replace(/\(([a-z]{2,3})\)/g, (_, c: string) => `(${c.toUpperCase()})`);
 function fromFeed(o: Raw): Sire | null {
   const name = str(pick(o, "name"));
   if (!name) return null;

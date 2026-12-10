@@ -77,7 +77,7 @@ function fromFeed(o: Raw): (ExpatRun & { key: string }) | null {
   const settled = FINAL.test(String(pick(o, "race_status") ?? ""));
   const barrier = num(pick(o, "barrier"));
   const odds = num(pick(o, "win_odds"));
-  const title = (v: string | null) => v && v.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (_, p: string, c: string) => p + c.toUpperCase());
+  const title = (v: string | null) => v && v.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (_, p: string, c: string) => p + c.toUpperCase()).replace(/\(([a-z]{2,3})\)/g, (_, c: string) => `(${c.toUpperCase()})`);
   return {
     key: String(pick(o, "runner_key") ?? `${pick(o, "race_key")}-${horse}`),
     horse,
