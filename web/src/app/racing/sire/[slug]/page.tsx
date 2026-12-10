@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import Icon from "@/components/racing/icons";
 import { articlePath, searchArticles } from "@/lib/api";
-import { getExpats, isRecent, isUpcoming, type ExpatRun } from "@/lib/expats";
+import { getExpats, isRecent, isThisWeek, type ExpatRun } from "@/lib/expats";
 import { getSire, nameFromSlug, sireSlug } from "@/lib/sires";
 import { dayLabel, horseHref } from "@/lib/racingLinks";
 
@@ -71,7 +71,7 @@ export default async function SirePage({ params }: Props) {
   const d = await load((await params).slug);
   if (!d) notFound();
   const { sire, name, runs, news } = d;
-  const upcoming = runs.filter((x) => isUpcoming(x)).sort((a, b) => a.date.localeCompare(b.date));
+  const upcoming = runs.filter((x) => isThisWeek(x)).sort((a, b) => a.date.localeCompare(b.date));
   const results = runs.filter((x) => isRecent(x)).sort((a, b) => b.date.localeCompare(a.date));
   const wins = results.filter((x) => x.result!.position === 1).length;
 

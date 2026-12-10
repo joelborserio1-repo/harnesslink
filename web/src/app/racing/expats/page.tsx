@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Icon from "@/components/racing/icons";
-import { getExpats, isRecent, isUpcoming, type Bred, type ExpatRun } from "@/lib/expats";
+import { getExpats, isRecent, isThisWeek, type Bred, type ExpatRun } from "@/lib/expats";
 import { dayLabel, horseHref } from "@/lib/racingLinks";
 import { sireHref } from "@/lib/sires";
 
@@ -53,7 +53,7 @@ export default async function ExpatsPage({ searchParams }: Props) {
   const view = sp.view === "results" ? "results" : "upcoming";
   const bred: Bred | null = sp.bred === "AU" || sp.bred === "NZ" ? sp.bred : null;
   const runs = feed.runs.filter((x) => !bred || x.bred === bred);
-  const upcoming = runs.filter((x) => isUpcoming(x)).sort((a, b) => a.date.localeCompare(b.date) || a.track.localeCompare(b.track) || a.race_number - b.race_number);
+  const upcoming = runs.filter((x) => isThisWeek(x)).sort((a, b) => a.date.localeCompare(b.date) || a.track.localeCompare(b.track) || a.race_number - b.race_number);
   const results = runs.filter((x) => isRecent(x)).sort((a, b) => b.date.localeCompare(a.date) || a.result!.position - b.result!.position);
   const wins = results.filter((x) => x.result!.position === 1);
 
@@ -119,7 +119,7 @@ export default async function ExpatsPage({ searchParams }: Props) {
 
         {view === "upcoming" ? (
           days.length === 0 ? (
-            <p className="rounded-[14px] bg-white px-5 py-10 text-center text-[15px] text-muted">No expats entered this week yet.</p>
+            <p className="rounded-[14px] bg-white px-5 py-10 text-center text-[15px] text-muted">No expats entered for the next week yet. Fields usually land in the feed the day before.</p>
           ) : (
             days.map((d) => (
               <section key={d} aria-label={dayLabel(d, { weekday: "long", day: "numeric", month: "long" })}>
@@ -134,7 +134,11 @@ export default async function ExpatsPage({ searchParams }: Props) {
                           <div className="flex flex-wrap items-center gap-2"><Horse x={x} /><BredMark bred={x.bred} verified={x.verified} /></div>
                           {x.sire && <p className="mt-0.5 text-[13.5px] text-[#5B6B85]">by <Link href={sireHref(x.sire)} className="font-semibold text-[#33415A] hover:text-blue hover:underline">{x.sire}</Link>{x.dam ? ` out of ${x.dam}` : ""}</p>}
                         </div>
-                        {x.odds && (
+                        {x.result ? (
+                          <span className="text-right">
+                            <span className={`grid h-11 w-11 place-items-center rounded-full text-[14px] font-bold ${x.result.position === 1 ? "bg-[#D9A53A] text-[#1d1500]" : "bg-[#EEF1F6] text-navy"}`}>{ordinal(x.result.position)}</span>
+                          </span>
+                        ) : x.odds && (
                           <span className="text-right">
                             <span className="block rounded-[10px] bg-[#E8ECF4] px-2.5 py-1.5 text-[16px] font-bold tabular-nums text-navy">{x.odds}</span>
                             <span className="text-[11px] text-muted">Win, fixed</span>
@@ -143,7 +147,7 @@ export default async function ExpatsPage({ searchParams }: Props) {
                       </div>
                       <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-[13.5px] text-[#33415A]">
                         <span className="flex items-center gap-1.5"><Icon name="pin" size={15} className="text-[#5B6B85]" /><b>{x.track}</b> · {COUNTRY[x.country] ?? x.country}</span>
-                        <span className="flex items-center gap-1.5"><Icon name="clock" size={15} className="text-[#5B6B85]" />R{x.race_number}{x.post_time ? ` · ${x.post_time} local` : ""}</span>
+                        <span className="flex items-center gap-1.5"><Icon name="clock" size={15} className="text-[#5B6B85]" />R{x.race_number}{x.post_time ? ` · ${x.post_time} Sydney` : ""}</span>
                         {x.post && <span className="flex items-center gap-1.5"><Icon name="gate" size={15} className="text-[#5B6B85]" />Post {x.post}</span>}
                         {x.purse && <span className="flex items-center gap-1.5"><Icon name="coins" size={15} className="text-[#5B6B85]" />{money(x.purse, x.currency)}</span>}
                       </div>

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Icon from "@/components/racing/icons";
-import { getExpats, isRecent, isUpcoming } from "@/lib/expats";
+import { getExpats, isRecent, isThisWeek } from "@/lib/expats";
 import { getSires, sireHref } from "@/lib/sires";
 
 // /racing/sires/: every sire in Alytica's sires feed (sires found in the
@@ -33,7 +33,7 @@ export default async function SiresPage({ searchParams }: Props) {
   // Sires of the expats racing or recently raced, most runners first.
   const abroad = new Map<string, { name: string; runs: number; wins: number }>();
   for (const x of expats.runs) {
-    if (!x.sire || !(isUpcoming(x) || isRecent(x))) continue;
+    if (!x.sire || !(isThisWeek(x) || isRecent(x))) continue;
     const k = x.sire.toLowerCase();
     const s = abroad.get(k) ?? { name: x.sire, runs: 0, wins: 0 };
     s.runs++;

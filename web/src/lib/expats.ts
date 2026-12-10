@@ -115,6 +115,14 @@ export function isUpcoming(x: ExpatRun, now = Date.now()): boolean {
   return !/scratch|reserve|abandon|cancel/i.test(`${x.race_status ?? ""} ${x.betting_status ?? ""}`);
 }
 
+// On the card this week: today (Sydney) and the next seven days, already run
+// or not, minus scratchings. Today's runners stay up all day with their
+// placing once the race is in.
+export function isThisWeek(x: ExpatRun, now = Date.now()): boolean {
+  if (x.date < sydneyDay(0, now) || x.date > sydneyDay(7, now)) return false;
+  return !/scratch|reserve|abandon|cancel/i.test(`${x.race_status ?? ""} ${x.betting_status ?? ""}`);
+}
+
 // A result from the last seven days.
 export function isRecent(x: ExpatRun, now = Date.now()): boolean {
   return Boolean(x.result) && x.date >= sydneyDay(-7, now) && x.date <= sydneyDay(0, now);
