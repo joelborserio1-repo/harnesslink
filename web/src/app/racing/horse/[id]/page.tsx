@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import Silk from "@/components/racing/Silk";
 import { nameCase } from "@/components/racing/board";
 import { Place, ProfileHeader, WinRing, card, cardTitle, daysSince, page, pct, record, tally, td, th, type Tally } from "@/components/racing/profile";
+import Icon from "@/components/racing/icons";
+import { articlePath, searchArticles } from "@/lib/api";
 import { getHorse, getRace, type RunLine } from "@/lib/harnesslink";
 import { dayLabel, money, personHref, raceClock, raceHref, todayIn, youtubeId } from "@/lib/racingLinks";
 
@@ -39,7 +41,10 @@ export default async function HorsePage({ params }: Props) {
   const past = h.runs.filter((r) => !upcoming.includes(r) && !r.scratched).sort((a, b) => b.meeting_date.localeCompare(a.meeting_date));
   const ran = past.filter((r) => r.placing);
   const latest = ran[0];
-  const latestRace = latest ? await getRace(latest.race_id, true) : null;
+  const [latestRace, news] = await Promise.all([
+    latest ? getRace(latest.race_id, true) : null,
+    searchArticles(h.name).then((s) => s.articles.slice(0, 4)).catch(() => []),
+  ]);
   const replay = latestRace && youtubeId(latestRace.video_url) ? `${raceHref(latestRace.id)}#replay` : null;
 
   // HRNZ's career figures when we have them (whole career), else what we hold.
@@ -100,8 +105,19 @@ export default async function HorsePage({ params }: Props) {
             <WinRing title={`Last ${last12.starts || ""} starts`} t={last12} footer={<><span>{record(last12)}</span><span>{money(last12.stakes) ?? ""}</span></>} />
           </div>
 
-          <section className={card}>
-            <div className="flex items-baseline justify-between px-4 pt-4"><h2 className={cardTitle}>Form and results</h2><span className="text-[13px] text-muted">{ran.length} starts in our data</span></div>
+          <details className={`${card} group`}>
+            <summary className="flex cursor-pointer list-none items-center gap-3 p-4 [&::-webkit-details-marker]:hidden">
+              <h2 className={cardTitle}>Form and results</h2>
+              <span className="hidden items-center gap-1 sm:flex" aria-hidden="true">
+                {ran.slice(0, 6).map((r) => (
+                  <span key={r.race_id} className={`grid h-6 w-6 place-items-center rounded-full text-[11px] font-bold ${r.position === 1 ? "bg-[#1E7B45] text-white" : r.position && r.position <= 3 ? "bg-[#DCE7FB] text-[#1A4BB5]" : "bg-[#EEF0F3] text-[#7A8190]"}`}>{r.position ?? r.placing ?? "–"}</span>
+                ))}
+              </span>
+              <span className="ml-auto flex items-center gap-2 text-[13.5px] font-semibold text-blue">
+                <span className="group-open:hidden">Show all {past.length} runs</span><span className="hidden group-open:inline">Hide</span>
+                <svg viewBox="0 0 24 24" className="h-5 w-5 transition group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+              </span>
+            </summary>
             {past.length ? (
               <>
                 <div className="mt-3 hidden overflow-x-auto md:block">
@@ -149,7 +165,7 @@ export default async function HorsePage({ params }: Props) {
             ) : (
               <p className="px-4 py-8 text-center text-sm text-muted">No runs in our data yet.</p>
             )}
-          </section>
+          </details>
 
           {(byDistance.length > 0 || byTrack.length > 0) && (
             <div className="grid gap-4 md:grid-cols-2">
@@ -165,6 +181,32 @@ export default async function HorsePage({ params }: Props) {
               ))}
             </div>
           )}
+          <section>
+            <div className="mb-3 flex items-baseline justify-between gap-3">
+              <h2 className="flex items-center gap-2 font-display text-[22px] font-bold uppercase text-navy"><Icon name="note" size={22} />In the news</h2>
+              <Link href={`/search/?q=${encodeURIComponent(h.name)}`} className="text-[14px] font-semibold text-blue hover:underline">All stories ›</Link>
+            </div>
+            {news.length === 0 ? (
+              <p className={`${card} px-4 py-5 text-[14.5px] text-muted`}>No HarnessLink stories mention {h.name} yet.</p>
+            ) : (
+              <ul className="grid gap-3 sm:grid-cols-2">
+                {news.map((a) => (
+                  <li key={a.id}>
+                    <Link href={articlePath(a.slug)} className={`${card} flex h-full gap-3 p-3 hover:border-navy`}>
+                      {a.image?.src && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={a.image.src} alt="" loading="lazy" className="h-[72px] w-[96px] shrink-0 rounded-[8px] object-cover" />
+                      )}
+                      <span className="min-w-0">
+                        <b className="line-clamp-2 text-[15px] leading-snug text-ink">{a.title}</b>
+                        {a.published_at && <span className="mt-1 block text-[12.5px] text-muted">{dayLabel(a.published_at.slice(0, 10), { day: "numeric", month: "short", year: "numeric" })}</span>}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         </div>
 
         <aside className="flex flex-col gap-4">
