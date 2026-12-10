@@ -1,5 +1,8 @@
 import Link from "next/link";
 import RacingBar from "@/components/racing/RacingBar";
+import { SkyIcon } from "@/components/analysis/RaceWeather";
+import { listTracks } from "@/lib/api";
+import { sky, trackWeather } from "@/lib/trackWeather";
 import Silk from "@/components/racing/Silk";
 import Icon from "@/components/racing/icons";
 import { RaceFacts, ReplayMark, favourite, isAhead, priceOf, startsIn, trackColour, winnerOf } from "@/components/racing/raceBits";
@@ -31,7 +34,7 @@ export default async function DayBoard({ country, view, asked, meeting }: { coun
 
   const meetings = await getMeetingsOn(c.code, date);
   const ids = meetings.flatMap((m) => m.races.map((r) => r.id));
-  const details = await getRaces(ids, view === "results");
+  const [details, weather] = await Promise.all([getRaces(ids, view === "results"), meetingWeather(meetings, date)]);
   const colourOf = new Map(meetings.map((m, i) => [m.id, trackColour(i)]));
   const tz = c.tz;
   const all: Row[] = meetings.flatMap((m) => m.races.map((r) => ({ r, m, colour: colourOf.get(m.id)!, d: details.get(r.id) })));
@@ -87,6 +90,7 @@ export default async function DayBoard({ country, view, asked, meeting }: { coun
                       <span className="flex min-w-[150px] items-center gap-2.5">
                         <span aria-hidden="true" className="h-7 w-1.5 rounded-full" style={{ background: colourOf.get(m.id) }} />
                         <b className="font-display text-[24px] uppercase leading-none text-navy">{m.venue}</b>
+                        <Wx w={weather.get(m.id)} />
                       </span>
                       <span className="flex flex-wrap gap-x-4 gap-y-1 text-[14px] text-[#5B6B85]">
                         <span className="flex items-center gap-1.5"><Icon name="list" size={15} />{m.races.length} races</span>
@@ -201,5 +205,51 @@ function TimelineRow({ x, view, isNext, tz }: { x: Row; view: RacingView; isNext
         </span>
       </Link>
     </li>
+  );
+}
+
+type Wx = { code: number | null; temp: number | null; wind: number | null; rain: number | null };
+
+// Weather at each meeting's track (Open-Meteo, as on the Tracks pages): now for
+// today's meetings, the day's forecast for later days. Tracks are matched by the
+// TAB venue names the newsroom keeps on each Track. Fail-soft: no weather shown.
+async function meetingWeather(meetings: Meeting[], date: string): Promise<Map<number, Wx>> {
+  const out = new Map<number, Wx>();
+  const tracks = await listTracks().catch(() => []);
+  await Promise.all(
+    meetings.map(async (m) => {
+      const v = m.venue.trim().toLowerCase();
+      const t = tracks.find((t) => t.name.toLowerCase() === v || String(t.venueNames || "").split(",").some((n) => n.trim().toLowerCase() === v));
+      const lat = Number(t?.latitude), lng = Number(t?.longitude);
+      if (!t || !Number.isFinite(lat) || !Number.isFinite(lng) || !(lat || lng)) return;
+      const w = await trackWeather(lat, lng);
+      if (!w) return;
+      const day = w.days.find((d) => d.date === date);
+      if (date === w.days[0]?.date) out.set(m.id, { code: w.now.code, temp: w.now.temp, wind: w.now.wind, rain: day?.rainChance ?? null });
+      else if (day) out.set(m.id, { code: day.code, temp: day.max, wind: day.wind, rain: day.rainChance });
+    }),
+  );
+  return out;
+}
+
+function Wx({ w }: { w: Wx | undefined }) {
+  if (!w || w.temp == null) return null;
+  const label = `${sky(w.code)}, ${Math.round(w.temp)} degrees${w.wind != null ? `, wind ${Math.round(w.wind)} km/h` : ""}${w.rain != null && w.rain >= 30 ? `, ${w.rain}% chance of rain` : ""}`;
+  return (
+    <span className="ml-1 flex items-center gap-2.5 text-[14px] font-semibold text-[#33415A]" title={label} aria-label={label} role="img">
+      <span className="flex items-center gap-1"><SkyIcon code={w.code} size={26} />{Math.round(w.temp)}&deg;</span>
+      {w.wind != null && (
+        <span className="flex items-center gap-1 font-normal text-[#5B6B85]">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M3 9h11a3 3 0 1 0-3-3M3 15h15a3 3 0 1 1-3 3M3 12h8" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+          {Math.round(w.wind)} km/h
+        </span>
+      )}
+      {w.rain != null && w.rain >= 30 && (
+        <span className="flex items-center gap-1 font-normal text-[#1A4BB5]">
+          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z" fill="currentColor" /></svg>
+          {w.rain}%
+        </span>
+      )}
+    </span>
   );
 }
