@@ -39,9 +39,6 @@ const nextConfig: NextConfig = {
     // the iOS layout and everything else the web layout. Two-segment paths, so
     // they can never shadow a root-level article slug.
     const PROTOTYPES: [string, string][] = [
-      ["/horse/birdsong/", "horse"],
-      ["/trainer/kerryann-morris/", "trainer"],
-      ["/driver/robert-morris/", "driver"],
       ["/runner-index/menangle/", "runner-index"],
     ];
     const MOBILE_UA = ".*(iPhone|iPod|Android.*Mobile|Mobile Safari|Windows Phone).*";
