@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Icon from "@/components/racing/icons";
 import {
   COUNTRY_NAMES,
   SCOPES,
@@ -31,8 +32,8 @@ type SearchParams = Record<string, string | string[] | undefined>;
 function Select({ name, label, value, children }: { name: string; label: string; value: string; children: React.ReactNode }) {
   return (
     <label className="flex min-w-0 flex-col gap-1">
-      <span className="kicker !text-muted">{label}</span>
-      <select name={name} defaultValue={value} className="border border-line bg-white px-2.5 py-2 text-[14px] text-ink">
+      <span className="text-[13px] text-[#5B6B85]">{label}</span>
+      <select name={name} defaultValue={value} className="h-11 rounded-[10px] border border-line bg-white px-3 text-[15px] text-ink focus:border-navy focus:outline-none">
         {children}
       </select>
     </label>
@@ -43,20 +44,17 @@ function Grade({ grade }: { grade: string }) {
   if (!grade) return null;
   const tone =
     grade === "G1"
-      ? "bg-accent text-white"
+      ? "bg-[#D9A53A] text-[#1d1500]"
       : grade === "G2"
         ? "bg-navy text-white"
         : grade === "G3"
-          ? "border border-navy text-navy"
-          : "border border-line text-muted";
+          ? "bg-[#DCE7FB] text-[#1A4BB5]"
+          : "bg-[#EEF0F3] text-[#5B6B85]";
   // One fixed width so race names line up; long grades are abbreviated
-  // (full name on hover), as on the old calendar.
+  // (full name on hover).
   const short = SHORT[grade] ?? (grade.length > 3 ? grade.slice(0, 3) : grade);
   return (
-    <span
-      title={NAMES[grade] ?? grade}
-      className={`font-ui inline-flex h-[18px] w-[28px] shrink-0 items-center justify-center text-[10px] font-bold leading-none tracking-[0.02em] ${tone}`}
-    >
+    <span title={NAMES[grade] ?? grade} className={`inline-flex h-5 w-[30px] shrink-0 items-center justify-center rounded-[6px] text-[11px] font-bold leading-none ${tone}`}>
       {short}
     </span>
   );
@@ -105,11 +103,11 @@ const rank = (r: Race) => ({ G1: 0, G2: 1, G3: 2, Listed: 3 })[r.grade] ?? 4;
 
 function RaceLine({ r, showCountry }: { r: Race; showCountry: boolean }) {
   return (
-    <li className="flex gap-1.5">
+    <li className={`flex gap-1.5 rounded-[8px] p-1.5 ${r.grade === "G1" ? "bg-[#FBF3E0]" : ""}`}>
       <Grade grade={r.grade} />
       <span className="min-w-0">
-        <span className={`block text-[12.5px] font-semibold leading-snug ${r.grade === "G1" ? "text-accent" : "text-navy"}`}>{r.race}</span>
-        <span className="block truncate text-[11px] leading-snug text-muted">
+        <span className="block text-[13px] font-semibold leading-snug text-ink">{r.race}</span>
+        <span className="block truncate text-[11.5px] leading-snug text-[#5B6B85]">
           {r.track}
           {showCountry ? ` · ${r.country}` : ""}
         </span>
@@ -120,40 +118,34 @@ function RaceLine({ r, showCountry }: { r: Race; showCountry: boolean }) {
 
 function MonthGrid({ month, byDay, now, showCountry }: { month: string; byDay: Map<string, Race[]>; now: string; showCountry: boolean }) {
   return (
-    <div className="hidden md:block">
-      <div className="grid grid-cols-7 border-l border-t border-line">
+    <div className="hidden overflow-hidden rounded-[14px] border border-line bg-line md:block">
+      <div className="grid grid-cols-7 gap-px">
         {WEEKDAYS.map((d) => (
-          <div key={d} className="font-ui border-b-2 border-r border-b-navy border-r-line bg-white px-2 py-2 text-[11px] font-bold uppercase tracking-[0.12em] text-navy">
-            {d}
-          </div>
+          <div key={d} className="bg-[#F4F6FA] px-3 py-2.5 text-[13px] font-semibold text-[#5B6B85]">{d}</div>
         ))}
         {weeksOf(month).flat().map((day) => {
           const inMonth = day.startsWith(month);
           const races = byDay.get(day) || [];
           const isToday = day === now;
           return (
-            <div key={day} className={`min-h-[118px] border-b border-r border-line p-2 ${inMonth ? "bg-white" : "bg-mist"} ${day < now && inMonth ? "[&_ul]:opacity-60" : ""}`}>
-              <p className="flex items-center justify-between">
-                <span
-                  className={`font-ui grid h-6 min-w-6 place-items-center text-[13px] font-bold tabular-nums ${
-                    isToday ? "bg-navy px-1 text-white" : inMonth ? "text-ink" : "text-muted/60"
-                  }`}
-                >
+            <div key={day} className={`min-h-[124px] p-2 ${inMonth ? "bg-white" : "bg-[#FAFAF8]"} ${day < now && inMonth ? "[&_ul]:opacity-55" : ""}`}>
+              <p className="flex items-center justify-between px-0.5">
+                <span className={`grid h-7 min-w-7 place-items-center rounded-full text-[14px] font-bold tabular-nums ${isToday ? "bg-navy px-1 text-white" : inMonth ? "text-ink" : "text-[#C5CAD3]"}`}>
                   {Number(day.slice(8))}
                 </span>
-                {races.length > 0 && inMonth && <span className="text-[10px] font-semibold text-muted">{races.length}</span>}
+                {races.length > 0 && inMonth && <span className="text-[11.5px] text-[#5B6B85]">{races.length} {races.length === 1 ? "race" : "races"}</span>}
               </p>
               {inMonth && races.length > 0 && (
                 <>
-                  <ul className="mt-1.5 space-y-1.5">
+                  <ul className="mt-1 space-y-0.5">
                     {races.slice(0, PER_CELL).map((r, i) => (
                       <RaceLine key={`${r.race}-${i}`} r={r} showCountry={showCountry} />
                     ))}
                   </ul>
                   {races.length > PER_CELL && (
-                    <details className="mt-1.5">
-                      <summary className="cursor-pointer list-none text-[11px] font-bold text-blue hover:underline">+{races.length - PER_CELL} more</summary>
-                      <ul className="mt-1.5 space-y-1.5">
+                    <details className="mt-1">
+                      <summary className="cursor-pointer list-none px-1.5 text-[12px] font-semibold text-blue hover:underline [&::-webkit-details-marker]:hidden">+{races.length - PER_CELL} more</summary>
+                      <ul className="mt-0.5 space-y-0.5">
                         {races.slice(PER_CELL).map((r, i) => (
                           <RaceLine key={`${r.race}-m${i}`} r={r} showCountry={showCountry} />
                         ))}
@@ -173,20 +165,19 @@ function MonthGrid({ month, byDay, now, showCountry }: { month: string; byDay: M
 function Agenda({ month, byDay, now, showCountry }: { month: string; byDay: Map<string, Race[]>; now: string; showCountry: boolean }) {
   const days = [...byDay.keys()].filter((d) => d.startsWith(month)).sort();
   return (
-    <ol className="md:hidden">
+    <ol className="flex flex-col gap-3 md:hidden">
       {days.map((day) => (
-        <li key={day} className="border-b border-line py-3">
-          <p className={`meta ${day === now ? "!text-navy" : ""}`}>
-            <b>{dayLabel(day)}</b>
-            {day === now ? " · Today" : ""}
+        <li key={day} className={`overflow-hidden rounded-[14px] border bg-white ${day === now ? "border-navy" : "border-line"} ${day < now ? "opacity-60" : ""}`}>
+          <p className={`px-4 py-2.5 text-[15px] font-semibold ${day === now ? "bg-navy text-white" : "bg-[#F4F6FA] text-navy"}`}>
+            {dayLabel(day)}{day === now ? " · Today" : ""}
           </p>
-          <ul className="mt-2 space-y-2">
+          <ul className="divide-y divide-line">
             {byDay.get(day)!.map((r, i) => (
-              <li key={`${r.race}-${i}`} className="flex gap-2">
+              <li key={`${r.race}-${i}`} className={`flex gap-2.5 px-4 py-2.5 ${r.grade === "G1" ? "bg-[#FBF3E0]" : ""}`}>
                 <Grade grade={r.grade} />
                 <span className="min-w-0">
-                  <span className={`block text-[14px] font-semibold leading-snug ${r.grade === "G1" ? "text-accent" : "text-navy"}`}>{r.race}</span>
-                  <span className="block text-[12px] text-muted">
+                  <span className="block text-[15px] font-semibold leading-snug text-ink">{r.race}</span>
+                  <span className="block text-[13px] text-[#5B6B85]">
                     {r.track}
                     {showCountry ? `, ${COUNTRY_NAMES[r.country]}` : ""} · {formatStakes(r)}
                   </span>
@@ -246,277 +237,207 @@ export default function RaceCalendar({ scope, searchParams }: { scope: Scope; se
   };
   const filtered = Boolean(f.country || f.region || f.gait || f.grade || f.q || (display === "list" && f.month));
 
+  const seg = (on: boolean) =>
+    `flex h-10 items-center gap-2 whitespace-nowrap rounded-[9px] px-4 text-[15px] font-semibold transition ${on ? "bg-white text-navy shadow-[0_1px_3px_rgba(0,32,94,0.18)]" : "text-[#4A5670] hover:text-navy"}`;
+  const arrow = "grid h-10 w-10 place-items-center rounded-full border border-line bg-white text-navy hover:border-navy";
+
   return (
-    <div className="wrap py-7">
-      <header className="mb-6">
-        <p className="kicker kicker-gold">Racing</p>
-        <h1 className="font-headline mt-1 text-[34px] font-bold leading-[1.05] text-navy [text-wrap:balance] sm:text-[46px]">{meta.title}</h1>
-        <p className="mt-3 max-w-[70ch] text-[15px] text-[#474b54]">
-          Group and feature races for pacers and trotters, with dates, venues, classes and stakes.
-          {scope === "INTL" ? " Australia, New Zealand, the United States and Canada in one calendar." : ""}
-        </p>
-        <nav aria-label="Calendars" className="mt-5 flex flex-wrap gap-x-7 border-b border-line">
-          {SCOPES.map((s) => (
-            <Link
-              key={s.scope}
-              href={s.path}
-              aria-current={s.scope === scope ? "page" : undefined}
-              className={`-mb-px border-b-[3px] py-2.5 text-[13px] font-bold uppercase tracking-[0.12em] ${
-                s.scope === scope ? "border-navy text-navy" : "border-transparent text-muted hover:text-navy"
-              }`}
-            >
-              {s.label}
-            </Link>
-          ))}
-        </nav>
+    <div className="font-['Barlow',sans-serif] bg-[#F7F6F2]">
+      <header className="border-b border-line bg-white">
+        <div className="wrap flex flex-col gap-4 py-6">
+          <div>
+            <p className="flex items-center gap-1.5 text-[14px] font-semibold text-[#5B6B85]">
+              <Icon name="calendar" size={16} />Group and feature races
+            </p>
+            <h1 className="mt-1 font-display text-[36px] font-bold uppercase leading-none text-navy sm:text-[48px]">{meta.title}</h1>
+            <p className="mt-2 max-w-[70ch] text-[16px] text-[#33415A]">
+              Pacers and trotters, with dates, venues, classes and stakes.
+              {scope === "INTL" ? " Australia, New Zealand, the United States and Canada in one calendar." : ""}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <nav aria-label="Calendars" className="-mx-4 flex overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">
+              <div className="flex w-max rounded-[12px] bg-[#EEF1F6] p-1">
+                {SCOPES.map((s) => (
+                  <Link key={s.scope} href={s.path} aria-current={s.scope === scope ? "page" : undefined} className={seg(s.scope === scope)}>
+                    {s.scope === "INTL" ? "International" : s.label.charAt(0) + s.label.slice(1).toLowerCase()}
+                  </Link>
+                ))}
+              </div>
+            </nav>
+            <nav aria-label="View" className="flex rounded-[12px] bg-[#EEF1F6] p-1">
+              {(["calendar", "list"] as const).map((v) => (
+                <Link key={v} href={href({ display: v, month: v === "calendar" ? month : "", page: "" })} aria-current={display === v ? "page" : undefined} className={seg(display === v)}>
+                  <Icon name={v === "calendar" ? "calendar" : "list"} size={17} />{v === "calendar" ? "Calendar" : "List"}
+                </Link>
+              ))}
+            </nav>
+          </div>
+        </div>
       </header>
 
-      <div className={`grid gap-8 ${display === "list" ? "xl:grid-cols-[minmax(0,1fr)_300px] xl:items-start" : ""}`}>
-        <div className="sheet min-w-0 p-5 sm:p-6">
-          <form action={meta.path} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <input type="hidden" name="display" value={display === "list" ? "list" : ""} />
-            {display === "calendar" && <input type="hidden" name="month" value={month} />}
-            {display === "list" && (
-              <Select name="view" label="Show" value={f.view}>
-                <option value="upcoming">Upcoming races</option>
-                <option value="all">Whole season</option>
-              </Select>
-            )}
-            {showCountry && (
-              <Select name="country" label="Country" value={f.country}>
-                <option value="">All countries</option>
-                {opts.countries.map((c) => (
-                  <option key={c} value={c}>
-                    {COUNTRY_NAMES[c]}
-                  </option>
-                ))}
-              </Select>
-            )}
-            {showRegion && (
-              <Select name="region" label={scope === "AU" ? "State" : "State / province"} value={f.region}>
-                <option value="">All</option>
-                {opts.regions.map((r) => (
-                  <option key={r} value={r}>
-                    {r}
-                  </option>
-                ))}
-              </Select>
-            )}
-            {display === "list" && (
-              <Select name="month" label="Month" value={f.month}>
-                <option value="">Any month</option>
-                {opts.months.map((m) => (
-                  <option key={m} value={m}>
-                    {formatMonth(m)}
-                  </option>
-                ))}
-              </Select>
-            )}
-            <Select name="gait" label="Gait" value={f.gait}>
-              <option value="">Pace and trot</option>
-              {opts.gaits.map((g) => (
-                <option key={g} value={g}>
-                  {g}
-                </option>
-              ))}
-            </Select>
-            <Select name="grade" label="Grade" value={f.grade}>
-              <option value="">All grades</option>
-              {opts.grades.map((g) => (
-                <option key={g} value={g}>
-                  {g}
-                </option>
-              ))}
-            </Select>
-            <label className="flex min-w-0 flex-col gap-1">
-              <span className="kicker !text-muted">Race or venue</span>
-              <input type="search" name="q" defaultValue={f.q} placeholder="e.g. Miracle Mile, Menangle" className="border border-line bg-white px-2.5 py-2 text-[14px]" />
-            </label>
-            <div className="flex items-end gap-4">
-              <button className="btn">Apply</button>
-              {filtered && (
-                <Link href={href({ country: "", region: "", gait: "", grade: "", month: display === "calendar" ? month : "", q: "" })} className="pb-2.5 text-[13px] font-semibold text-navy underline underline-offset-2">
-                  Clear
-                </Link>
-              )}
-            </div>
-          </form>
+      <div className="wrap flex flex-col gap-7 py-7">
+        {groupOnes.length > 0 && (
+          <section aria-labelledby="g1">
+            <h2 id="g1" className="mb-3 flex items-center gap-2 font-display text-[24px] font-bold uppercase text-navy"><Icon name="trophy" size={22} />Next Group 1s</h2>
+            <ol className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-4 md:overflow-visible md:px-0">
+              {groupOnes.slice(0, 4).map((r, i) => {
+                const [, mm, dd] = r.date.split("-").map(Number);
+                return (
+                  <li key={`${r.date}-${r.race}-${i}`} className="flex w-[80%] shrink-0 snap-start gap-3 rounded-[14px] bg-navy p-4 text-white md:w-auto">
+                    <span className="flex h-[58px] w-[52px] shrink-0 flex-col items-center justify-center rounded-[10px] bg-white text-navy">
+                      <span className="font-display text-[24px] font-bold leading-none">{dd}</span>
+                      <span className="text-[11.5px] font-semibold uppercase">{new Date(Date.UTC(2000, mm - 1, 1)).toLocaleDateString("en-AU", { month: "short", timeZone: "UTC" })}</span>
+                    </span>
+                    <span className="min-w-0">
+                      <span className="flex items-center gap-1.5"><Grade grade="G1" /><b className="truncate text-[16px]">{r.race}</b></span>
+                      <span className="mt-1 flex items-center gap-1 text-[13px] text-white/75"><Icon name="pin" size={14} />{r.track}{showCountry ? `, ${r.country}` : ""}</span>
+                      <span className="flex items-center gap-1 text-[13px] text-white/75"><Icon name="coins" size={14} />{formatStakes(r)}</span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+        )}
 
-          {/* View switch + month navigation */}
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t-[3px] border-navy pt-4">
+        <form action={meta.path} className="grid gap-3 rounded-[14px] border border-line bg-white p-4 sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_minmax(0,1.4fr)_auto] lg:items-end">
+          <input type="hidden" name="display" value={display === "list" ? "list" : ""} />
+          {display === "calendar" && <input type="hidden" name="month" value={month} />}
+          {display === "list" && (
+            <Select name="view" label="Show" value={f.view}>
+              <option value="upcoming">Upcoming races</option>
+              <option value="all">Whole season</option>
+            </Select>
+          )}
+          {showCountry && (
+            <Select name="country" label="Country" value={f.country}>
+              <option value="">All countries</option>
+              {opts.countries.map((c) => <option key={c} value={c}>{COUNTRY_NAMES[c]}</option>)}
+            </Select>
+          )}
+          {showRegion && (
+            <Select name="region" label={scope === "AU" ? "State" : "State / province"} value={f.region}>
+              <option value="">All</option>
+              {opts.regions.map((r) => <option key={r} value={r}>{r}</option>)}
+            </Select>
+          )}
+          {display === "list" && (
+            <Select name="month" label="Month" value={f.month}>
+              <option value="">Any month</option>
+              {opts.months.map((m) => <option key={m} value={m}>{formatMonth(m)}</option>)}
+            </Select>
+          )}
+          <Select name="gait" label="Gait" value={f.gait}>
+            <option value="">Pace and trot</option>
+            {opts.gaits.map((g) => <option key={g} value={g}>{g}</option>)}
+          </Select>
+          <Select name="grade" label="Grade" value={f.grade}>
+            <option value="">All grades</option>
+            {opts.grades.map((g) => <option key={g} value={g}>{g}</option>)}
+          </Select>
+          <label className="flex min-w-0 flex-col gap-1">
+            <span className="text-[13px] text-[#5B6B85]">Race or venue</span>
+            <input type="search" name="q" defaultValue={f.q} placeholder="e.g. Miracle Mile, Menangle" className="h-11 rounded-[10px] border border-line bg-white px-3 text-[15px] focus:border-navy focus:outline-none" />
+          </label>
+          <div className="flex items-center gap-3">
+            <button className="h-11 rounded-[10px] bg-navy px-5 text-[15px] font-bold text-white hover:bg-navy-deep">Apply</button>
+            {filtered && (
+              <Link href={href({ country: "", region: "", gait: "", grade: "", month: display === "calendar" ? month : "", q: "" })} className="text-[14px] font-semibold text-blue hover:underline">Clear</Link>
+            )}
+          </div>
+        </form>
+
+        <section className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             {display === "calendar" ? (
               <div className="flex items-center gap-3">
-                <Link href={href({ month: shift(month, -1), page: "" })} aria-label="Previous month" className="grid h-9 w-9 place-items-center border border-line text-navy hover:border-navy">
-                  ‹
+                <Link href={href({ month: shift(month, -1), page: "" })} aria-label="Previous month" className={arrow}>
+                  <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
                 </Link>
-                <h2 className="font-headline min-w-[190px] text-center text-[24px] font-bold text-navy sm:text-[28px]">{formatMonth(month)}</h2>
-                <Link href={href({ month: shift(month, 1), page: "" })} aria-label="Next month" className="grid h-9 w-9 place-items-center border border-line text-navy hover:border-navy">
-                  ›
+                <h2 className="min-w-[200px] text-center font-display text-[30px] font-bold uppercase leading-none text-navy">{formatMonth(month)}</h2>
+                <Link href={href({ month: shift(month, 1), page: "" })} aria-label="Next month" className={arrow}>
+                  <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
                 </Link>
-                {month !== thisMonth && (
-                  <Link href={href({ month: thisMonth, page: "" })} className="font-ui ml-1 text-[12px] font-bold uppercase tracking-[0.1em] text-blue hover:underline">
-                    Today
-                  </Link>
-                )}
+                {month !== thisMonth && <Link href={href({ month: thisMonth, page: "" })} className="text-[14px] font-semibold text-blue hover:underline">Today</Link>}
               </div>
             ) : (
-              <p className="meta" aria-live="polite">
+              <p className="text-[15px] text-[#33415A]" aria-live="polite">
                 <b>{rows.length.toLocaleString("en-AU")}</b> {rows.length === 1 ? "race" : "races"}
                 {f.view === "upcoming" ? " still to come" : " this season"}
                 {pages > 1 && ` · page ${page} of ${pages}`}
               </p>
             )}
-            <div className="flex border border-navy" role="tablist" aria-label="View">
-              {(["calendar", "list"] as const).map((v) => (
-                <Link
-                  key={v}
-                  href={href({ display: v, month: v === "calendar" ? month : "", page: "" })}
-                  aria-current={display === v ? "page" : undefined}
-                  className={`font-ui px-4 py-2 text-[12px] font-bold uppercase tracking-[0.12em] ${display === v ? "bg-navy text-white" : "bg-white text-navy hover:bg-mist"}`}
-                >
-                  {v === "calendar" ? "Calendar" : "List"}
-                </Link>
-              ))}
-            </div>
+            {display === "calendar" && (
+              <p className="flex flex-wrap items-center gap-3 text-[13.5px] text-[#5B6B85]" aria-live="polite">
+                <span><b className="text-ink">{rows.filter((r) => r.date).length}</b> races</span>
+                <span className="flex items-center gap-1.5"><Grade grade="G1" />Group 1</span>
+                <span className="flex items-center gap-1.5"><Grade grade="G2" />Group 2</span>
+                <span className="flex items-center gap-1.5"><Grade grade="G3" />Group 3</span>
+              </p>
+            )}
           </div>
 
           {display === "calendar" ? (
-            <div className="mt-4">
-              <p className="meta mb-3" aria-live="polite">
-                <b>{rows.filter((r) => r.date).length}</b> {rows.length === 1 ? "race" : "races"} in {formatMonth(month)}
-                {" · "}
-                <span className="inline-flex items-center gap-1 align-middle">
-                  <Grade grade="G1" /> Group 1
-                </span>{" "}
-                <span className="inline-flex items-center gap-1 align-middle">
-                  <Grade grade="G2" /> Group 2
-                </span>{" "}
-                <span className="inline-flex items-center gap-1 align-middle">
-                  <Grade grade="G3" /> Group 3
-                </span>
+            byDay.size === 0 ? (
+              <p className="rounded-[14px] border border-line bg-white px-5 py-10 text-center text-[15px] text-[#33415A]">
+                No races in {formatMonth(month)}{filtered ? " with those filters" : ""}.{" "}
+                <Link href={href({ month: shift(month, 1) })} className="font-semibold text-blue hover:underline">Next month →</Link>
               </p>
-              {byDay.size === 0 ? (
-                <p className="border border-line bg-white px-5 py-10 text-center text-[15px] text-[#474b54]">
-                  No races in {formatMonth(month)}
-                  {filtered ? " with those filters" : ""}.{" "}
-                  <Link href={href({ month: shift(month, 1) })} className="font-semibold text-navy underline underline-offset-2">
-                    Next month →
-                  </Link>
-                </p>
-              ) : (
-                <>
-                  <MonthGrid month={month} byDay={byDay} now={now} showCountry={showCountry} />
-                  <Agenda month={month} byDay={byDay} now={now} showCountry={showCountry} />
-                </>
-              )}
-              {tbc > 0 && (
-                <p className="mt-4 text-[13px] text-muted">
-                  {tbc} {tbc === 1 ? "race has" : "races have"} a date still to be confirmed —{" "}
-                  <Link href={href({ display: "list", view: "all", month: "" })} className="font-semibold text-navy underline underline-offset-2">
-                    see the list
-                  </Link>
-                  .
-                </p>
-              )}
-            </div>
+            ) : (
+              <>
+                <MonthGrid month={month} byDay={byDay} now={now} showCountry={showCountry} />
+                <Agenda month={month} byDay={byDay} now={now} showCountry={showCountry} />
+              </>
+            )
           ) : rows.length === 0 ? (
-            <p className="py-10 text-[15px] text-[#474b54]">
+            <p className="rounded-[14px] border border-line bg-white px-5 py-10 text-center text-[15px] text-[#33415A]">
               No races match those filters.{" "}
-              <Link href={href({ view: "all" })} className="font-semibold text-navy underline underline-offset-2">
-                Show the whole season
-              </Link>{" "}
-              or clear a filter.
+              <Link href={href({ view: "all" })} className="font-semibold text-blue hover:underline">Show the whole season</Link> or clear a filter.
             </p>
           ) : (
-            <div className="mt-3 overflow-x-auto">
-              <table className="w-full min-w-[720px] border-collapse text-left text-[14px]">
-                <thead>
-                  <tr className="border-b-2 border-navy text-[11px] uppercase tracking-[0.1em] text-navy">
-                    <th className="py-2 pr-3 font-bold">Date</th>
-                    <th className="py-2 pr-3 font-bold">Race</th>
-                    <th className="py-2 pr-3 font-bold">Venue</th>
-                    <th className="py-2 pr-3 font-bold">Class</th>
-                    <th className="py-2 pr-3 font-bold">Gait</th>
-                    <th className="py-2 pr-3 font-bold">Grade</th>
-                    {showDistance && <th className="py-2 pr-3 text-right font-bold">Dist.</th>}
-                    <th className="py-2 text-right font-bold">Stakes</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {visible.map((r, i) => (
-                    <tr key={`${r.date}-${r.race}-${r.klass}-${i}`} className="border-b border-line align-top">
-                      <td className="whitespace-nowrap py-2.5 pr-3 tabular-nums text-[#33363d]">
-                        {formatRaceDate(r.date)}
-                        {r.rescheduled && <span className="block text-[11px] font-semibold text-red">Rescheduled</span>}
-                      </td>
-                      <td className={`py-2.5 pr-3 font-headline text-[15px] font-bold ${r.grade === "G1" ? "text-accent" : "text-navy"}`}>{r.race}</td>
-                      <td className="py-2.5 pr-3 text-[#33363d]">
-                        {r.track}
-                        <span className="block text-[12px] text-muted">
-                          {[r.region !== "NZ" ? r.region : "", showCountry ? COUNTRY_NAMES[r.country] : ""].filter(Boolean).join(" · ")}
-                        </span>
-                      </td>
-                      <td className="py-2.5 pr-3 text-[#33363d]">{r.klass || "N/A"}</td>
-                      <td className="py-2.5 pr-3 text-[#33363d]">{r.gait}</td>
-                      <td className="py-2.5 pr-3">
-                        <Grade grade={r.grade} />
-                      </td>
-                      {showDistance && <td className="whitespace-nowrap py-2.5 pr-3 text-right tabular-nums text-[#33363d]">{r.distance ? `${r.distance}m` : "—"}</td>}
-                      <td className="whitespace-nowrap py-2.5 text-right font-semibold tabular-nums text-ink">{formatStakes(r)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <ol className="flex flex-col gap-2">
+              {visible.map((r, i) => (
+                <li key={`${r.date}-${r.race}-${r.klass}-${i}`} className={`grid grid-cols-[64px_minmax(0,1fr)] items-center gap-x-4 gap-y-2 rounded-[12px] border p-3.5 md:grid-cols-[64px_minmax(0,1fr)_auto] ${r.grade === "G1" ? "border-[#E7C873] bg-[#FFFBF0]" : "border-line bg-white"}`}>
+                  <span className="text-center leading-tight">
+                    <span className="block text-[13px] text-[#5B6B85]">{r.date ? formatRaceDate(r.date).split(",")[0] : "TBC"}</span>
+                    <span className="block font-display text-[22px] font-bold text-navy">{r.date ? Number(r.date.slice(8)) : "–"}</span>
+                    <span className="block text-[12px] text-[#5B6B85]">{r.date ? formatMonth(r.date.slice(0, 7)).split(" ")[0].slice(0, 3) : ""}</span>
+                  </span>
+                  <span className="min-w-0">
+                    <span className="flex items-center gap-2"><Grade grade={r.grade} /><b className="text-[16px] text-ink">{r.race}</b></span>
+                    <span className="mt-1 flex flex-wrap gap-x-3.5 gap-y-1 text-[13px] text-[#33415A]">
+                      <span className="flex items-center gap-1"><Icon name="pin" size={14} className="text-[#5B6B85]" />{r.track}{[r.region !== "NZ" ? r.region : "", showCountry ? COUNTRY_NAMES[r.country] : ""].filter(Boolean).map((x) => `, ${x}`).join("")}</span>
+                      {r.klass && <span className="flex items-center gap-1"><Icon name="list" size={14} className="text-[#5B6B85]" />{r.klass}</span>}
+                      {r.gait && <span className="flex items-center gap-1"><Icon name="bolt" size={14} className="text-[#5B6B85]" />{r.gait}</span>}
+                      {showDistance && r.distance && <span className="flex items-center gap-1"><Icon name="ruler" size={14} className="text-[#5B6B85]" />{r.distance}m</span>}
+                      {r.rescheduled && <span className="font-semibold text-red">Rescheduled</span>}
+                    </span>
+                  </span>
+                  <span className="col-start-2 text-[15px] font-bold tabular-nums text-navy md:col-start-auto md:text-right">{formatStakes(r)}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+
+          {display === "calendar" && tbc > 0 && (
+            <p className="text-[14px] text-[#5B6B85]">
+              {tbc} {tbc === 1 ? "race has" : "races have"} a date still to be confirmed.{" "}
+              <Link href={href({ display: "list", view: "all", month: "" })} className="font-semibold text-blue hover:underline">See the list</Link>
+            </p>
           )}
 
           {display === "list" && pages > 1 && (
-            <nav aria-label="Pages" className="mt-6 flex items-center justify-between border-t border-line pt-4 text-[13px] font-bold uppercase tracking-[0.1em]">
-              {page > 1 ? (
-                <Link href={href({ page: String(page - 1) })} className="text-navy hover:text-blue">
-                  ← Earlier
-                </Link>
-              ) : (
-                <span />
-              )}
-              {page < pages ? (
-                <Link href={href({ page: String(page + 1) })} className="text-navy hover:text-blue">
-                  Later →
-                </Link>
-              ) : (
-                <span />
-              )}
+            <nav aria-label="Pages" className="flex items-center justify-between text-[15px] font-semibold">
+              {page > 1 ? <Link href={href({ page: String(page - 1) })} className="text-blue hover:underline">← Earlier</Link> : <span />}
+              {page < pages ? <Link href={href({ page: String(page + 1) })} className="text-blue hover:underline">Later →</Link> : <span />}
             </nav>
           )}
 
-          <p className="mt-5 text-[12.5px] leading-relaxed text-muted">
-            Stakes are shown in {meta.currency}. Dates and conditions are set by each racing authority and can change — confirm with the club before travelling.
+          <p className="text-[13px] leading-relaxed text-[#5B6B85]">
+            Stakes are shown in {meta.currency}. Dates and conditions are set by each racing authority and can change, so confirm with the club before travelling.
           </p>
-        </div>
-
-        <aside className={display === "list" ? "flex flex-col gap-7 xl:sticky xl:top-20" : ""}>
-          <section className="sheet p-5">
-            <h2 className="rule-head font-headline text-[19px] font-bold text-navy">Upcoming Group 1 races</h2>
-            {groupOnes.length === 0 ? (
-              <p className="mt-3 text-[14px] text-muted">No Group 1 races remain on this calendar.</p>
-            ) : (
-              <ol className={`mt-1 ${display === "calendar" ? "grid gap-x-6 sm:grid-cols-2 lg:grid-cols-4 [&>li]:last:border-b [&>li]:last:pb-3" : ""}`}>
-                {groupOnes.map((r, i) => (
-                  <li key={`${r.date}-${r.race}-${i}`} className="border-b border-line py-3 last:border-b-0 last:pb-0">
-                    <p className="meta">
-                      <b>{formatRaceDate(r.date)}</b>
-                    </p>
-                    <p className="font-headline mt-1 text-[15px] font-bold leading-snug text-navy">{r.race}</p>
-                    <p className="mt-0.5 text-[13px] text-[#474b54]">
-                      {r.track}
-                      {showCountry ? `, ${COUNTRY_NAMES[r.country]}` : r.region !== "NZ" ? `, ${r.region}` : ""} · {formatStakes(r)}
-                    </p>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </section>
-        </aside>
+        </section>
       </div>
     </div>
   );

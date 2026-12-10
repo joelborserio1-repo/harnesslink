@@ -212,7 +212,8 @@ type Wx = { code: number | null; temp: number | null; wind: number | null; rain:
 
 // Weather at each meeting's track (Open-Meteo, as on the Tracks pages): now for
 // today's meetings, the day's forecast for later days. Tracks are matched by the
-// TAB venue names the newsroom keeps on each Track. Fail-soft: no weather shown.
+// TAB venue names the newsroom keeps on each Track, else by Open-Meteo's place
+// search on the venue's town. Fail-soft: no weather shown.
 async function meetingWeather(meetings: Meeting[], date: string): Promise<Map<number, Wx>> {
   const out = new Map<number, Wx>();
   const tracks = await listTracks().catch(() => []);
@@ -220,8 +221,13 @@ async function meetingWeather(meetings: Meeting[], date: string): Promise<Map<nu
     meetings.map(async (m) => {
       const v = m.venue.trim().toLowerCase();
       const t = tracks.find((t) => t.name.toLowerCase() === v || String(t.venueNames || "").split(",").some((n) => n.trim().toLowerCase() === v));
-      const lat = Number(t?.latitude), lng = Number(t?.longitude);
-      if (!t || !Number.isFinite(lat) || !Number.isFinite(lng) || !(lat || lng)) return;
+      let lat = Number(t?.latitude), lng = Number(t?.longitude);
+      if (!t || !Number.isFinite(lat) || !Number.isFinite(lng) || !(lat || lng)) {
+        // No Track page (or no coordinates) for this venue: find the town with Open-Meteo's place search.
+        const p = await place(m.venue, m.country);
+        if (!p) return;
+        [lat, lng] = p;
+      }
       const w = await trackWeather(lat, lng);
       if (!w) return;
       const day = w.days.find((d) => d.date === date);
@@ -230,6 +236,18 @@ async function meetingWeather(meetings: Meeting[], date: string): Promise<Map<nu
     }),
   );
   return out;
+}
+
+async function place(name: string, country: string): Promise<[number, number] | null> {
+  const q = new URLSearchParams({ name, count: "1", language: "en", countryCode: country === "NZ" ? "NZ" : "AU" });
+  try {
+    const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?${q}`, { next: { revalidate: 604800 }, signal: AbortSignal.timeout(4000) });
+    if (!res.ok) return null;
+    const r = (await res.json()).results?.[0];
+    return r && typeof r.latitude === "number" ? [r.latitude, r.longitude] : null;
+  } catch {
+    return null;
+  }
 }
 
 function Wx({ w }: { w: Wx | undefined }) {
