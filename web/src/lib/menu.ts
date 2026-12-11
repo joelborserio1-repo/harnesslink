@@ -151,9 +151,12 @@ export function headerMenu(menu: MenuItem[]): MenuItem[] {
   const more = [...extras, ...menu.filter((i) => !skip(i))]
     .flatMap((i) => (i.items.length ? i.items : [i]))
     .filter((i) => i.href && !taken.has(i.href) && !seen.has(i.href) && (seen.add(i.href), true));
-  // Feature Races sits under Racing: a group of its race pages (a single link if there's only one).
-  const featureItem: MenuItem[] =
-    features.length === 1
+  // Feature Races sits under Racing as one link: the Australian Feature Races
+  // page is the directory of the race pages. Without it, a group of the race pages.
+  const hub = features.find((i) => /feature races/i.test(i.title) && !i.items.length) ?? racingLinks.find((i) => i.href === "/racing/australia/australian-feature-races/");
+  const featureItem: MenuItem[] = hub
+    ? [{ ...hub, title: "Feature Races", items: [] }]
+    : features.length === 1
       ? [{ ...features[0], title: "Feature Races" }]
       : features.length > 1
         ? [heading("Feature Races", features)]
