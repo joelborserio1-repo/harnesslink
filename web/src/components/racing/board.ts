@@ -46,3 +46,7 @@ export function nameCase(name: string | null): string | null {
 
 export const raceMeta = (r: RaceSummary) =>
   [r.distance_m && `${r.distance_m}m`, r.gait, r.start_type, r.class_short].filter(Boolean).join(" · ");
+
+/** "NSW", "VIC"… from a meeting's time zone; "NZ" for New Zealand. */
+const STATE: Record<string, string> = { "Australia/Sydney": "NSW", "Australia/Melbourne": "VIC", "Australia/Brisbane": "QLD", "Australia/Adelaide": "SA", "Australia/Perth": "WA", "Australia/Hobart": "TAS", "Australia/Darwin": "NT", "Australia/Canberra": "ACT" };
+export const stateOf = (m: Meeting) => (m.country === "NZ" ? "NZ" : (STATE[m.timezone] ?? ""));

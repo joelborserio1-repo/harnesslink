@@ -1,9 +1,9 @@
 import Link from "next/link";
 import Icon from "@/components/racing/icons";
 import { RACING_COUNTRIES } from "@/lib/countryPref";
-import { dayHref, dayLabel, type RacingView } from "@/lib/racingLinks";
+import { dayHref, dayLabel, type DayView } from "@/lib/racingLinks";
 
-// The top of /fields/ and /results/: the day as the heading, a Fields/Results
+// The top of /fields/, /results/ and /scratchings/: the day as the heading, a Fields/Results/Scratchings
 // switch, the country, and a strip of calendar tiles for the racing days we
 // hold (so a reader can't land on an empty day).
 export default function RacingBar({
@@ -14,7 +14,7 @@ export default function RacingBar({
   today,
 }: {
   country: string; // au | nz, or a country whose racing is on its official site
-  view: RacingView;
+  view: DayView;
   date?: string;
   days?: string[]; // ascending; none for countries we don't carry
   today?: string;
@@ -28,7 +28,7 @@ export default function RacingBar({
   const c = RACING_COUNTRIES.find((x) => x.key === country);
   const main = RACING_COUNTRIES.filter((x) => x.racing);
   const others = RACING_COUNTRIES.filter((x) => !x.racing);
-  const what = view === "fields" ? "fields" : "results & replays";
+  const what = view === "fields" ? "fields" : view === "scratchings" ? "scratchings" : "results & replays";
 
   const seg = (on: boolean) =>
     `flex h-10 items-center gap-2 rounded-[9px] px-4 text-[15px] font-semibold transition ${on ? "bg-white text-navy shadow-[0_1px_3px_rgba(0,32,94,0.18)]" : "text-[#4A5670] hover:text-navy"}`;
@@ -38,7 +38,7 @@ export default function RacingBar({
       <div className="wrap flex flex-wrap items-end justify-between gap-x-6 gap-y-4 pt-5 pb-4">
         <div>
           <p className="flex items-center gap-1.5 text-[14px] font-semibold text-[#5B6B85]">
-            <Icon name={view === "fields" ? "users" : "podium"} size={16} />
+            <Icon name={view === "fields" ? "users" : view === "scratchings" ? "scratch" : "podium"} size={16} />
             {c?.name ?? "Racing"} {what}
           </p>
           <h1 className="mt-1 font-display text-[34px] font-bold uppercase leading-none text-navy sm:text-[42px]">
@@ -49,6 +49,7 @@ export default function RacingBar({
           <nav aria-label="View" className="flex rounded-[12px] bg-[#EEF1F6] p-1">
             <Link href={dayHref(country, "fields", date)} className={seg(view === "fields")} aria-current={view === "fields" ? "page" : undefined}><Icon name="users" size={17} />Fields</Link>
             <Link href={dayHref(country, "results", date)} className={seg(view === "results")} aria-current={view === "results" ? "page" : undefined}><Icon name="podium" size={17} />Results</Link>
+            <Link href={dayHref(country, "scratchings", date)} className={seg(view === "scratchings")} aria-current={view === "scratchings" ? "page" : undefined}><Icon name="scratch" size={17} />Scratchings</Link>
           </nav>
           <nav aria-label="Country" className="flex items-center rounded-[12px] bg-[#EEF1F6] p-1">
             {main.map((x) => (

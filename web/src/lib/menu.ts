@@ -122,11 +122,12 @@ const DEFAULT_FOOTER: MenuItem[] = [
   link("Directory", "/directory/"),
 ];
 
-// The header bar: News · Racing · Feature Races · Race Calendar · Bloodlines (Expats, Sires) · Directory · More (The Insider, Tracks),
+// The header bar: News · Racing · Race Calendar · Bloodlines (Expats, Sires) · Directory · More (The Insider),
 // then More for anything else in Strapi's "Main menu". No country menus: News,
-// Fields and Results are single pages with the country as a filter on the page
-// (lib/countryPref.ts). Racing opens Fields, Results, Feature Races and the race
-// calendars and Tracks. The form guide is not in the menu (its pages still work).
+// Fields, Results and Scratchings are single pages with the country as a filter
+// on the page (lib/countryPref.ts). Racing opens Fields, Results, Scratchings,
+// Tracks and Feature Races (11 Dec 2026; more to come). The form guide is not in
+// the menu (its pages still work).
 export function headerMenu(menu: MenuItem[]): MenuItem[] {
   const flat = (items: MenuItem[]): MenuItem[] => items.flatMap((i) => (i.items.length ? flat(i.items) : [i]));
   const racing = menu.find((i) => i.title.toLowerCase() === "racing");
@@ -141,16 +142,16 @@ export function headerMenu(menu: MenuItem[]): MenuItem[] {
   const calendars = racingLinks.filter((i) => /international/i.test(i.title) && /calendar/i.test(i.title)).slice(0, 1);
   const directory = menu.find((i) => /directory/i.test(i.title) || i.href === "/directory/");
   const top: MenuItem[] = directory ? [{ ...directory, items: [] as MenuItem[] }] : [];
-  // The Insider and Tracks are kept off the bar, under More. Podcasts and Writers aren't in the menu.
-  const extras: MenuItem[] = [link("The Insider", "/the-insider/"), link("Tracks", "/tracks/")];
-  const taken = new Set(top.map((i) => i.href));
+  // The Insider is kept off the bar, under More (Tracks is under Racing). Podcasts and Writers aren't in the menu.
+  const extras: MenuItem[] = [link("The Insider", "/the-insider/")];
+  const taken = new Set([...top.map((i) => i.href), "/tracks/"]);
   const skip = (i: MenuItem) =>
     ["news", "racing", "login"].includes(i.title.toLowerCase()) || ["/form-guide/", "/podcasts/", "/writers/"].includes(i.href ?? "") || /calendar/i.test(i.title) || taken.has(i.href);
   const seen = new Set<string>();
   const more = [...extras, ...menu.filter((i) => !skip(i))]
     .flatMap((i) => (i.items.length ? i.items : [i]))
     .filter((i) => i.href && !taken.has(i.href) && !seen.has(i.href) && (seen.add(i.href), true));
-  // Feature Races is its own dropdown on the bar (a single page if there's only one).
+  // Feature Races sits under Racing: a group of its race pages (a single link if there's only one).
   const featureItem: MenuItem[] =
     features.length === 1
       ? [{ ...features[0], title: "Feature Races" }]
@@ -159,9 +160,13 @@ export function headerMenu(menu: MenuItem[]): MenuItem[] {
         : [];
   return [
     link("News", "/news/"),
-    // Fields and Results are one tab for now: the page has its own Fields / Results switch.
-    link("Fields & Results", "/fields/"),
-    ...featureItem,
+    heading("Racing", [
+      link("Fields", "/fields/"),
+      link("Results", "/results/"),
+      link("Scratchings", "/scratchings/"),
+      link("Tracks", "/tracks/"),
+      ...featureItem,
+    ]),
     { ...(calendars[0] ?? link("", "/international-race-calendar/")), title: "Race Calendar", items: [] },
     heading("Bloodlines", [link("Expats", "/racing/expats/"), link("Sires", "/racing/sires/")]),
     ...top,

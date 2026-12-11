@@ -2,6 +2,8 @@
 
 export type RacingCountry = "nz" | "au";
 export type RacingView = "fields" | "results";
+/** The day pages under Racing: fields, results and scratchings. */
+export type DayView = RacingView | "scratchings";
 
 export const COUNTRY: Record<RacingCountry, { code: "NZ" | "AU"; label: string; name: string; tz: string; flag: "nz" | "au" }> = {
   nz: { code: "NZ", label: "NZ", name: "New Zealand", tz: "Pacific/Auckland", flag: "nz" },
@@ -13,7 +15,7 @@ export const isView = (v: string): v is RacingView => v === "fields" || v === "r
 
 // Fields and results are one page each (/fields/, /results/) with the country
 // as a filter; the old /racing/{au|nz}/{view}/ addresses redirect here.
-export const dayHref = (country: string, view: RacingView, date?: string) =>
+export const dayHref = (country: string, view: DayView, date?: string) =>
   `/${view}/?country=${country}${date ? `&date=${date}` : ""}`;
 export const raceHref = (id: number) => `/racing/race/${id}/`;
 export const horseHref = (id: number) => `/racing/horse/${id}/`;

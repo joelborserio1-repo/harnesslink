@@ -11,7 +11,7 @@ import { up } from "@/lib/runnerForm";
 import FeatureStrip from "@/components/racing/FeatureStrip";
 import { ordinal } from "@/lib/racingLinks";
 import type { TrackPage } from "@/lib/api";
-import { firstToRun, isResult, meetingHref, nameCase, placings } from "@/components/racing/board";
+import { firstToRun, isResult, meetingHref, nameCase, placings, stateOf } from "@/components/racing/board";
 import { getMeetingsOn, getRaces, getRacingDays, type Meeting, type RaceDetail, type RaceSummary } from "@/lib/harnesslink";
 import { COUNTRY, raceTime, todayIn, youtubeId, type RacingCountry, type RacingView } from "@/lib/racingLinks";
 
@@ -23,8 +23,6 @@ import { COUNTRY, raceTime, todayIn, youtubeId, type RacingCountry, type RacingV
 type Row = { r: RaceSummary; m: Meeting; d?: RaceDetail };
 
 // "Tamworth NSW": the state from the meeting's time zone (Australia), or NZ.
-const STATE: Record<string, string> = { "Australia/Sydney": "NSW", "Australia/Melbourne": "VIC", "Australia/Brisbane": "QLD", "Australia/Adelaide": "SA", "Australia/Perth": "WA", "Australia/Hobart": "TAS", "Australia/Darwin": "NT", "Australia/Canberra": "ACT" };
-const stateOf = (m: Meeting) => (m.country === "NZ" ? "NZ" : (STATE[m.timezone] ?? ""));
 
 export default async function DayBoard({ country, view, asked, meeting }: { country: RacingCountry; view: RacingView; asked?: string; meeting?: string }) {
   const c = COUNTRY[country];
