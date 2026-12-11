@@ -207,7 +207,17 @@ export function HeaderSearch() {
       </button>
       {open && (
         <div className="absolute inset-x-0 top-full z-50 border-t border-white/15 bg-navy shadow-[0_14px_28px_rgba(0,0,0,0.3)]">
-          <form action="/search/" className="wrap flex items-center gap-3 py-3" onSubmit={() => setOpen(false)}>
+          <form
+            action="/search/"
+            className="wrap flex items-center gap-3 py-3"
+            onSubmit={(e) => {
+              // Navigate ourselves: closing the box first would remove the form before the browser submits it.
+              e.preventDefault();
+              if (!q.trim()) return;
+              router.push(`/search/?q=${encodeURIComponent(q.trim())}`);
+              close();
+            }}
+          >
             <input
               type="search"
               name="q"
@@ -230,7 +240,7 @@ export function HeaderSearch() {
                 {items.map((it, n) => (
                   <li key={it.href} id={`hl-sug-${n}`} role="option" aria-selected={n === active} className="border-b border-line">
                     <a href={it.href} onClick={close} className={`flex items-baseline gap-3 px-4 py-2.5 ${n === active ? "bg-[#EEF1F6]" : "hover:bg-[#F7F8FB]"}`}>
-                      <span className="w-[112px] shrink-0 text-[12px] font-bold uppercase tracking-[0.06em] text-blue">{it.kind}</span>
+                      <span className="w-[150px] shrink-0 whitespace-nowrap text-[12px] font-bold uppercase tracking-[0.06em] text-blue">{it.kind}</span>
                       <span className="min-w-0">
                         <b className="text-[16px] text-navy">{it.name}</b>
                         {it.detail && <span className="ml-2 text-[13.5px] text-[#5B6B85]">{it.detail}</span>}
@@ -239,7 +249,7 @@ export function HeaderSearch() {
                   </li>
                 ))}
                 <li>
-                  <a href={`/search/?q=${encodeURIComponent(q.trim())}`} onClick={() => setOpen(false)} className="flex px-4 py-2.5 text-[15px] font-semibold text-blue hover:bg-[#F7F8FB]">
+                  <a href={`/search/?q=${encodeURIComponent(q.trim())}`} onClick={close} className="flex px-4 py-2.5 text-[15px] font-semibold text-blue hover:bg-[#F7F8FB]">
                     Search stories for &ldquo;{q.trim()}&rdquo; →
                   </a>
                 </li>
