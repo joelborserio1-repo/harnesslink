@@ -9,9 +9,9 @@ import Icon from "@/components/racing/icons";
 import { RaceFacts, ReplayMark, favourite, isAhead, priceOf, startsIn, winnerOf } from "@/components/racing/raceBits";
 import { up } from "@/lib/runnerForm";
 import FeatureStrip from "@/components/racing/FeatureStrip";
-import { ordinal } from "@/lib/racingLinks";
+import { ordinal, raceClock } from "@/lib/racingLinks";
 import type { TrackPage } from "@/lib/api";
-import { firstToRun, isResult, meetingHref, nameCase, placings, stateOf } from "@/components/racing/board";
+import { finishOrder, firstToRun, isResult, margin, meetingHref, nameCase, placings, stateOf } from "@/components/racing/board";
 import { getMeetingsOn, getRaces, getRacingDays, type Meeting, type RaceDetail, type RaceSummary } from "@/lib/harnesslink";
 import { COUNTRY, raceTime, todayIn, youtubeId, type RacingCountry, type RacingView } from "@/lib/racingLinks";
 
@@ -176,6 +176,9 @@ function TimelineRow({ x, view, isNext, tz }: { x: Row; view: RacingView; isNext
   const fav = !res ? favourite(d) : undefined;
   const win = res ? winnerOf(d) : undefined;
   const soon = !res ? startsIn(r.start_time) : null;
+  // Margins are from the winner: metres in Australia (RISE), lengths in New Zealand.
+  const unit: "m" | "L" = m.country === "NZ" ? "L" : "m";
+  const after = res ? finishOrder(d?.entries ?? []).filter((e) => e.position && e.position > 3) : [];
   return (
     <li>
       <Link href={meetingHref(res && view === "results" ? "results" : res ? "results" : "fields", m.id, r.race_number)}
@@ -205,13 +208,33 @@ function TimelineRow({ x, view, isNext, tz }: { x: Row; view: RacingView; isNext
                       <b className="flex items-center gap-1.5 text-[14.5px] uppercase text-ink"><Silk path={e.colours_image} size={18} title={e.colours} /><span className="truncate">{e.saddlecloth}. {e.horse_name}</span></b>
                       {breeding && <span className="block truncate text-[12.5px] text-[#5B6B85]" title="Sire × dam">{breeding}</span>}
                       <span className="block text-[12px] text-[#5B6B85]">{nameCase(e.driver_name)}{priceOf(e) ? ` · ${priceOf(e)}` : ""}</span>
+                      {(e.position! > 1 && margin(e.margin_lengths, unit)) || raceClock(e.mile_rate) ? (
+                        <span className="block text-[12px] tabular-nums text-[#33415A]">
+                          {e.position! > 1 && margin(e.margin_lengths, unit) && <b className="font-semibold">{margin(e.margin_lengths, unit)} from winner</b>}
+                          {e.position! > 1 && margin(e.margin_lengths, unit) && raceClock(e.mile_rate) && " · "}
+                          {raceClock(e.mile_rate) && <>MR {raceClock(e.mile_rate)}</>}
+                        </span>
+                      ) : null}
                     </span>
                   </li>
                 );
               })}
             </ol>
-            <span className="mt-2 flex items-center justify-end gap-1.5 text-[13.5px] font-bold text-blue group-hover:underline">
+            {after.length > 0 && (
+              <ol className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[12.5px] leading-snug text-[#33415A]" aria-label="Rest of the field">
+                {after.map((e) => (
+                  <li key={e.horse_id} className="whitespace-nowrap">
+                    <b className="tabular-nums text-ink">{ordinal(e.position!)}</b> {e.saddlecloth}. {e.horse_name}
+                    {margin(e.margin_lengths, unit) && <span className="tabular-nums text-[#5B6B85]"> {margin(e.margin_lengths, unit)}</span>}
+                  </li>
+                ))}
+              </ol>
+            )}
+            <span className="mt-2 flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-[13.5px]">
+              {raceClock(d?.mile_rate) && <span className="mr-auto tabular-nums text-[#33415A]">Mile rate <b>{raceClock(d?.mile_rate)}</b>{raceClock(d?.win_time) && <> · Time <b>{raceClock(d?.win_time)}</b></>}</span>}
+              <span className="flex items-center gap-1.5 font-bold text-blue group-hover:underline">
               {youtubeId(d?.video_url) && <><ReplayMark /> Replay ·</>} Full results <Icon name="arrow" size={15} />
+              </span>
             </span>
           </span>
         ) : (

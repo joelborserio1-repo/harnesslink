@@ -247,7 +247,8 @@ export function ResultBody({ r, d, unit, meetingId, book }: { r: RaceSummary; d?
             <span className="flex items-center justify-between">
               <span className={`grid h-9 min-w-12 place-items-center rounded-full px-2 text-[15px] font-bold ${MEDAL[i]}`}>{ordinal(e.position!)}</span>
               <span className="text-right text-[13px] tabular-nums text-[#33415A]">
-                {e.position! > 1 && margin(e.margin_lengths, unit) && <span className="block">{margin(e.margin_lengths, unit)}</span>}
+                {e.position! > 1 && margin(e.margin_lengths, unit) && <span className="block">{margin(e.margin_lengths, unit)} from winner</span>}
+                {raceClock(e.mile_rate) && <span className="block">MR {raceClock(e.mile_rate)}</span>}
                 {priceOf(e) && <b className="text-navy">{priceOf(e)}</b>}
               </span>
             </span>
@@ -288,6 +289,7 @@ export function ResultBody({ r, d, unit, meetingId, book }: { r: RaceSummary; d?
               </span>
               <span className="text-right text-[13px] tabular-nums text-[#33415A]">
                 {margin(e.margin_lengths, unit) && <span className="block">{margin(e.margin_lengths, unit)}</span>}
+                {raceClock(e.mile_rate) && <span className="block text-[12px] text-[#5B6B85]">MR {raceClock(e.mile_rate)}</span>}
                 {priceOf(e) && <span className="block font-semibold">{priceOf(e)}</span>}
               </span>
             </li>
