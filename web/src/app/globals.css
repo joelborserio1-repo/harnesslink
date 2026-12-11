@@ -227,7 +227,7 @@ body {
 }
 
 /* Racing data pages (fields, results, profiles): condensed display face for names and figures,
-   matching the HarnessLink admin. */
+   matching the Harnesslink admin. */
 .font-display {
   font-family: "Barlow Condensed", "Arial Narrow", var(--font-sans);
   letter-spacing: 0.01em;
@@ -688,7 +688,7 @@ body {
 .hl-ef__jump .silk{width:26px!important;height:26px!important}
 .hl-ef .sc-x{background:#fff;color:#000}
 
-/* Race map under a story (components/article/RaceMap.tsx): the HarnessLink race maps
+/* Race map under a story (components/article/RaceMap.tsx): the Harnesslink race maps
    (Len Smith Mile, Christian Cullen) copied verbatim, scoped to .hl-rmp. */
 .hl-rmp{--blue:#1e3a9a;--blue-deep:#142a72;--sky:#9fc2ff;--bg:#f6f7fb;--surface:#fff;--text:#17191f;--muted:#555b69;--line:#dde1ea;--track:#d8bf92;--track-2:#c9ad7e;--lane-line:rgba(70,48,20,.22);--rail:#fff;--hl-1:#062a6b;--hl-2:#0b5fc4;--hl-glow:#8fd0ff;--infield:#6f9a4e;--pill-ink:#1e3a9a;--pill-bg:#e7edff;margin-top:2.5rem;color:var(--text);font-family:Barlow,"Helvetica Neue",Arial,sans-serif;font-size:1.0625rem;line-height:1.6}
 .hl-rmp *,.hl-rmp *::before,.hl-rmp *::after{box-sizing:border-box}
@@ -724,7 +724,7 @@ body {
 .hl-rmp .prose p{margin:0 0 1.1rem}
 .hl-rmp h2{font:italic 800 clamp(1.9rem,4.5vw,2.6rem)/1 "Barlow Condensed","Arial Narrow",sans-serif;margin:3rem 0 1rem;color:var(--text)}
 .hl-rmp h2:first-child{margin-top:0}
-/* ================================ RACE MAP (HarnessLink speed-map style) ================================ */
+/* ================================ RACE MAP (Harnesslink speed-map style) ================================ */
 .hl-rmp .rmap{margin:1.75rem 0 .75rem}
 .hl-rmp .rmap .band{position:relative;overflow:hidden;background:linear-gradient(115deg,var(--hl-1) 0%,#0a4aa6 55%,var(--hl-2) 100%);color:#fff;border-radius:14px 14px 0 0;padding:clamp(.8rem,2.4vw,1.2rem) clamp(1rem,3vw,1.6rem);display:flex;flex-wrap:wrap;align-items:center;gap:.75rem 1.5rem}
 .hl-rmp .rmap .band::after{content:"";position:absolute;right:-6%;top:-60%;width:45%;height:220%;background:radial-gradient(closest-side,rgba(143,208,255,.35),transparent);pointer-events:none}

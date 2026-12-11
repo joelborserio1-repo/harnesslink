@@ -120,7 +120,7 @@ export default async function DayBoard({ country, view, asked, meeting }: { coun
 
             <FeatureStrip tracks={tracks} />
 
-            <p className="text-[12px] text-muted">Fields and results from HRA, HRNZ and TAB, stored by HarnessLink. Prices are TAB fixed odds and can change. Gamble responsibly.</p>
+            <p className="text-[12px] text-muted">Fields and results from HRA, HRNZ and TAB, stored by Harnesslink. Prices are TAB fixed odds and can change. Gamble responsibly.</p>
           </>
         )}
       </div>

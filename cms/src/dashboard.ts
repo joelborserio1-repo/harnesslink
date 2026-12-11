@@ -2,9 +2,9 @@ import type { Core } from '@strapi/strapi';
 
 // Newsroom dashboard for the CMS home screen. One admin-only route per widget:
 //   GET /hl-dashboard/traffic | social | racing | newsroom | advertising | sites
-// Figures come from our own tools (Matomo, Postiz, the HarnessLink racing API) and the CMS's
+// Figures come from our own tools (Matomo, Postiz, the Harnesslink racing API) and the CMS's
 // own data. Their keys stay on the server (env); the browser only sees the figures.
-// Never calls HRNZ or TAB: racing figures are HarnessLink's stored data.
+// Never calls HRNZ or TAB: racing figures are Harnesslink's stored data.
 
 const TTL_MS = 60_000;
 const TIMEOUT_MS = 6_000;

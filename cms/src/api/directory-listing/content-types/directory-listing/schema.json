@@ -5,7 +5,7 @@
     "singularName": "directory-listing",
     "pluralName": "directory-listings",
     "displayName": "Directory listing",
-    "description": "A stallion, trainer, driver or service in the HarnessLink Directory. Contact details show publicly only when Paying is on."
+    "description": "A stallion, trainer, driver or service in the Harnesslink Directory. Contact details show publicly only when Paying is on."
   },
   "options": {
     "draftAndPublish": false

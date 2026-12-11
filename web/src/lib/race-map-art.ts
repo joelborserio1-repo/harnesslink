@@ -1,4 +1,4 @@
-// The horse-and-sulky drawings for race maps, as in the HarnessLink race maps
+// The horse-and-sulky drawings for race maps, as in the Harnesslink race maps
 // (Len Smith Mile, Christian Cullen): a pacing rig drawn in SVG with the
 // horse's coat and the driver's silks. Pure strings, so the map is rendered
 // on the server with no script.

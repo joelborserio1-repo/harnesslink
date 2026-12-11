@@ -65,11 +65,11 @@ export default function SubscribeForm({
             onChange={(e) => set(e.target.value)}
             placeholder={label}
             aria-label={label}
-            className={`w-full min-w-0 border bg-white px-3 py-2.5 text-sm text-neutral-900 outline-none placeholder:text-neutral-500 focus:bg-mist ${dark ? "border-white/40" : "border-navy"}`}
+            className={`h-11 w-full min-w-0 rounded-[10px] border bg-white px-3 text-[15px] text-neutral-900 outline-none placeholder:text-neutral-500 ${dark ? "border-white/40" : "border-line focus:border-navy"}`}
           />
         ))}
       </div>
-      <div className={`flex border ${dark ? "border-white/40" : "border-navy"}`}>
+      <div className="flex flex-wrap gap-2">
         <input
           type="email"
           required
@@ -78,12 +78,12 @@ export default function SubscribeForm({
           onChange={(e) => setEmail(e.target.value)}
           placeholder="Email address"
           aria-label="Email address"
-          className="w-full min-w-0 bg-white px-3 py-2.5 text-sm text-neutral-900 outline-none placeholder:text-neutral-500 focus:bg-mist"
+          className={`h-11 min-w-[12rem] flex-1 rounded-[10px] border bg-white px-3 text-[15px] text-neutral-900 outline-none placeholder:text-neutral-500 ${dark ? "border-white/40" : "border-line focus:border-navy"}`}
         />
         <button
           type="submit"
           disabled={state === "loading"}
-          className={`btn shrink-0 disabled:opacity-60 ${dark ? "btn-gold" : ""}`}
+          className={`h-11 shrink-0 grow rounded-full px-5 text-[15px] font-semibold disabled:opacity-60 sm:grow-0 ${dark ? "bg-amber text-navy" : "bg-navy text-white hover:bg-blue"}`}
         >
           {state === "loading" ? "…" : cta}
         </button>

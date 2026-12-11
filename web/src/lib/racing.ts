@@ -1,7 +1,7 @@
 import type { FlagCode } from "@/components/Flag";
 
 // The "Racing" menu: AUS and NZ Fields and Results & Replays are our own pages
-// (HarnessLink racing data); other countries link out to their racing authority.
+// (Harnesslink racing data); other countries link out to their racing authority.
 export type RacingCountry = {
   label: string; // as shown in the menu (AUS, NZ, USA…)
   name: string; // full name, for calendar link text

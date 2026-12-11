@@ -42,7 +42,7 @@ export default async function FormGuidePage() {
         <div className="sheet min-w-0 px-5 py-6 sm:px-8">
           <FormGuideHub cards={cards} today={today} />
           <p className="fg-small">
-            Fields, form, silks, prices and results from TAB via the HarnessLink racing service. Fixed odds change until the race
+            Fields, form, silks, prices and results from TAB via the Harnesslink racing service. Fixed odds change until the race
             starts. Times are local to each track. Gamble responsibly.
           </p>
         </div>

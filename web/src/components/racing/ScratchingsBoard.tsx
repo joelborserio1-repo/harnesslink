@@ -156,7 +156,7 @@ export default async function ScratchingsBoard({ country, asked }: { country: Ra
                 )}
               </section>
             )}
-            <p className="text-[12px] text-muted">Scratchings from HRA, HRNZ and TAB, stored by HarnessLink and refreshed through the day. Check the official sources before betting.</p>
+            <p className="text-[12px] text-muted">Scratchings from HRA, HRNZ and TAB, stored by Harnesslink and refreshed through the day. Check the official sources before betting.</p>
           </>
         )}
       </div>

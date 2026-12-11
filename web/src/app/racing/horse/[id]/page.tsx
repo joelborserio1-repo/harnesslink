@@ -194,7 +194,7 @@ export default async function HorsePage({ params }: Props) {
               <Link href={`/search/?q=${encodeURIComponent(h.name)}`} className="text-[14px] font-semibold text-blue hover:underline">All stories ›</Link>
             </div>
             {news.length === 0 ? (
-              <p className={`${card} px-4 py-5 text-[14.5px] text-muted`}>No HarnessLink stories mention {h.name} yet.</p>
+              <p className={`${card} px-4 py-5 text-[14.5px] text-muted`}>No Harnesslink stories mention {h.name} yet.</p>
             ) : (
               <ul className="grid gap-3 sm:grid-cols-2">
                 {news.map((a) => (

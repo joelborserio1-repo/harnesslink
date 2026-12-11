@@ -2,7 +2,7 @@ import type { Core } from '@strapi/strapi';
 import { freeSlug, slugify } from './email-processor';
 
 // Race analysis ("Harness Analyst" previews): a story with a meeting's fields
-// attached, pulled from the HarnessLink racing API (admin.harnesslink.com,
+// attached, pulled from the Harnesslink racing API (admin.harnesslink.com,
 // which collects TAB's fields, prices, form, silks and results). The editor's
 // selections and comments sit alongside in the story's
 // `raceAnalysis` field; the site renders it under the story text

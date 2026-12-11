@@ -8,7 +8,7 @@ import { articlePath, searchArticles } from "@/lib/api";
 import { getPerson, getRaces, winPrice, type RaceDetail, type RunLine } from "@/lib/harnesslink";
 import { dayLabel, horseHref, money, personHref, raceHref, raceTime, todayIn } from "@/lib/racingLinks";
 
-// A trainer or driver as HarnessLink sees them: what they have running next
+// A trainer or driver as Harnesslink sees them: what they have running next
 // and how the TAB market rates it, how their form is moving, who they win
 // with, where they win, their big days, and what we've written about them.
 // Built from the HRNZ/HRA results we store, TAB prices and our own stories.
@@ -336,7 +336,7 @@ export default async function PersonPage({ params, searchParams }: Props) {
             </section>
           )}
           <section>
-            <h2 className={`${head} mb-2 border-b-2 border-navy pb-1.5`}>On HarnessLink</h2>
+            <h2 className={`${head} mb-2 border-b-2 border-navy pb-1.5`}>On Harnesslink</h2>
             {news.length === 0 ? (
               <p className="text-[14px] text-muted">No stories mentioning {name} yet.</p>
             ) : (
@@ -351,7 +351,7 @@ export default async function PersonPage({ params, searchParams }: Props) {
             )}
             <Link href={`/search/?q=${encodeURIComponent(name)}`} className="mt-2 inline-block text-[14px] font-semibold text-blue hover:underline">All stories ›</Link>
           </section>
-          <p className="text-[12px] text-muted">From HRA and HRNZ results and TAB fixed odds stored by HarnessLink. Figures cover the races we hold, not a full career.</p>
+          <p className="text-[12px] text-muted">From HRA and HRNZ results and TAB fixed odds stored by Harnesslink. Figures cover the races we hold, not a full career.</p>
         </aside>
       </div>
     </div>

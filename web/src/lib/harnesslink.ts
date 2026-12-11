@@ -1,11 +1,11 @@
-// Server-side client for the HarnessLink racing API (TAB + HRNZ, merged).
+// Server-side client for the Harnesslink racing API (TAB + HRNZ, merged).
 // Runs in React Server Components and route handlers only: the service key
 // (HARNESSLINK_API_KEY, hls_...) never reaches the browser.
 import "server-only";
 
 const BASE = (process.env.HARNESSLINK_API_URL || "https://admin.harnesslink.com/api").replace(/\/$/, "");
 const KEY = process.env.HARNESSLINK_API_KEY || "";
-const REVALIDATE = 60; // HarnessLink refreshes TAB every 30 min; a minute is plenty
+const REVALIDATE = 60; // Harnesslink refreshes TAB every 30 min; a minute is plenty
 const BOARD_SIZE = 6;
 
 export type Price = { market_type: string; price: string | number; opening_price?: string | number | null; change_pct?: string | number | null };

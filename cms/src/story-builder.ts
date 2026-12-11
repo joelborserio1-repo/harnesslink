@@ -57,7 +57,7 @@ export const TEMPLATES: Template[] = [
     id: 'race-map',
     name: 'Race map',
     category: 'Race Analysis & Previews',
-    description: 'The HarnessLink race map: every horse in its expected settling position, runner by runner, and the field at a glance.',
+    description: 'The Harnesslink race map: every horse in its expected settling position, runner by runner, and the field at a glance.',
     status: 'live',
     needs: 'race',
     data: ['Field, drivers and trainers (TAB)', 'TAB fixed odds', 'Silks and horse colours', 'Scratchings', 'A first map from the draw and the market'],
@@ -81,7 +81,7 @@ export const TEMPLATES: Template[] = [
     id: 'runner-analysis',
     name: 'Runner analysis',
     category: 'Race Analysis & Previews',
-    description: 'The HarnessLink runner analysis: race header, jump links, and a card per runner with career, last start, record in this race, TAB odds and our comment. No For / Against.',
+    description: 'The Harnesslink runner analysis: race header, jump links, and a card per runner with career, last start, record in this race, TAB odds and our comment. No For / Against.',
     status: 'live',
     needs: 'race',
     data: ['Race details (TAB, or RISE before TAB has the field)', 'Field, drivers and trainers', 'TAB fixed odds', 'Silks', 'Career, last five starts and this race in other years (TAB and RISE)', 'Emergencies', 'The HL comment, written from the form by rules (no AI)'],
@@ -189,7 +189,7 @@ async function summary(pick: Pick, needs: 'race' | 'meeting') {
   const detail = await api(`/meetings/${meeting.id}`);
   const base = {
     meeting: { id: Number(meeting.id), venue: meeting.venue, date: String(meeting.meeting_date).slice(0, 10), country: meeting.country, races: (detail.races || []).length, timezone: meeting.timezone || null },
-    source: 'TAB, via the HarnessLink racing API',
+    source: 'TAB, via the Harnesslink racing API',
     checkedAt: new Date().toISOString(),
   };
   if (needs === 'meeting') {
@@ -279,17 +279,17 @@ export function registerStoryBuilderRoutes(strapi: Core.Strapi) {
           try {
             if (t.needs === 'results') {
               const w = await meetingWrap(Number(b.meetingId));
-              ctx.body = { kind: 'results', ...w.summary, available: [`${w.summary.resulted} of ${w.summary.races} races resulted`, 'Winners, placegetters, margins, times and dividends'], missing: w.summary.resulted < w.summary.races ? ['Some races have no result yet'] : [], source: 'TAB, via the HarnessLink racing API', checkedAt: new Date().toISOString() };
+              ctx.body = { kind: 'results', ...w.summary, available: [`${w.summary.resulted} of ${w.summary.races} races resulted`, 'Winners, placegetters, margins, times and dividends'], missing: w.summary.resulted < w.summary.races ? ['Some races have no result yet'] : [], source: 'TAB, via the Harnesslink racing API', checkedAt: new Date().toISOString() };
               return;
             }
             if (t.needs === 'horse') {
               const h = await horseSpotlight(Number(b.horseId));
-              ctx.body = { kind: 'horse', ...h.summary, available: ['Breeding and colour', 'Career record', `${h.summary.runs} runs on record`], missing: h.summary.runs ? [] : ['No runs in the racing data yet'], source: 'TAB horse record, via the HarnessLink racing API', checkedAt: new Date().toISOString() };
+              ctx.body = { kind: 'horse', ...h.summary, available: ['Breeding and colour', 'Career record', `${h.summary.runs} runs on record`], missing: h.summary.runs ? [] : ['No runs in the racing data yet'], source: 'TAB horse record, via the Harnesslink racing API', checkedAt: new Date().toISOString() };
               return;
             }
             if (t.needs === 'week') {
               const w = await weekCheck(mondayOf(String(b.week)), String(b.country || 'all'));
-              ctx.body = { kind: 'week', ...w, available: [`${w.meetings} resulted meetings`, `${w.races} races`, 'Winners per meeting (fetched when you create the draft)'], missing: w.meetings ? [] : ['No resulted meetings that week'], source: 'TAB results, via the HarnessLink racing API', checkedAt: new Date().toISOString() };
+              ctx.body = { kind: 'week', ...w, available: [`${w.meetings} resulted meetings`, `${w.races} races`, 'Winners per meeting (fetched when you create the draft)'], missing: w.meetings ? [] : ['No resulted meetings that week'], source: 'TAB results, via the Harnesslink racing API', checkedAt: new Date().toISOString() };
               return;
             }
             ctx.body = await summary({ tabLink: b.tabLink || undefined, meetingId: b.meetingId ? Number(b.meetingId) : undefined, raceNumber: b.raceNumber ? Number(b.raceNumber) : undefined }, t.needs);
@@ -337,7 +337,7 @@ export function registerStoryBuilderRoutes(strapi: Core.Strapi) {
             const titles: Record<string, string> = {
               'race-map': `Race map: ${race.name}`,
               'runner-guide': `${race.name}: the case for and against every runner`,
-              'runner-analysis': `${race.name}: HarnessLink runner analysis`,
+              'runner-analysis': `${race.name}: Harnesslink runner analysis`,
               'feature-race-preview': `${race.name} preview`,
             };
             const title = String(b.title || '').trim() || titles[t.id];

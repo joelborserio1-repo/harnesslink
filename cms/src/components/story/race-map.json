@@ -3,7 +3,7 @@
   "info": {
     "displayName": "Race map",
     "icon": "earth",
-    "description": "A HarnessLink race map for one race, filled from TAB"
+    "description": "A Harnesslink race map for one race, filled from TAB"
   },
   "options": {},
   "attributes": {

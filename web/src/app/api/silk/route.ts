@@ -1,4 +1,4 @@
-// Racing colours for the Next To Go widget: /api/silk/?p=<path>. The HarnessLink
+// Racing colours for the Next To Go widget: /api/silk/?p=<path>. The Harnesslink
 // silks endpoint needs the service key, so the image is fetched server-side.
 import { getSilk } from "@/lib/harnesslink";
 

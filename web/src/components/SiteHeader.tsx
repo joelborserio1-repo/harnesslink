@@ -25,7 +25,7 @@ export default async function SiteHeader() {
           aria-label="Harnesslink, home"
           className="font-headline shrink-0 text-[28px] font-semibold leading-none tracking-[1px] text-white [font-variant-caps:small-caps] sm:text-[32px]"
         >
-          HarnessLink
+          Harnesslink
         </Link>
 
         <div className="ml-2 hidden lg:block xl:ml-8">

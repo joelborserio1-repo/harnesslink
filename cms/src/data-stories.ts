@@ -3,7 +3,7 @@ import { api, pullMeeting } from './race-analysis';
 // Story Builder templates that start a story with the racing data already
 // written into the story text (plain HTML the journalist edits like any other
 // story): meeting wrap, horse spotlight, weekly racing review. Everything is
-// from the HarnessLink racing API (TAB); nothing is made up. Tables carry the
+// from the Harnesslink racing API (TAB); nothing is made up. Tables carry the
 // "hl-data" class (styled in web globals.css).
 
 const esc = (s: unknown) =>

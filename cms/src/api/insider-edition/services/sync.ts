@@ -28,7 +28,7 @@ type Campaign = { sent: string; subject: string; url: string };
 const decode = (s: string) =>
   s.replace(/&amp;/g, '&').replace(/&#0?39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#8211;|&ndash;/g, '–');
 
-// "In case you missed the HarnessLink | The Insider - 1st October 2026" → the
+// "In case you missed the Harnesslink | The Insider - 1st October 2026" → the
 // original subject.
 const baseSubject = (s: string) => decode(s).replace(/^in case you missed( it)?[:\s-]*(the\s+)?/i, '').trim();
 
@@ -137,7 +137,7 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
       let slug = slugOf(subject);
       if (await strapi.db.query(UID).findOne({ where: { slug }, select: ['id'] })) slug = `${slug}-${date}`;
       try {
-        await this.copy({ title: subject.replace(/^HarnessLink\s*\|\s*/i, ''), slug, date, url: c.url, sentAt: new Date(`${c.sent}T00:00:00Z`).toISOString(), subject });
+        await this.copy({ title: subject.replace(/^Harnesslink\s*\|\s*/i, ''), slug, date, url: c.url, sentAt: new Date(`${c.sent}T00:00:00Z`).toISOString(), subject });
         created += 1;
         strapi.log.info(`[insider] added "${subject}"`);
       } catch (e) {

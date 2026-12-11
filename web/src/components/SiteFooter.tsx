@@ -36,7 +36,7 @@ export default async function SiteFooter() {
       <div className="wrap grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div>
           <div className="font-headline text-[30px] font-bold leading-none tracking-[0.04em] text-white [font-variant-caps:small-caps]">
-            HarnessLink
+            Harnesslink
           </div>
           <p className="mt-4 max-w-xs text-[14px] leading-relaxed">
             Harnesslink.com is the only harness racing website dedicated to covering news and

@@ -63,7 +63,7 @@ export const LAYOUTS: Layout[] = [
       tags: { label: 'Tags', description: 'Horses, drivers, trainers, tracks and races mentioned.' },
       publishDate: { label: 'Publish date', description: 'Shown on the story. Filled in automatically when published.' },
       scheduledFor: { label: 'Schedule for (old)', description: 'Use "Add a publish date" in the right-hand panel instead.' },
-      raceMap: { label: 'Race map (optional)', description: 'A HarnessLink race map: paste the TAB race link and save. The field, odds and silks fill in and a first map is drawn; move horses with each runner\'s Lane and Position.' },
+      raceMap: { label: 'Race map (optional)', description: 'A Harnesslink race map: paste the TAB race link and save. The field, odds and silks fill in and a first map is drawn; move horses with each runner\'s Lane and Position.' },
       runnerGuide: { label: 'Runner guide (optional)', description: 'Cards for the runners in one race (For, Against, our comment), shown under the story. Add the venue and race number and save: numbers, drivers, trainers, odds and silks fill in from the racing data.' },
       embed: { label: 'Video or social embed', description: 'Paste a YouTube, Vimeo, X, Instagram or Facebook link — the player shows under the story.' },
       modifiedDate: { label: 'Last updated' },

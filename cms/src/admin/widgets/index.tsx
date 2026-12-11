@@ -185,12 +185,12 @@ export function AdvertisingWidget() {
   );
 }
 
-// ---------- Racing today (HarnessLink, stored data) ----------
+// ---------- Racing today (Harnesslink, stored data) ----------
 type Racing = { connected: true; site: string; meetings: number; races: number; resulted: number; byCountry: { country: string; meetings: number }[]; next: { venue: string; country: string; at: string; tz: string }[] };
 export function RacingWidget() {
   const data = useSection<Racing>('racing', 120_000);
   return (
-    <Shell data={data} what="HarnessLink racing">
+    <Shell data={data} what="Harnesslink racing">
       {(r) => (
         <>
           <Figures>

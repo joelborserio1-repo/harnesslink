@@ -27,7 +27,7 @@ export default function Hero({ slides }: { slides: ArticleSummary[] }) {
 
   return (
     <section
-      className="relative h-[380px] overflow-hidden bg-[#212121] sm:h-[440px]"
+      className="relative h-[380px] overflow-hidden rounded-[14px] bg-[#212121] sm:h-[460px] lg:h-full lg:min-h-[460px]"
       aria-label="Top stories"
       aria-roledescription="carousel"
       onMouseEnter={() => setPaused(true)}
@@ -40,9 +40,9 @@ export default function Hero({ slides }: { slides: ArticleSummary[] }) {
       </div>
       <div className="absolute inset-0" style={{ background: "linear-gradient(90deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,.25) 55%, rgba(0,0,0,.05) 100%), linear-gradient(0deg, rgba(0,0,0,.45), rgba(0,0,0,0) 60%)" }} />
 
-      <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 px-6 text-white sm:px-[61px]">
+      <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 px-8 text-white sm:px-16">
         {a.category && (
-          <Link href={a.category.url} className="font-ui inline-block bg-black px-2 py-1 text-[11px] font-medium uppercase leading-none tracking-wide text-white">
+          <Link href={a.category.url} className="inline-block rounded-full bg-white/15 px-3 py-1.5 text-[12px] font-bold uppercase leading-none tracking-[0.06em] text-white backdrop-blur hover:bg-white/25">
             {a.category.name}
           </Link>
         )}
@@ -51,18 +51,18 @@ export default function Hero({ slides }: { slides: ArticleSummary[] }) {
             {a.title}
           </Link>
         </h2>
-        <div className="font-ui mt-6 flex items-center gap-[38px] text-[11px] uppercase">
-          <span className="h-[3px] w-[35px] bg-white" aria-hidden />
+        <div className="mt-5 flex items-center gap-3 text-[13px] font-semibold uppercase tracking-[0.06em] text-white/85">
+          <span className="h-[3px] w-[28px] rounded-full bg-white" aria-hidden />
           {a.published_at && <time dateTime={a.published_at}>{formatCardDate(a.published_at)}</time>}
         </div>
       </div>
 
       {slides.length > 1 && (
         <>
-          <button onClick={() => go(-1)} aria-label="Previous story" className="absolute left-0 top-1/2 grid h-12 w-9 -translate-y-1/2 place-items-center bg-black/35 text-white hover:bg-black/60">
+          <button onClick={() => go(-1)} aria-label="Previous story" className="absolute left-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-black/35 text-white hover:bg-black/60">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" aria-hidden><path d="M15 6l-6 6 6 6" strokeLinecap="round" strokeLinejoin="round" /></svg>
           </button>
-          <button onClick={() => go(1)} aria-label="Next story" className="absolute right-0 top-1/2 grid h-12 w-9 -translate-y-1/2 place-items-center bg-black/35 text-white hover:bg-black/60">
+          <button onClick={() => go(1)} aria-label="Next story" className="absolute right-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-black/35 text-white hover:bg-black/60">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" aria-hidden><path d="M9 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" /></svg>
           </button>
           <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 gap-2" role="tablist" aria-label="Choose a story">
@@ -73,7 +73,7 @@ export default function Hero({ slides }: { slides: ArticleSummary[] }) {
                 aria-selected={n === i}
                 aria-label={`Story ${n + 1}: ${s.title}`}
                 onClick={() => setI(n)}
-                className={`h-[3px] w-7 ${n === i ? "bg-white" : "bg-white/40 hover:bg-white/70"}`}
+                className={`h-1 w-7 rounded-full ${n === i ? "bg-white" : "bg-white/40 hover:bg-white/70"}`}
               />
             ))}
           </div>

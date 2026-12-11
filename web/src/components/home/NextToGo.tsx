@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { raceHref } from "@/lib/racingLinks";
 import type { BoardRace, RaceBoard } from "@/lib/harnesslink";
 
-// Live AU and NZ harness races from the HarnessLink API (TAB + HRNZ), loaded
+// Live AU and NZ harness races from the Harnesslink API (TAB + HRNZ), loaded
 // server-side in lib/harnesslink.ts; this component only counts down and switches tabs.
 
 const COLS = ["navy", "amber", "red"] as const;

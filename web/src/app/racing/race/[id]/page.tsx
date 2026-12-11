@@ -167,7 +167,7 @@ export default async function RacePage({ params }: Props) {
         </div>
 
         <p className="text-[12px] text-muted">
-          Data: {race.sources.map((s) => s.toUpperCase()).join(" + ") || "HarnessLink"}.{!done && " Fixed odds from TAB; they can change."} Gamble responsibly.
+          Data: {race.sources.map((s) => s.toUpperCase()).join(" + ") || "Harnesslink"}.{!done && " Fixed odds from TAB; they can change."} Gamble responsibly.
         </p>
       </main>
     </div>

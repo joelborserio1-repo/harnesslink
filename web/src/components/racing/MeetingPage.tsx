@@ -75,7 +75,7 @@ export default function MeetingPage({ m, view, details, book }: { m: Meeting; vi
         })}
       </RaceTabs>
       <div className="wrap pb-4"><MeetingIndex meeting={m} details={details} view={view} /></div>
-      <p className="wrap pb-8 text-[12px] text-muted">Fields and results from HRA, HRNZ and TAB, stored by HarnessLink. Prices are TAB fixed odds and can change. Gamble responsibly.</p>
+      <p className="wrap pb-8 text-[12px] text-muted">Fields and results from HRA, HRNZ and TAB, stored by Harnesslink. Prices are TAB fixed odds and can change. Gamble responsibly.</p>
     </div>
   );
 }

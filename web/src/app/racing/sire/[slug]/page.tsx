@@ -9,7 +9,7 @@ import { dayLabel, horseHref } from "@/lib/racingLinks";
 
 // /racing/sire/{slug}/: one sire. Their record in Alytica's sires feed
 // (imported National-site horses only), their Aussie and Kiwi-bred offspring
-// racing in the US and Canada (from the Expats feed), and HarnessLink stories
+// racing in the US and Canada (from the Expats feed), and Harnesslink stories
 // that mention them. A sire the feed doesn't list still gets a page when
 // there are expats or stories to show, kept out of search.
 
@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!d) return { title: "Sire not found" };
   return {
     title: `${d.name} – sire profile and runners`,
-    description: `${d.name}: harness racing sire. Offspring racing overseas, results and HarnessLink stories.`,
+    description: `${d.name}: harness racing sire. Offspring racing overseas, results and Harnesslink stories.`,
     alternates: { canonical: `/racing/sire/${sireSlug(d.name)}/` },
     // Out of search while origins and sire matches are still being reviewed.
     robots: { index: false, follow: false },
@@ -140,7 +140,7 @@ export default async function SirePage({ params }: Props) {
             <Link href={`/search/?q=${encodeURIComponent(name)}`} className="text-[14px] font-semibold text-blue hover:underline">All stories ›</Link>
           </div>
           {news.length === 0 ? (
-            <p className="rounded-[14px] border border-line bg-white px-5 py-6 text-[15px] text-[#5B6B85]">No HarnessLink stories mention {name} yet.</p>
+            <p className="rounded-[14px] border border-line bg-white px-5 py-6 text-[15px] text-[#5B6B85]">No Harnesslink stories mention {name} yet.</p>
           ) : (
             <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {news.map((a) => (

@@ -3,7 +3,7 @@ import type { Core } from '@strapi/strapi';
 import type { Entry, Race } from './race-analysis';
 import { blank, coatFromTab, fillCard, findRace, fromTabLink, horseInfo, match } from './runner-guide';
 
-// Race maps: the HarnessLink race map (track graphic with each horse in its
+// Race maps: the Harnesslink race map (track graphic with each horse in its
 // expected settling position, runner by runner, the field at a glance) in a
 // story (article.raceMap → story.race-map → story.map-runner). The site draws
 // it under the story text (web/src/components/article/RaceMap.tsx).
@@ -161,12 +161,12 @@ export async function fillRaceMap(map: MapData | null | undefined) {
 
 // ---------- Claude ----------
 
-const STYLE = `You write HarnessLink race maps for harnesslink.com, a harness racing news site. A race map predicts where each horse settles after the start and in the early stages.
+const STYLE = `You write Harnesslink race maps for harnesslink.com, a harness racing news site. A race map predicts where each horse settles after the start and in the early stages.
 
 Positions: lane "rail" (on the pegs) or "outside" (the one-wide line), and a position number counted from the front: rail 1 is the leader, rail 2 the trail (leader's back), rail 3 three back on the pegs; outside 1 is the death seat (outside the leader), outside 2 one-one, outside 3 one out two back. Every running horse gets a unique lane and position. Usually the leader is on the rail and outside 1 is empty unless a horse is likely to sit parked.
 
 Write in the voice of our race maps. Examples:
-- expected_intro: "HarnessLink has analysed the field to produce what we consider the expected race map. Race maps are a prediction of each horse's settling position after the start and in the early stages of the race." followed by one or two sentences on the market.
+- expected_intro: "Harnesslink has analysed the field to produce what we consider the expected race map. Race maps are a prediction of each horse's settling position after the start and in the early stages of the race." followed by one or two sentences on the market.
 - expected_after: two short paragraphs explaining the map: who leads, who trails, who heads the one-wide line, who drops back.
 - comment per runner: two to four plain, confident sentences on its recent form, its draw and how it is expected to settle, and its chance. No exclamation marks, no betting instructions.
 

@@ -57,7 +57,7 @@ export default function Thumb({
         fillOpacity="0.22"
         style={{ fontVariantCaps: "small-caps" }}
       >
-        HarnessLink
+        Harnesslink
       </text>
     </svg>
   );

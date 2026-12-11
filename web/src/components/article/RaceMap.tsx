@@ -4,7 +4,7 @@ import { coatDefs, coatFor, posName, rigSvg } from "@/lib/race-map-art";
 import { silkUrl } from "@/lib/analysis";
 import { parseSilk, silkDataUrl } from "@/lib/silks";
 
-// A HarnessLink race map under a story, exactly as the race maps on the live
+// A Harnesslink race map under a story, exactly as the race maps on the live
 // site (Len Smith Mile, Christian Cullen): blue header, the expected map (a
 // track with each horse in its settling position, leader on the right),
 // runner by runner, an optional alternative map, the field at a glance.
@@ -81,7 +81,7 @@ function tagSilk(r: MapRunner) {
   return img;
 }
 
-const BOARD = `<div class="board"><img class="mark" src="/racemap/mark.png" alt=""><img class="word" src="/racemap/word.png" alt="HarnessLink"></div>`;
+const BOARD = `<div class="board"><img class="mark" src="/racemap/mark.png" alt=""><img class="word" src="/racemap/word.png" alt="Harnesslink"></div>`;
 const HEADS = ["Lead", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th"];
 
 function mapHtml(data: RaceMapData, label: string, placed: Placed[]) {
@@ -114,11 +114,11 @@ function mapHtml(data: RaceMapData, label: string, placed: Placed[]) {
     race.stakes ? `<div><b>${stakesShort(race.stakes)}</b>${esc(race.className || "stake")}</div>` : "",
   ].join("");
   return (
-    `<header class="band"><img class="logo" src="/racemap/logo.jpg" alt="HarnessLink">` +
+    `<header class="band"><img class="logo" src="/racemap/logo.jpg" alt="Harnesslink">` +
     `<div class="title"><h3><small>${esc(label)}${when ? ` | ${esc(when)}` : ""}</small><span class="race">${race.no ? `R${race.no} ` : ""}${esc(data.heading?.replace(/\s*race map$/i, "") || raceName(race.name))}</span></h3></div>` +
     `<div class="meta">${meta}</div></header>` +
     `<div class="track-wrap"><div class="track" style="--cols:${cols}">` +
-    `<div class="infield" aria-hidden="true">${BOARD}<div class="board wide"><span class="tag-line">Race maps by <em>HarnessLink</em></span></div>${BOARD}</div>` +
+    `<div class="infield" aria-hidden="true">${BOARD}<div class="board wide"><span class="tag-line">Race maps by <em>Harnesslink</em></span></div>${BOARD}</div>` +
     `<div class="rail" aria-hidden="true"></div><div class="finish" aria-hidden="true"></div>` +
     `<div class="cols-head">${HEADS.slice(0, cols)
       .reverse()

@@ -1,5 +1,5 @@
 // Race analysis attached to a story (cms/src/race-analysis.ts has the source
-// of truth for these shapes). Fields come from the HarnessLink racing API
+// of truth for these shapes). Fields come from the Harnesslink racing API
 // (TAB data); picks, comments and speed maps are the analyst's.
 
 export type Entry = {

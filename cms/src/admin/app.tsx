@@ -12,13 +12,13 @@ import ReadersPanel from './ReadersPanel';
 import RaceAnalysisPanel from './RaceAnalysisPanel';
 import { configureEditor } from './ckeditor';
 
-// HarnessLink newsroom dashboard on the CMS home screen (widgets in ./widgets, data from
+// Harnesslink newsroom dashboard on the CMS home screen (widgets in ./widgets, data from
 // src/dashboard.ts). Traffic, social, advertising and site checks are for admins and editors;
 // newsroom and racing are for everyone, guest authors included.
 const EDITORS = ['strapi-super-admin', 'strapi-editor'];
 const widgets = () => import('./widgets');
 
-// HarnessLink look: light for everyone (the dark slot gets the same light theme, so a computer in
+// Harnesslink look: light for everyone (the dark slot gets the same light theme, so a computer in
 // dark mode still sees light), with the site's navy as the primary colour.
 const harnesslink = {
   ...lightTheme,
@@ -44,9 +44,9 @@ export default {
     notifications: { releases: false },
     translations: {
       en: {
-        'app.components.LeftMenu.navbrand.title': 'HarnessLink',
+        'app.components.LeftMenu.navbrand.title': 'Harnesslink',
         'app.components.LeftMenu.navbrand.workplace': 'Newsroom',
-        'Auth.form.welcome.title': 'HarnessLink newsroom',
+        'Auth.form.welcome.title': 'Harnesslink newsroom',
         'Auth.form.welcome.subtitle': 'Sign in to your account',
       },
     },
