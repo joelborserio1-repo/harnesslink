@@ -21,7 +21,7 @@ export default function CountryTabs({
     <>
       <RememberCountry country={active} />
       <nav aria-label="Country" className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-        <span className={`shrink-0 text-[14px] ${dark ? "text-white/70" : "text-[#5B6B85]"}`}>{label}</span>
+        {label && <span className={`shrink-0 text-[14px] ${dark ? "text-white/70" : "text-[#5B6B85]"}`}>{label}</span>}
         <div className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">
           <div className={`flex w-max gap-0.5 rounded-[12px] p-1 ${dark ? "bg-white/10" : "bg-[#EEF1F6]"}`}>
             {options.map((c) => {
@@ -35,7 +35,7 @@ export default function CountryTabs({
                   href={href(c.key)}
                   scroll={false}
                   aria-current={on ? "page" : undefined}
-                  className={`whitespace-nowrap rounded-[9px] px-3.5 py-2 text-[14.5px] font-semibold transition ${tone}`}
+                  className={`flex h-10 items-center whitespace-nowrap rounded-[9px] px-4 text-[15px] font-semibold transition ${tone}`}
                 >
                   {c.key === "all" ? "All" : c.name}
                 </Link>

@@ -65,7 +65,17 @@ export type MeetingSummary = {
   track_condition: string | null;
   sources: string[];
 };
-export type Meeting = { id: number; meeting_date: string; venue: string; country: string; timezone: string; club_name: string | null; races: RaceSummary[] };
+export type Meeting = {
+  id: number;
+  meeting_date: string;
+  venue: string;
+  country: string;
+  timezone: string;
+  club_name: string | null;
+  races: RaceSummary[];
+  /** The same meeting under another record (e.g. "Riverina" and "Wagga"): merged into this one. */
+  twins?: Meeting[];
+};
 export type RaceDetail = RaceSummary & {
   meeting_id: number;
   venue: string | null;
@@ -244,10 +254,30 @@ export async function getRacingDays(country: "NZ" | "AU"): Promise<{ date: strin
 export async function getMeetingsOn(country: "NZ" | "AU", date: string): Promise<Meeting[]> {
   const list = await get<MeetingSummary[]>(`/v1/racing/meetings?country=${country}&on=${date}`);
   const full = await Promise.all((list ?? []).map((m) => get<Meeting>(`/v1/racing/meetings/${m.id}`)));
-  return full
+  const meetings = full
     .filter((m): m is Meeting => m !== null)
     .map((m) => ({ ...m, venue: shortVenue(m.venue), races: [...m.races].sort((a, b) => a.race_number - b.race_number) }))
-    .sort((a, b) => (a.races[0]?.start_time ?? "").localeCompare(b.races[0]?.start_time ?? ""));
+    .sort((a, b) => (a.races[0]?.start_time ?? "").localeCompare(b.races[0]?.start_time ?? "") || a.id - b.id);
+  // The racing data can hold one meeting twice under two names (on 11 Dec
+  // 2026 Riverina Paceway as both "Riverina" and "Wagga"): same races at the
+  // same times. Keep the first record and hang the other off it.
+  const kept: Meeting[] = [];
+  for (const m of meetings) {
+    const twin = kept.find((k) => sameMeeting(k, m));
+    if (twin) twin.twins = [...(twin.twins ?? []), m];
+    else kept.push(m);
+  }
+  return kept;
+}
+
+function sameMeeting(a: Meeting, b: Meeting) {
+  if (a.races.length !== b.races.length || a.races.length < 3) return false;
+  const times = a.races
+    .map((r) => [r.start_time, b.races.find((x) => x.race_number === r.race_number)?.start_time] as const)
+    .filter(([x, y]) => x && y);
+  if (times.length < 3) return false;
+  const close = times.filter(([x, y]) => Math.abs(Date.parse(x!) - Date.parse(y!)) <= 3 * 60_000).length;
+  return close / times.length >= 0.75;
 }
 
 export const getMeeting = (id: number) => get<Meeting>(`/v1/racing/meetings/${id}`);

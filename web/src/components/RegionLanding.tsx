@@ -3,12 +3,13 @@ import Thumb from "@/components/Thumb";
 import ArticleTile from "@/components/home/ArticleTile";
 import RegionNav from "@/components/RegionNav";
 import AdSlot from "@/components/AdSlot";
+import Icon from "@/components/racing/icons";
 import type { ArticleSummary } from "@/lib/api";
 import { formatCardDate } from "@/lib/format";
 
-// A geographic-category landing page: the country switcher, a lead story set
-// wide, then the three-across grid the live country pages use — with the ad
-// rail alongside. Falls back gracefully when the region has few (or no) stories.
+// News and the country/category landing pages: the race calendar's header
+// band (Barlow, display title, segmented country switch), a lead story card,
+// then a three-across grid of story cards, with the ad rail alongside.
 export default function RegionLanding({
   name,
   slug,
@@ -27,56 +28,60 @@ export default function RegionLanding({
   const [lead, ...rest] = articles;
 
   return (
-    <div className="wrap py-7">
-      <header className="mb-6">
-        <p className="kicker kicker-gold">{kicker}</p>
-        <h1 className="font-headline mt-1 text-[40px] font-bold leading-none text-navy sm:text-[52px]">{name}</h1>
-        <p className="mt-3 max-w-[64ch] text-[15px] text-[#474b54]">
-          {intro ?? `The latest ${name} harness racing news, results and features from Harnesslink.`}
-        </p>
-        <div className="mt-5">
+    <div className="font-['Barlow',sans-serif] bg-[#F7F6F2]">
+      {/* Same header band as the race calendar and the racing day pages. */}
+      <header className="border-b border-line bg-white">
+        <div className="wrap flex flex-col gap-4 py-6">
+          <div>
+            <p className="flex items-center gap-1.5 text-[14px] font-semibold text-[#5B6B85]">
+              <Icon name="note" size={16} />
+              {kicker}
+            </p>
+            <h1 className="mt-1 font-display text-[36px] font-bold uppercase leading-none text-navy sm:text-[48px]">{name}</h1>
+            <p className="mt-2 max-w-[70ch] text-[16px] text-[#33415A]">
+              {intro ?? `The latest ${name} harness racing news, results and features from Harnesslink.`}
+            </p>
+          </div>
           {nav ?? <RegionNav activeSlug={slug} />}
         </div>
       </header>
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
+      <div className="wrap grid gap-7 py-7 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
         <div className="min-w-0">
           {articles.length === 0 ? (
-            <div className="sheet p-8 text-neutral-500">No {name} stories yet — check back soon.</div>
+            <div className="rounded-[14px] border border-line bg-white p-8 text-[#5B6B85]">No {name} stories yet. Check back soon.</div>
           ) : (
-            <div className="sheet p-6">
-              <article className="group grid gap-6 border-b border-line pb-7 md:grid-cols-[1.35fr_1fr] md:items-center">
-                <Link href={lead.url} className="block aspect-[3/2] overflow-hidden bg-mist" tabIndex={-1} aria-hidden>
+            <div className="flex flex-col gap-7">
+              <article className="group grid overflow-hidden rounded-[14px] border border-line bg-white md:grid-cols-[1.3fr_1fr] md:items-stretch">
+                <Link href={lead.url} className="block aspect-[3/2] overflow-hidden bg-mist md:aspect-auto md:min-h-[320px]" tabIndex={-1} aria-hidden>
                   <Thumb
                     image={lead.image}
                     seed={lead.id}
                     alt=""
-                    sizes="(max-width: 768px) 100vw, 520px"
+                    sizes="(max-width: 768px) 100vw, 560px"
                     eager
-                    className="transition duration-500 group-hover:scale-[1.03]"
+                    className="h-full transition duration-500 group-hover:scale-[1.03]"
                   />
                 </Link>
-                <div>
-                  <p className="kicker kicker-gold">Latest</p>
-                  <h2 className="font-headline mt-2 text-[30px] font-bold leading-[1.12] text-navy [text-wrap:balance]">
+                <div className="flex flex-col justify-center p-6">
+                  <p className="text-[13px] font-bold uppercase tracking-[0.08em] text-blue">Latest</p>
+                  <h2 className="font-headline mt-2 text-[28px] font-bold leading-[1.15] text-navy [text-wrap:balance]">
                     <Link href={lead.url} className="hl-link">
                       {lead.title}
                     </Link>
                   </h2>
-                  <p className="meta mt-3">
-                    {lead.author && <>By <b>{lead.author.name}</b> · </>}
+                  <p className="mt-3 text-[14px] text-[#5B6B85]">
+                    {lead.author && <>By <b className="text-[#1B2A40]">{lead.author.name}</b> · </>}
                     {lead.published_at && <time dateTime={lead.published_at}>{formatCardDate(lead.published_at)}</time>}
                   </p>
-                  {lead.excerpt && (
-                    <p className="mt-3 text-[15.5px] leading-relaxed text-[#474b54] line-clamp-4">{lead.excerpt}</p>
-                  )}
+                  {lead.excerpt && <p className="mt-3 text-[16px] leading-relaxed text-[#33415A] line-clamp-4">{lead.excerpt}</p>}
                 </div>
               </article>
 
               {rest.length > 0 && (
-                <div className="mt-7 grid gap-x-6 gap-y-9 sm:grid-cols-2 xl:grid-cols-3">
+                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                   {rest.map((a) => (
-                    <ArticleTile key={a.id} article={a} />
+                    <ArticleTile key={a.id} article={a} card />
                   ))}
                 </div>
               )}
