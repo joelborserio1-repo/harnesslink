@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import MenuLink from "@/components/MenuLink";
 import type { MenuItem } from "@/lib/menu";
 import { Chevron, useDropdown } from "@/components/NavDropdown";
@@ -143,31 +144,109 @@ export function MobileNav({ menu, signedIn, tracks = [] }: { menu: MenuItem[]; s
 }
 
 // Search: an icon that opens a search line across the bar.
+type Suggestion = { kind: string; name: string; detail: string; href: string };
+
+// The header search: stories on the search page, and as you type (three
+// letters or more, after a short pause) horses, drivers and trainers by name.
 export function HeaderSearch() {
   const [open, setOpen] = useState(false);
+  const [q, setQ] = useState("");
+  const [items, setItems] = useState<Suggestion[]>([]);
+  const [active, setActive] = useState(-1);
+  const router = useRouter();
+
+  useEffect(() => {
+    const term = q.trim();
+    if (term.length < 3) {
+      setItems([]);
+      return;
+    }
+    const ctl = new AbortController();
+    const t = setTimeout(() => {
+      fetch(`/api/search-suggest/?q=${encodeURIComponent(term)}`, { signal: ctl.signal })
+        .then((r) => (r.ok ? r.json() : { items: [] }))
+        .then((j: { items: Suggestion[] }) => {
+          setItems(j.items);
+          setActive(-1);
+        })
+        .catch(() => {});
+    }, 300);
+    return () => {
+      clearTimeout(t);
+      ctl.abort();
+    };
+  }, [q]);
+
+  const close = () => {
+    setOpen(false);
+    setItems([]);
+    setQ("");
+  };
+  const onKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Escape") close();
+    else if (e.key === "ArrowDown" && items.length) {
+      e.preventDefault();
+      setActive((a) => (a + 1) % items.length);
+    } else if (e.key === "ArrowUp" && items.length) {
+      e.preventDefault();
+      setActive((a) => (a <= 0 ? items.length - 1 : a - 1));
+    } else if (e.key === "Enter" && active >= 0 && items[active]) {
+      e.preventDefault();
+      router.push(items[active].href);
+      close();
+    }
+  };
+
   return (
     <>
-      <button type="button" aria-label="Search" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="grid h-10 w-10 place-items-center text-white hover:text-white/75">
+      <button type="button" aria-label="Search" aria-expanded={open} onClick={() => (open ? close() : setOpen(true))} className="grid h-10 w-10 place-items-center text-white hover:text-white/75">
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden>
           <circle cx="11" cy="11" r="7" />
           <path d="M21 21l-4.3-4.3" strokeLinecap="round" />
         </svg>
       </button>
       {open && (
-        <form action="/search/" className="absolute inset-x-0 top-full z-50 border-t border-white/15 bg-navy shadow-[0_14px_28px_rgba(0,0,0,0.3)]">
-          <div className="wrap flex items-center gap-3 py-3">
+        <div className="absolute inset-x-0 top-full z-50 border-t border-white/15 bg-navy shadow-[0_14px_28px_rgba(0,0,0,0.3)]">
+          <form action="/search/" className="wrap flex items-center gap-3 py-3" onSubmit={() => setOpen(false)}>
             <input
               type="search"
               name="q"
               autoFocus
-              placeholder="Search stories, horses, people…"
+              autoComplete="off"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Search stories, horses, drivers, trainers…"
               aria-label="Search Harnesslink"
-              onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
-              className="font-ui w-full border-b border-white/50 bg-transparent py-2 text-[17px] text-white placeholder:text-white/50 focus:border-white focus:outline-none"
+              aria-controls="hl-suggest"
+              aria-activedescendant={active >= 0 ? `hl-sug-${active}` : undefined}
+              onKeyDown={onKey}
+              className="h-11 w-full rounded-[10px] border border-white/30 bg-white/10 px-4 font-['Barlow',sans-serif] text-[17px] text-white placeholder:text-white/55 focus:border-white focus:outline-none"
             />
-            <button className="font-ui shrink-0 bg-amber px-4 py-2 text-[14px] font-semibold text-navy-deep">Search</button>
-          </div>
-        </form>
+            <button className="h-11 shrink-0 rounded-full bg-amber px-5 font-['Barlow',sans-serif] text-[15px] font-semibold text-navy-deep">Search</button>
+          </form>
+          {q.trim().length >= 3 && (
+            <div className="wrap pb-3">
+              <ul id="hl-suggest" role="listbox" className="overflow-hidden rounded-[12px] bg-white font-['Barlow',sans-serif]">
+                {items.map((it, n) => (
+                  <li key={it.href} id={`hl-sug-${n}`} role="option" aria-selected={n === active} className="border-b border-line">
+                    <a href={it.href} onClick={close} className={`flex items-baseline gap-3 px-4 py-2.5 ${n === active ? "bg-[#EEF1F6]" : "hover:bg-[#F7F8FB]"}`}>
+                      <span className="w-[112px] shrink-0 text-[12px] font-bold uppercase tracking-[0.06em] text-blue">{it.kind}</span>
+                      <span className="min-w-0">
+                        <b className="text-[16px] text-navy">{it.name}</b>
+                        {it.detail && <span className="ml-2 text-[13.5px] text-[#5B6B85]">{it.detail}</span>}
+                      </span>
+                    </a>
+                  </li>
+                ))}
+                <li>
+                  <a href={`/search/?q=${encodeURIComponent(q.trim())}`} onClick={() => setOpen(false)} className="flex px-4 py-2.5 text-[15px] font-semibold text-blue hover:bg-[#F7F8FB]">
+                    Search stories for &ldquo;{q.trim()}&rdquo; →
+                  </a>
+                </li>
+              </ul>
+            </div>
+          )}
+        </div>
       )}
     </>
   );

@@ -329,3 +329,23 @@ export async function getSilk(path: string): Promise<Response | null> {
     return null;
   }
 }
+
+// ---- Name search (horses, drivers, trainers) --------------------------------
+// One call to the racing API's search route; cached five minutes per query.
+
+export type HorseHit = { id: number; name: string; sex: string | null; colour: string | null; sire: string | null; dam: string | null; starts: number; wins: number; placings: number };
+export type SearchTally = { starts: number; wins: number; placings: number };
+export type PersonHit = { id: number; name: string; racebook_name: string | null; locality: string | null; as_driver: SearchTally | null; as_trainer: SearchTally | null };
+export type SearchEntry = { race_id: number; meeting_id: number; meeting_date: string; venue: string; race_number: number; horse_id: number; placing: string | null; scratched: boolean };
+export type RacingSearch = { horses: HorseHit[]; people: PersonHit[]; entries: SearchEntry[] };
+
+export async function searchRacing(q: string): Promise<RacingSearch> {
+  const term = q.trim().slice(0, 60);
+  if (term.length < 3) return { horses: [], people: [], entries: [] };
+  const r = await get<Partial<RacingSearch>>(`/v1/racing/search?q=${encodeURIComponent(term)}`, 300);
+  return {
+    horses: r?.horses ?? [],
+    people: r?.people ?? [],
+    entries: (r?.entries ?? []).map((e) => ({ ...e, venue: shortVenue(e.venue) })),
+  };
+}
