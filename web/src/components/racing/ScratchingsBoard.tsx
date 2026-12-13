@@ -3,7 +3,7 @@ import RacingBar from "@/components/racing/RacingBar";
 import Icon from "@/components/racing/icons";
 import { byNumber, meetingHref, nameCase, stateOf } from "@/components/racing/board";
 import { getMeetingsOn, getRaces, getRacingDays, type Entry, type Meeting } from "@/lib/harnesslink";
-import { COUNTRY, horseHref, raceTime, todayIn, type RacingCountry } from "@/lib/racingLinks";
+import { COUNTRY, horseHref, raceTime, stripDays, todayIn, type RacingCountry } from "@/lib/racingLinks";
 
 // /scratchings/: every scratched runner on a racing day, meeting by meeting,
 // race by race. Uses the same race details as the Fields day page (cached),
@@ -58,7 +58,7 @@ export default async function ScratchingsBoard({ country, asked }: { country: Ra
 
   return (
     <div className="font-['Barlow',sans-serif] bg-[#F7F6F2]">
-      <RacingBar country={country} view="scratchings" date={date} days={days.includes(date) ? days : [...days, date].sort()} today={today} />
+      <RacingBar country={country} view="scratchings" date={date} days={stripDays(days, today, date)} today={today} />
       <div className="wrap flex flex-col gap-6 py-7">
         {meetings.length === 0 ? (
           <div className="flex flex-col items-center gap-3 rounded-[14px] bg-white px-6 py-14 text-center">

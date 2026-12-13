@@ -13,7 +13,7 @@ import { ordinal, raceClock } from "@/lib/racingLinks";
 import type { TrackPage } from "@/lib/api";
 import { finishOrder, firstToRun, isResult, margin, meetingHref, nameCase, placings, stateOf } from "@/components/racing/board";
 import { getMeetingsOn, getRaces, getRacingDays, type Meeting, type RaceDetail, type RaceSummary } from "@/lib/harnesslink";
-import { COUNTRY, raceTime, todayIn, youtubeId, type RacingCountry, type RacingView } from "@/lib/racingLinks";
+import { COUNTRY, raceTime, stripDays, todayIn, youtubeId, type RacingCountry, type RacingView } from "@/lib/racingLinks";
 
 // /fields/ and /results/ for Australia and New Zealand, as one race day told in
 // time order: what's up next (or just in), a meeting picker, then every race
@@ -58,7 +58,7 @@ export default async function DayBoard({ country, view, asked, meeting }: { coun
 
   return (
     <div className="font-['Barlow',sans-serif] bg-[#F7F6F2]">
-      <RacingBar country={country} view={view} date={date} days={days.includes(date) ? days : [...days, date].sort()} today={today} />
+      <RacingBar country={country} view={view} date={date} days={stripDays(days, today, date)} today={today} />
 
       <div className="wrap flex flex-col gap-7 py-7">
         {meetings.length === 0 ? (

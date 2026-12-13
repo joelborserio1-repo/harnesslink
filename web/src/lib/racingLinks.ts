@@ -22,6 +22,14 @@ export const horseHref = (id: number) => `/racing/horse/${id}/`;
 export const personHref = (id: number) => `/racing/people/${id}/`;
 export const silkSrc = (path: string) => `/api/silk/?p=${encodeURIComponent(path)}`;
 
+/** YYYY-MM-DD n days after (or before) another. */
+export const shiftDay = (iso: string, n: number) => new Date(Date.parse(`${iso}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+
+/** The day strip: every racing day we hold, plus yesterday, today and tomorrow
+ * (and the day on show) even when nothing is on, so they're always one tap away. */
+export const stripDays = (days: string[], today: string, date: string) =>
+  [...new Set([...days, shiftDay(today, -1), today, shiftDay(today, 1), date])].sort();
+
 /** YYYY-MM-DD for "now" in a time zone. */
 export function todayIn(tz: string, now = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
