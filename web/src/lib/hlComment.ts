@@ -26,8 +26,10 @@ const barrierNo = (e: Entry) => {
   const m = String(e.barrier ?? "").match(/\d+/);
   return m ? Number(m[0]) : null;
 };
+const secondRow = (e: Entry) => /^sr/i.test(String(e.barrier ?? ""));
 function drawScore(e: Entry, standing: boolean) {
   if (standing) return e.handicap_m ? Math.max(0.1, 1 - e.handicap_m / 40) : 1;
+  if (secondRow(e)) return 0.2;
   const b = barrierNo(e);
   return b == null ? 0.4 : b <= 3 ? 1 : b <= 5 ? 0.7 : b <= 7 ? 0.45 : 0.2;
 }
@@ -37,7 +39,11 @@ const ORD = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th",
 const NUM = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen"];
 const n = (x: number) => NUM[x] ?? String(x);
 
-function formLine(h: HorseForm | undefined): string | null {
+/** True when the form line shows more runs than we hold results for, so a record from ours would mislead. */
+export const thinForm = (e: Entry, h: HorseForm | undefined) => (e.form ?? "").replace(/[^0-9a-wyz]/gi, "").length > (h?.last14.starts ?? 0);
+
+function formLine(e: Entry, h: HorseForm | undefined): string | null {
+  if (!h || thinForm(e, h)) return null;
   const t = h?.last14;
   if (!t || !t.starts) return "Has no starts in the form we hold.";
   if (t.starts <= 3) return `Lightly raced with ${n(t.starts)} ${t.starts === 1 ? "start" : "starts"}${t.wins ? ` for ${n(t.wins)} ${t.wins === 1 ? "win" : "wins"}` : t.places ? `, placed ${n(t.places)}` : ""}.`;
@@ -62,6 +68,7 @@ function drawLine(e: Entry, standing: boolean): string | null {
   if (standing) return e.handicap_m ? `Gives a ${e.handicap_m}m start.` : null;
   const b = barrierNo(e);
   if (b == null) return null;
+  if (secondRow(e)) return "Starts from the second row.";
   if (b === 1) return "Drawn the pole.";
   if (b <= 3) return `Well drawn in ${b}.`;
   if (b >= 8) return `Back row from ${b}: needs luck.`;
@@ -97,10 +104,9 @@ export function hlViews(entries: Entry[], book: FormBook | undefined, standing: 
       WEIGHTS.trainer * strike(t) +
       WEIGHTS.freshness * freshScore(h?.daysSince);
     const priceLine = p && p === best ? `Heads the market at $${p.toFixed(2)}.` : p && p >= 21 ? `Rough at $${p.toFixed(0)}.` : null;
-    const parts = [formLine(h), lastLine(h), drawLine(e, standing), peopleLine(e, d, t)].filter(Boolean) as string[];
+    const parts = [formLine(e, h), lastLine(h), drawLine(e, standing), peopleLine(e, d, t)].filter(Boolean) as string[];
     views.set(e.horse_id, { score, comment: [...parts.slice(0, priceLine ? 2 : 3), ...(priceLine ? [priceLine] : [])].join(" ") });
   }
   const top = [...views].sort((a, b) => b[1].score - a[1].score)[0];
-  if (top) top[1].comment += " Our pick on the numbers.";
   return { views, pick: top ? top[0] : null };
 }

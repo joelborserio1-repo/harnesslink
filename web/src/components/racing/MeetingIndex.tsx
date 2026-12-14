@@ -56,12 +56,12 @@ export default function MeetingIndex({ meeting, details, view }: { meeting: Meet
     {results ? runList(p.runs, true) : <span className="block">{refs([...p.trained, ...p.driven])}</span>}
   </li>)}</ul>;
   return <section aria-label="Meeting indexes" className="rounded-[14px] border border-line bg-white p-4 sm:p-5">
-    <h2 className="font-display text-[23px] font-bold uppercase text-navy">Meeting index</h2>
-    <p className="mt-1 text-[12.5px] text-muted">{results ? "Every runner at this meeting and where it finished; scratchings excluded." : "Active entries at this meeting; scratchings excluded. Counts are engagements and can change."}{seenRaces.length < meeting.races.length && " Some race fields are unavailable, so this index is incomplete."}</p>
+    <h2 className="font-display text-[23px] font-bold uppercase text-navy">Find a horse, trainer or driver</h2>
+    <p className="mt-1 text-[12.5px] text-muted">{results ? "Every runner at this meeting and where it finished; scratchings excluded." : "Everyone engaged at this meeting, with the races they are in."}{seenRaces.length < meeting.races.length && " Some race fields are unavailable, so this index is incomplete."}</p>
     <div className="mt-3 flex flex-col divide-y divide-line">
-      <details className="py-3"><summary className="cursor-pointer font-bold text-navy">Horse index · {horses.size}</summary><ul className="mt-3 grid gap-x-5 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">{alphabetical([...horses.values()]).map((h)=><li key={h.id} className="rounded-[10px] bg-[#F4F6FA] p-3 text-[13px]"><Link href={horseHref(h.id)} className="font-bold text-navy hover:text-blue hover:underline">{h.name}</Link>{results ? runList(h.runs, false) : <span className="block text-[#33415A]">{refs(h.races)}</span>}</li>)}</ul></details>
-      <details className="py-3"><summary className="cursor-pointer font-bold text-navy">Trainer index · {trainers.length}</summary><div className="mt-3">{persons(trainers)}</div></details>
-      <details className="py-3"><summary className="cursor-pointer font-bold text-navy">Driver index · {drivers.length}</summary><div className="mt-3">{persons(drivers)}</div></details>
+      <details className="py-3"><summary className="cursor-pointer font-bold text-navy">Horses · {horses.size}</summary><ul className="mt-3 grid gap-x-5 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">{alphabetical([...horses.values()]).map((h)=><li key={h.id} className="rounded-[10px] bg-[#F4F6FA] p-3 text-[13px]"><Link href={horseHref(h.id)} className="font-bold text-navy hover:text-blue hover:underline">{h.name}</Link>{results ? runList(h.runs, false) : <span className="block text-[#33415A]">{refs(h.races)}</span>}</li>)}</ul></details>
+      <details className="py-3"><summary className="cursor-pointer font-bold text-navy">Trainers · {trainers.length}</summary><div className="mt-3">{persons(trainers)}</div></details>
+      <details className="py-3"><summary className="cursor-pointer font-bold text-navy">Drivers · {drivers.length}</summary><div className="mt-3">{persons(drivers)}</div></details>
     </div>
   </section>;
 }
