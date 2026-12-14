@@ -2,27 +2,26 @@ import Link from "next/link";
 import Icon from "@/components/racing/icons";
 
 // Left-hand panel of the homepage top row: the feature race of the moment
-// (on the live site now: the WA Pacing Cup). One big link to the race's hub,
+// (on the live site now: the Tasmania Cup). One big link to the race's hub,
 // then quick links into it. Swap CURRENT when the next feature comes round.
 
 type Row = { label: string; href: string; icon: Parameters<typeof Icon>[0]["name"] };
 type Cup = { label: string; heading: string; blurb: string; href: string; cta: string; rows: Row[]; foot: string };
 
-const hub = "/racing/australia/australian-feature-races/wa-pacing-cup/";
+const hub = "/racing/australia/australian-feature-races/tasmania-cup/";
 export const CURRENT: Cup = {
-  label: "WA Pacing Cup",
-  heading: "Perth's Group 1 showpiece.",
-  blurb: "Race week coverage, runners, race map, market moves and more.",
+  label: "Tasmania Cup",
+  heading: "Tasmania's premier harness race.",
+  blurb: "History, previous winners, betting trends and the latest news.",
   href: hub,
-  cta: "Explore the WA Pacing Cup",
+  cta: "Explore the Tasmania Cup",
   rows: [
     { label: "Latest Cup news", href: `${hub}#news`, icon: "list" },
-    { label: "TAB market", href: `${hub}#event-odds`, icon: "coins" },
-    { label: "Race map", href: "/wa-pacing-cup-race-map/", icon: "pin" },
-    { label: "Runner guide", href: "/wa-pacing-cup-2026/", icon: "calendar" },
     { label: "Previous winners", href: `${hub}#winners`, icon: "trophy" },
+    { label: "Race history", href: `${hub}#about`, icon: "calendar" },
+    { label: "All feature races", href: "/racing/australia/australian-feature-races/", icon: "pin" },
   ],
-  foot: "$450K · Gloucester Park · Fri 11 December",
+  foot: "$150K · Hobart · Sat 19 December",
 };
 
 export default function CupPanel({ cup = CURRENT }: { cup?: Cup }) {

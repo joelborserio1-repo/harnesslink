@@ -21,6 +21,7 @@ const MARQUEE: { name: string; match: RegExp; news: string }[] = [
   { name: "Chariots of Fire", match: /^chariots of fire/i, news: "/tag/chariots-of-fire/" },
   { name: "Inter Dominion", match: /inter ?dominion (pacing )?final/i, news: "/tag/inter-dominion/" },
   { name: "WA Pacing Cup", match: /^wa pacing cup/i, news: "/racing/australia/australian-feature-races/wa-pacing-cup/" },
+  { name: "Tasmania Cup", match: /^tasmania cup/i, news: "/racing/australia/australian-feature-races/tasmania-cup/" },
   { name: "The Eureka", match: /^the eureka/i, news: "/the-eureka/" },
   { name: "Victoria Cup", match: /^victoria cup/i, news: "/tag/victoria-cup/" },
   { name: "NZ Trotting Cup", match: /^new zealand trotting cup/i, news: "/tag/new-zealand-trotting-cup/" },
