@@ -16,10 +16,10 @@ export function ListingCard({ l }: { l: DirectoryListingSummary }) {
   const stand = l.status_note || l.stud_name;
   return (
     <Link href={l.path} className="group flex h-full flex-col overflow-hidden rounded-[14px] border border-line bg-white hover:border-navy">
-      <span className="relative block aspect-[16/10] bg-[#EEF1F6]">
+      <span className="relative block aspect-[16/10] shrink-0 bg-[#EEF1F6]">
         {l.photo?.src ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={l.photo.src} srcSet={l.photo.srcset || undefined} sizes="(max-width: 640px) 100vw, 320px" alt={l.name} loading="lazy" decoding="async" className="h-full w-full object-cover object-[50%_25%]" />
+          <img src={l.photo.src} srcSet={l.photo.srcset || undefined} sizes="(max-width: 640px) 100vw, 320px" alt={l.name} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover object-[50%_25%]" />
         ) : (
           <span className="grid h-full place-items-center text-[#A9B4C8]"><Icon name="stable" size={44} /></span>
         )}
@@ -31,7 +31,7 @@ export function ListingCard({ l }: { l: DirectoryListingSummary }) {
           {l.gait && <span className="shrink-0 text-[13.5px] font-semibold text-[#5B6B85]">{l.gait}</span>}
         </span>
         {l.sire && l.dam && <span className="text-[14px] capitalize text-[#33415A]">{l.sire.toLowerCase()} × {l.dam.toLowerCase()}</span>}
-        {stand && <span className="flex items-start gap-1.5 text-[14px] text-[#5B6B85]"><Icon name="pin" size={15} className="mt-[3px]" />{stand}</span>}
+        {stand && <span className="flex items-start gap-1.5 text-[14px] text-[#5B6B85]">{!/^frozen$/i.test(stand) && <Icon name="pin" size={15} className="mt-[3px]" />}{/^frozen$/i.test(stand) ? "Frozen semen" : stand}</span>}
         {l.service_fee && <span className="mt-auto border-t border-line pt-2.5 text-[14.5px] font-semibold text-navy">{l.service_fee}</span>}
       </span>
     </Link>

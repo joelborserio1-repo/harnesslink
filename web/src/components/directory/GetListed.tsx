@@ -7,7 +7,7 @@ import ListingForm from "./ListingForm";
 const INCLUDED: [IconName, string, string][] = [
   ["note", "Your own page", "Your story, location and what you offer, at an address you can share."],
   ["play", "Photos and video", "A gallery of your horses, property or products."],
-  ["users", "Direct contact", "Phone, email and website on the page, so buyers and owners reach you without a middleman."],
+  ["users", "Direct contact", "Phone, email and website on the page, so buyers and owners can reach you directly."],
   ["list", "Your Harnesslink coverage", "Stories that name you in the headline appear on your page."],
 ];
 
