@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { getDirectoryHub } from "@/lib/api";
+import DirectoryBoard from "@/components/directory/DirectoryBoard";
+import DirectoryHeader from "@/components/directory/DirectoryHeader";
+import GetListed from "@/components/directory/GetListed";
+import { getDirectoryHub, getDirectoryType } from "@/lib/api";
+
+// /directory/ opens on the stallions, as the live site does: they are the one
+// category with listings. The other categories sit with the "Get listed" form.
 
 export const dynamic = "force-dynamic";
 
@@ -12,34 +17,16 @@ export const metadata: Metadata = {
 };
 
 export default async function DirectoryHub() {
-  const { types, total } = await getDirectoryHub();
-
+  const [{ types }, stallions] = await Promise.all([getDirectoryHub(), getDirectoryType("stallion")]);
   return (
-    <div className="mx-auto max-w-5xl px-5 py-8">
-      <div className="card p-6 sm:p-8">
-        <p className="kicker kicker-gold">The Industry</p>
-        <h1 className="font-headline text-3xl font-extrabold text-navy sm:text-4xl">Harness Racing Directory</h1>
-        <p className="mt-2 max-w-[64ch] text-[15px] text-[#41454e]">
-          Stallions and studs, trainers, drivers and the services that keep the industry moving —
-          browse {total > 0 ? `${total} listings ` : ""}by category.
-        </p>
-
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {types.map((t) => (
-            <Link
-              key={t.key}
-              href={`/directory/${t.url}/`}
-              className="group flex items-center justify-between border border-black/10 bg-page p-4 hover:border-navy/40"
-            >
-              <div>
-                <h2 className="font-headline text-lg font-bold text-navy group-hover:text-blue">{t.plural}</h2>
-                <p className="text-xs uppercase tracking-wide text-muted">{t.count} listed</p>
-              </div>
-              <span aria-hidden className="text-xl text-blue">→</span>
-            </Link>
-          ))}
-        </div>
-      </div>
+    <div className="font-['Barlow',sans-serif] bg-[#F7F6F2]">
+      <DirectoryHeader title="Harness Racing Directory">
+        Stallions from around the harness racing world, with stud, service fee and pedigree where we have them.
+      </DirectoryHeader>
+      <main className="wrap flex flex-col gap-10 py-7">
+        {stallions && <DirectoryBoard listings={stallions.listings} plural={stallions.type.plural} countries={stallions.countries} gait={stallions.type.supports_gait} />}
+        <GetListed types={types} current="stallion" />
+      </main>
     </div>
   );
 }

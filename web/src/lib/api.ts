@@ -958,6 +958,11 @@ export type DirectoryListingSummary = {
   is_paying: boolean;
   is_featured: boolean;
   profile_image: string | null;
+  photo?: Thumb; // a picture that names this listing, never another horse's
+  status_note?: string | null;
+  service_fee?: string | null;
+  sire?: string | null;
+  dam?: string | null;
   path: string;
 };
 
@@ -979,10 +984,8 @@ export type DirectoryListingFull = DirectoryListingSummary & {
   suburb: string | null;
   industry: string | null;
   coverage: string | null;
-  status_note: string | null;
   profile_bio: string | null;
   race_record: string | null;
-  service_fee: string | null;
   progeny_note: string | null;
   progeny: DirectoryProgenyRow[];
   tagline?: string | null;
@@ -1017,22 +1020,39 @@ export async function getDirectoryHub() {
   return data ?? { types: [], total: 0 };
 }
 
+type RawListing = Omit<DirectoryListingSummary, "photo"> & { photo?: string | null };
+
+function listingPhoto(url: string | null | undefined, alt: string): Thumb {
+  if (!url) return null;
+  const src = media(url);
+  return { src, srcset: canResize(src) ? resizedSrcset(src, null) : "", sizes: "", width: null, height: null, alt } as Thumb;
+}
+const listingCard = (l: RawListing): DirectoryListingSummary => ({ ...l, photo: listingPhoto(l.photo, l.name) });
+
 export async function getDirectoryType(typeUrl: string, country?: string) {
   const q = country ? `?country=${encodeURIComponent(country)}` : "";
-  return get<{
+  const data = await get<{
     type: Omit<DirectoryType, "count">;
     countries: string[];
-    listings: DirectoryListingSummary[];
+    listings: RawListing[];
   }>(`/api/v1/directory/${encodeURIComponent(typeUrl)}${q}`);
+  return data && { ...data, listings: data.listings.map(listingCard) };
 }
 
-export async function getDirectoryListing(typeUrl: string, id: string) {
-  const data = await get<{ listing: DirectoryListingFull }>(
+export async function getDirectoryListing(typeUrl: string, id: string): Promise<DirectoryListingFull | null> {
+  const data = await get<{ listing: Omit<DirectoryListingFull, "photo" | "related"> & { photo?: string | null; related?: RawListing[] } }>(
     `/api/v1/directory/${encodeURIComponent(typeUrl)}/${encodeURIComponent(id)}`
   );
-  return data?.listing ?? null;
+  const l = data?.listing;
+  return l
+    ? {
+        ...l,
+        photo: listingPhoto(l.photo, l.name),
+        gallery: (l.gallery ?? []).map((g) => ({ ...g, url: media(g.url) })),
+        related: (l.related ?? []).map(listingCard),
+      }
+    : null;
 }
-
 
 // ---- Event pages (The Eureka and later big races; Strapi "Event page") ----
 

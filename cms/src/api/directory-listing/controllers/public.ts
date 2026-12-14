@@ -14,7 +14,35 @@ const publicId = (l: Listing) => (l.legacyId ? Number(l.legacyId) : l.id);
 const pathOf = (l: Listing) => `/directory/${byKey(l.directoryType)?.url ?? 'listings'}/${publicId(l)}/${l.slug}/`;
 const image = (l: Listing) => (l.profileImage as Media)?.url ?? blank(l.profileImageUrl);
 
-function summary(l: Listing) {
+// Some listings came over with another horse's photos attached (Village
+// Mystic's gallery was all Walner). A picture whose file name or caption names
+// a different listing, and not this one, is never shown.
+const squash = (v: unknown) => {
+  let t = String(v ?? '');
+  try { t = decodeURIComponent(t); } catch { /* leave as is */ }
+  return t.toLowerCase().replace(/[^a-z0-9]/g, '');
+};
+type Pic = { url: string; text: string };
+const pic = (url: unknown, caption?: unknown): Pic | null =>
+  url ? { url: String(url), text: squash(String(url).split('/').pop()) + ' ' + squash(caption) } : null;
+const names = (p: Pic, name: string) => p.text.includes(squash(name));
+const otherHorse = (p: Pic, l: Listing, all: string[]) =>
+  !names(p, l.name) && all.some((n) => n !== l.name && squash(n).length > 4 && names(p, n));
+const galleryPics = (l: Listing) =>
+  (l.gallery || []).filter((g: Listing) => g.mediaType !== 'video').map((g: Listing) => pic((g.image as Media)?.url ?? g.url, g.caption)).filter(Boolean) as Pic[];
+
+// The picture for a listing: one that names it, else the one staff chose.
+function photo(l: Listing, all: string[]) {
+  const chosen = [pic(image(l)), pic(blank(l.heroImageUrl))].filter(Boolean) as Pic[];
+  return ([...chosen, ...galleryPics(l)].find((p) => names(p, l.name)) ?? chosen.find((p) => !otherHorse(p, l, all)))?.url ?? null;
+}
+
+const allNames = async (strapi: Core.Strapi): Promise<string[]> =>
+  (await strapi.db.connection('directory_listings').select('name')).map((r: any) => r.name);
+
+const first = (v: unknown) => String(v ?? '').split('\n')[0].trim() || null;
+
+function summary(l: Listing, all: string[]) {
   const t = byKey(l.directoryType);
   return {
     id: publicId(l),
@@ -30,21 +58,24 @@ function summary(l: Listing) {
     is_paying: !!l.isPaying,
     is_featured: !!l.isFeatured,
     profile_image: image(l),
+    photo: photo(l, all),
+    status_note: blank(l.statusNote),
+    service_fee: blank(l.serviceFee),
+    sire: first(l.pedigree?.sire),
+    dam: first(l.pedigree?.dam),
     path: pathOf(l),
   };
 }
 
-function full(l: Listing) {
+function full(l: Listing, all: string[]) {
   const data: Record<string, unknown> = {
-    ...summary(l),
+    ...summary(l, all),
     stud_master: blank(l.studMaster),
     suburb: blank(l.suburb),
     industry: blank(l.industry),
     coverage: blank(l.coverage),
-    status_note: blank(l.statusNote),
     profile_bio: blank(l.profileBio),
     race_record: blank(l.raceRecord),
-    service_fee: blank(l.serviceFee),
     progeny_note: blank(l.progenyNote),
     tagline: blank(l.tagline),
     short_summary: blank(l.shortSummary),
@@ -57,13 +88,16 @@ function full(l: Listing) {
     pedigree: l.pedigree ?? null,
     crosses_intro: blank(l.crossesIntro),
     crosses: (l.crosses || []).map((c: Listing) => ({ title: c.title, description: blank(c.description), examples: blank(c.examples) })),
-    gallery: (l.gallery || []).map((g: Listing) => ({
+    gallery: (l.gallery || []).filter((g: Listing) => {
+      const p = g.mediaType === 'video' ? null : pic((g.image as Media)?.url ?? g.url, g.caption);
+      return !p || !otherHorse(p, l, all);
+    }).map((g: Listing) => ({
       media_type: g.mediaType,
       url: (g.image as Media)?.url ?? g.url,
       caption: blank(g.caption),
       description: blank(g.description),
     })),
-    related: (l.related || []).map(summary),
+    related: (l.related || []).map((r: Listing) => summary(r, all)),
     progeny: (l.progeny || []).map((p: Listing) => ({
       name: p.name,
       foaling_date: blank(p.foalingDate),
@@ -90,6 +124,13 @@ function full(l: Listing) {
   return data;
 }
 
+// What a listing card needs.
+const CARD = {
+  profileImage: { fields: ['url'] },
+  pedigree: true,
+  gallery: { populate: { image: { fields: ['url'] } } },
+} as any;
+
 export default ({ strapi }: { strapi: Core.Strapi }) => ({
   // GET /api/directory — the types with listing counts.
   async hub(ctx: Context) {
@@ -109,9 +150,10 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
     const listings = await strapi.documents(UID).findMany({
       filters: { directoryType: t.key, ...(country ? { country } : {}) },
       sort: ['isFeatured:desc', 'name:asc'],
-      populate: { profileImage: { fields: ['url'] } },
+      populate: CARD,
       limit: 1000,
     });
+    const all = await allNames(strapi);
     const countryRows = await strapi.db
       .connection('directory_listings')
       .where({ directory_type: t.key })
@@ -122,7 +164,7 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
     ctx.body = {
       type: { key: t.key, url: t.url, singular: t.singular, plural: t.plural, org_label: t.org_label, supports_gait: t.supports_gait },
       countries: countryRows.map((r: any) => r.country),
-      listings: listings.map(summary),
+      listings: listings.map((l) => summary(l as Listing, all)),
     };
   },
 
@@ -131,25 +173,29 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
     const id = Number(ctx.params.id);
     if (!Number.isFinite(id)) return ctx.notFound();
     const populate = {
-      profileImage: { fields: ['url'] },
+      ...CARD,
       contact: true,
-      pedigree: true,
       progeny: true,
       crosses: true,
-      gallery: { populate: { image: { fields: ['url'] } } },
-      related: { populate: { profileImage: { fields: ['url'] } } },
+      related: { populate: CARD },
     } as any;
     const listing =
       (await strapi.documents(UID).findFirst({ filters: { legacyId: id }, populate })) ||
       (await strapi.documents(UID).findFirst({ filters: { id, legacyId: { $null: true } }, populate }));
     if (!listing) return ctx.notFound();
-    ctx.body = { listing: full(listing as Listing) };
+    ctx.body = { listing: full(listing as Listing, await allNames(strapi)) };
   },
 
   // POST /api/directory-enquiries/submit — "list my business" form.
   async enquire(ctx: Context) {
     const b = (ctx.request.body || {}) as Record<string, unknown>;
     const s = (k: string, max = 255) => String(b[k] ?? '').trim().slice(0, max);
+    // A field people never see; only form-filling bots complete it.
+    if (s('website')) {
+      ctx.status = 201;
+      ctx.body = { ok: true };
+      return;
+    }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s('email')) || !s('name')) {
       ctx.status = 422;
       ctx.body = { error: 'Please give your name and a valid email address.' };
