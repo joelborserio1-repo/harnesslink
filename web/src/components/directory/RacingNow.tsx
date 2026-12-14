@@ -19,7 +19,7 @@ export default async function RacingNow({ id, role }: { id: number; role: "train
         <Link href={horseHref(r.horse_id)} className="text-[16px] font-semibold text-navy hover:text-blue">{nameCase(r.horse_name)}</Link>
         <Link href={raceHref(r.race_id)} className="block text-[14px] text-[#5B6B85] hover:text-navy">{dayLabel(r.meeting_date)} · {nameCase(r.venue)} R{r.race_number}</Link>
       </span>
-      {result && <b className={`shrink-0 text-[15px] ${r.position === 1 ? "text-[#14532D]" : "text-[#33415A]"}`}>{r.position === 1 ? "Won" : r.position ? ordinal(r.position) : r.placing}</b>}
+      {result && <b className={`shrink-0 text-[15px] ${r.position === 1 ? "text-[#14532D]" : "text-[#33415A]"}`}>{r.position === 1 ? "Won" : r.position ? ordinal(r.position) : r.placing === "?" ? "–" : r.placing}</b>}
     </li>
   );
   return (
