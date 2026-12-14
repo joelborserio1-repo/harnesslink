@@ -140,7 +140,7 @@ export default async function RacePage({ params }: Props) {
         <section className="overflow-hidden rounded-[14px] border border-line bg-white">
           <h2 className="flex items-center gap-2 border-b border-line px-5 py-3.5 font-display text-[22px] font-bold uppercase text-navy">
             <Icon name={done ? "podium" : "users"} size={22} />{done ? "Result" : "The field"}
-            {!done && <span className="ml-auto font-sans text-[13px] font-normal normal-case text-muted">TAB fixed odds · moves since open</span>}
+            {!done && <span className="ml-auto font-sans text-[13px] font-normal normal-case text-muted">TAB fixed odds</span>}
           </h2>
           {done
             ? <ResultBody r={race} d={race} unit={unit} meetingId={race.meeting_id} book={book} />

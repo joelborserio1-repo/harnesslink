@@ -27,7 +27,7 @@ export default function RaceTabs({ tabs, initial, children }: { tabs: RaceTab[];
     history.replaceState(null, "", `#r${n}`);
     // Back to the top of the race, tabs just under the 64px site header.
     const y = top.current ? top.current.getBoundingClientRect().top + window.scrollY - 64 : 0;
-    if (window.scrollY > y) window.scrollTo({ top: y, behavior: "smooth" });
+    if (window.scrollY > y) window.scrollTo({ top: y, behavior: "instant" });
   };
   const i = tabs.findIndex((t) => t.n === cur);
   const prev = tabs[i - 1], next = tabs[i + 1];
