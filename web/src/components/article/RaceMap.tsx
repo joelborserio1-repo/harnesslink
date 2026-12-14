@@ -1,23 +1,17 @@
 import { Silk } from "@/components/analysis/SpeedMap";
+import { IconFact, KitHeading, Price, RaceHeader, Runner, dateLong, lines, localTime, money, paras, raceName, type KitFact } from "@/components/article/raceKit";
 import type { MapLane, MapRunner, RaceMapData } from "@/lib/api";
-import { coatDefs, coatFor, posName, rigSvg } from "@/lib/race-map-art";
 import { silkUrl } from "@/lib/analysis";
+import { coatDefs, coatFor, posName, rigSvg } from "@/lib/race-map-art";
 import { parseSilk, silkDataUrl } from "@/lib/silks";
 
-// A Harnesslink race map under a story, exactly as the race maps on the live
-// site (Len Smith Mile, Christian Cullen): blue header, the expected map (a
-// track with each horse in its settling position, leader on the right),
-// runner by runner, an optional alternative map, the field at a glance.
-// Edited in Strapi under the story's Race map; filled from TAB. Styles in
-// globals.css under "Race map".
+// A Harnesslink race map under a story: navy race header, the expected map (each
+// runner in its settling position, leader on the right), runner by runner, an
+// optional alternative map, the field at a glance. Same look as the racing
+// pages (components/article/raceKit.tsx). Edited in Strapi under the story's Race
+// map; filled from TAB.
 
 type Placed = { r: MapRunner; lane: "rail" | "outside"; pos: number };
-
-const paras = (s: string | null) =>
-  (s || "")
-    .split(/\n\s*\n/)
-    .map((p) => p.trim())
-    .filter(Boolean);
 
 function placements(runners: MapRunner[], alt: boolean): Placed[] {
   const out: Placed[] = [];
@@ -36,25 +30,9 @@ function placements(runners: MapRunner[], alt: boolean): Placed[] {
 }
 
 const settleOf = (r: MapRunner, p: Placed | undefined) => r.settle || (p ? posName(p.lane, p.pos) : null);
-
-function dateLong(d?: string) {
-  if (!d) return null;
-  return new Date(`${d}T12:00:00Z`).toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).replace(",", "");
-}
 function dateShort(d?: string) {
   if (!d) return null;
   return new Date(`${d}T12:00:00Z`).toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).replace(",", "");
-}
-function localTime(iso?: string | null, tz?: string | null) {
-  if (!iso) return null;
-  try {
-    return new Date(iso)
-      .toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: tz || "Australia/Sydney" })
-      .replace(/\s/g, "")
-      .toLowerCase();
-  } catch {
-    return null;
-  }
 }
 function stakesShort(n?: number | null) {
   if (!n) return null;
@@ -62,8 +40,6 @@ function stakesShort(n?: number | null) {
   if (n >= 1000) return `$${Math.round(n / 1000)}k`;
   return `$${n}`;
 }
-// TAB race names end in "Ms" (mobile start) or "Ss" (standing start); readers do not need it.
-const raceName = (n?: string | null) => (n || "").replace(/\s+(Ms|Ss)$/i, "").trim();
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 function silksOf(r: MapRunner): [string, string] {
@@ -103,7 +79,7 @@ function mapHtml(data: RaceMapData, label: string, placed: Placed[]) {
       h +=
         `<div class="slot filled"><span class="pos">${name}</span><div class="horse" role="img" aria-label="${no} ${esc(r.horse)}, ${esc(settleOf(r, p) || name)}">` +
         rigSvg(coatFor(r.horse, r.coat), s1, s2, ((no || 1) * 0.37) % 1) +
-        `<span class="tag">${no ? `<span class="sc sc-${no <= 16 ? no : "x"}" aria-hidden="true"><span>${no}</span></span>` : ""}${tagSilk(r)}<span class="name">${esc(r.horse)}</span></span></div></div>`;
+        `<span class="tag">${no ? `<span class="sc" aria-hidden="true"><span>${no}</span></span>` : ""}${tagSilk(r)}<span class="name">${esc(r.horse)}</span></span></div></div>`;
     }
     return h + `</div>`;
   };
@@ -130,11 +106,15 @@ function mapHtml(data: RaceMapData, label: string, placed: Placed[]) {
   );
 }
 
-function who(r: MapRunner) {
-  const gate = r.barrier ? `Gate ${r.barrier}. ` : "";
-  if (r.driver && r.trainer && r.driver === r.trainer) return `${gate}Trainer and driver ${r.driver}`;
-  const people = [r.trainer && `Trainer ${r.trainer}`, r.driver && `driver ${r.driver}`].filter(Boolean).join(", ");
-  return `${gate}${people}`.trim() || null;
+// The track scene: horses, sulkies, rail, finish line and boards. Colours are in
+// globals.css under "Race map".
+function TheMap({ data, label, placed }: { data: RaceMapData; label: string; placed: Placed[] }) {
+  return (
+    <>
+      <div className="rmap" dangerouslySetInnerHTML={{ __html: mapHtml(data, label, placed) }} />
+      <p className="map-cap">Expected settling positions, leader on the right.</p>
+    </>
+  );
 }
 
 function Comment({ text }: { text: string | null }) {
@@ -142,24 +122,55 @@ function Comment({ text }: { text: string | null }) {
     <>
       {paras(text).map((p, i) =>
         p.startsWith(">") ? (
-          <blockquote key={i}>
-            <p>{p.replace(/^>\s*/, "")}</p>
+          <blockquote key={i} className="mt-3 border-l-[3px] border-amber pl-3.5 text-[16.5px] leading-relaxed">
+            {p.replace(/^>\s*/, "")}
           </blockquote>
         ) : (
-          <p key={i}>{p}</p>
+          <p key={i} className="mt-3 text-[16.5px] leading-relaxed">
+            {p}
+          </p>
         )
       )}
     </>
   );
 }
 
-function Prose({ text }: { text: string | null }) {
+function Prose({ text, className = "" }: { text: string | null; className?: string }) {
+  const ps = paras(text);
+  if (!ps.length) return null;
   return (
-    <>
-      {paras(text).map((p, i) => (
+    <div className={`max-w-[68ch] space-y-4 text-[17px] leading-relaxed ${className}`}>
+      {ps.map((p, i) => (
         <p key={i}>{p}</p>
       ))}
-    </>
+    </div>
+  );
+}
+
+function RunnerCard({ r, spot }: { r: MapRunner; spot: string | null }) {
+  return (
+    <li id={r.no ? `map-runner-${r.no}` : undefined} className={`scroll-mt-[90px] rounded-[14px] border border-line bg-white p-4 sm:p-5 ${r.scratched ? "opacity-60" : ""}`}>
+      <div className="flex items-start gap-3.5">
+        <span className="grid h-[58px] w-[52px] shrink-0 place-items-center rounded-[10px] bg-[#F3F5F9]">
+          <Silk path={r.silk} colours={r.colours} alt="" size={38} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h3 className="font-display text-[24px] font-bold uppercase leading-[1.05] text-navy">
+            <Runner no={r.no} horse={r.horse} />
+          </h3>
+          {spot && <p className="mt-1 text-[14.5px] font-semibold text-accent">{r.scratched ? "Scratched" : spot}</p>}
+        </div>
+        {r.odds && !r.scratched && <Price>{r.odds}</Price>}
+      </div>
+      {(r.barrier || r.driver || r.trainer) && (
+        <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 border-t border-line pt-3 text-[14.5px] text-[#33415A]">
+          {r.driver && <IconFact icon="helmet" label="Driver">{r.driver}</IconFact>}
+          {r.trainer && <IconFact icon="stable" label="Trainer">{r.trainer}</IconFact>}
+          {r.barrier && <IconFact icon="gate" label="Gate">Gate {r.barrier}</IconFact>}
+        </p>
+      )}
+      {!r.scratched && <Comment text={r.comment} />}
+    </li>
   );
 }
 
@@ -171,112 +182,81 @@ export default function RaceMap({ data }: { data: RaceMapData }) {
   // Runner by runner follows the order of the runners in the editor (drag to
   // reorder there); scratched runners go last.
   const order = [...data.runners].sort((a, b) => (a.scratched ? 1 : 0) - (b.scratched ? 1 : 0));
-  const meet = [race.venue, dateLong(race.date), race.no ? `Race ${race.no}` : null, localTime(race.startTime, race.timezone)].filter(Boolean).join(", ");
-  const title = data.heading || (race.name ? `${raceName(race.name)} Race Map` : "Race Map");
+  const title = data.heading || (race.name ? raceName(race.name) : "Race map");
   const field = [...data.runners].filter((r) => !r.scratched).sort((a, b) => (Number(a.barrier) || a.no || 99) - (Number(b.barrier) || b.no || 99));
+  const gates = field.some((r) => r.barrier);
+  const start = race.start ? `${race.start.charAt(0).toUpperCase()}${race.start.slice(1)}` : null;
+  const runners = race.runners || field.length;
+  const facts = [
+    race.distance && { icon: "ruler", title: "Distance", text: `${race.distance}m` },
+    start && { icon: /stand/i.test(start) ? "flag" : "car", title: "Start", text: start },
+    runners && { icon: "users", title: "Field", text: `${runners} runners` },
+    race.stakes && { icon: "coins", title: "Prize money", text: money(race.stakes) },
+    race.className && { icon: "list", title: "Class", text: race.className },
+  ].filter(Boolean) as KitFact[];
+
   return (
-    <section className="hl-rmp" id="race-map" aria-label={title}>
+    <section className="hl-rmp hl-kit mt-9" id="race-map" aria-label={`${title} race map`}>
       <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true">
         <defs dangerouslySetInnerHTML={{ __html: coatDefs() }} />
       </svg>
+      <RaceHeader
+        as="div"
+        kicker={[race.venue, race.no ? `Race ${race.no}` : null, dateLong(race.date)].filter(Boolean).join(" · ")}
+        time={localTime(race.startTime, race.timezone)}
+        title={title}
+        intro={data.standfirst}
+        facts={facts}
+      />
 
-      <header className="hero">
-        <div className="hero-inner">
-          {meet && <p className="meet">{meet}</p>}
-          <div className="hero-title">{title}</div>
-          {data.standfirst && <p className="standfirst">{data.standfirst}</p>}
-        </div>
-      </header>
+      <KitHeading icon="track" className="mt-9">The expected map</KitHeading>
+      <Prose text={data.expectedIntro} className="mt-3" />
+      <TheMap data={data} label="Expected race map" placed={expected} />
+      <Prose text={data.expectedAfter} className="mt-6" />
 
-      <section className="prose">
-        <h2>The expected map</h2>
-        <Prose text={data.expectedIntro} />
-      </section>
-      <figure className="rmap" aria-label="Expected race map" style={{ marginLeft: 0, marginRight: 0 }} dangerouslySetInnerHTML={{ __html: mapHtml(data, "Expected race map", expected) }} />
-      <p className="map-cap">Expected settling positions, leader on the right.</p>
-
-      <section className="prose">
-        <Prose text={data.expectedAfter} />
-        <h2>Runner by runner</h2>
-      </section>
-      <ol className="runners">
-        {order.map((r, i) => {
-          const p = where(r);
-          const spot = r.scratched ? "Scratched" : settleOf(r, p);
-          const line = who(r);
-          return (
-            <li className="rc" key={`${r.no}-${i}`} id={r.no ? `map-runner-${r.no}` : undefined}>
-              {r.no ? (
-                <span className={`sc sc-${r.no <= 16 ? r.no : "x"}`}>
-                  <span>{r.no}</span>
-                </span>
-              ) : (
-                <span />
-              )}
-              <div>
-                <h3>
-                  {r.horse}
-                  {(r.silk || r.colours) && <Silk path={r.silk} colours={r.colours} alt="" size={28} />} {spot && <span className="spot">{spot}</span>}
-                </h3>
-                {line && <p className="who">{line}</p>}
-                {r.scratched ? <p>Scratched.</p> : <Comment text={r.comment} />}
-              </div>
-            </li>
-          );
-        })}
+      <KitHeading icon="users" className="mt-10">Runner by runner</KitHeading>
+      <ol className="hl-cards mt-4">
+        {order.map((r, i) => (
+          <RunnerCard key={`${r.no}-${i}`} r={r} spot={r.scratched ? "Scratched" : settleOf(r, where(r))} />
+        ))}
       </ol>
 
-      {data.showAlternative && alternative.length > 0 && (
+      {alternative.length > 0 && (
         <>
-          <section className="prose">
-            <h2>The alternative map</h2>
-            <Prose text={data.altIntro} />
-          </section>
-          <figure className="rmap" aria-label="Alternative race map" style={{ marginLeft: 0, marginRight: 0 }} dangerouslySetInnerHTML={{ __html: mapHtml(data, "Alternative race map", alternative) }} />
-          <p className="map-cap">Alternative settling positions, leader on the right.</p>
-          <section className="prose">
-            <Prose text={data.altAfter} />
-          </section>
+          <KitHeading icon="track" className="mt-10">The alternative map</KitHeading>
+          <Prose text={data.altIntro} className="mt-3" />
+          <TheMap data={data} label="Alternative race map" placed={alternative} />
+          <Prose text={data.altAfter} className="mt-6" />
         </>
       )}
 
-      <section className="prose">
-        <h2>The field at a glance</h2>
-      </section>
-      <div className="rm-table">
+      <KitHeading icon="list" className="mt-10">The field at a glance</KitHeading>
+      <div className="hl-table mt-4">
         <table>
           <thead>
             <tr>
-              <th>No.</th>
               <th>Horse</th>
-              <th>Gate</th>
-              <th>Trainer</th>
+              {gates && <th>Gate</th>}
               <th>Driver</th>
-              <th>TAB fixed</th>
+              <th>Trainer</th>
               <th>Expected settle</th>
+              <th className="is-num">TAB fixed</th>
             </tr>
           </thead>
           <tbody>
             {field.map((r, i) => (
               <tr key={`${r.no}-${i}`}>
                 <td>
-                  {r.no ? (
-                    <span className={`sc sc--sm sc-${r.no <= 16 ? r.no : "x"}`}>
-                      <span>{r.no}</span>
-                    </span>
-                  ) : null}
-                </td>
-                <td className="h">
-                  <span className="h-cell">
-                    {(r.silk || r.colours) && <Silk path={r.silk} colours={r.colours} alt="" size={22} />}
-                    {r.horse}
+                  <span className="flex items-center gap-2.5 font-bold text-navy">
+                    <Silk path={r.silk} colours={r.colours} alt="" size={24} />
+                    <Runner no={r.no} horse={r.horse} />
                   </span>
                 </td>
-                <td>{r.barrier || "–"}</td>
-                <td>{r.trainer || "–"}</td>
+                {gates && <td>{r.barrier || "–"}</td>}
                 <td>{r.driver || "–"}</td>
-                <td>{r.odds || "–"}</td>
+                <td>{r.trainer || "–"}</td>
                 <td>{settleOf(r, where(r)) || "–"}</td>
+                <td className="is-num font-bold text-navy">{r.odds || "–"}</td>
               </tr>
             ))}
           </tbody>
@@ -284,14 +264,10 @@ export default function RaceMap({ data }: { data: RaceMapData }) {
       </div>
 
       {data.footnote && (
-        <div className="foot">
-          {data.footnote
-            .split(/\n+/)
-            .map((l) => l.trim())
-            .filter(Boolean)
-            .map((l, i) => (
-              <p key={i}>{l}</p>
-            ))}
+        <div className="mt-6 space-y-2 border-t border-line pt-4 text-[14.5px] leading-relaxed text-muted">
+          {lines(data.footnote).map((l, i) => (
+            <p key={i}>{l}</p>
+          ))}
         </div>
       )}
     </section>

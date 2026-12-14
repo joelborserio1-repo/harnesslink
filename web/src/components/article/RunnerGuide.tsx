@@ -1,9 +1,11 @@
 import { Silk } from "@/components/analysis/SpeedMap";
-import type { RunnerGuide as Guide, RunnerCard, RunnerRace } from "@/lib/api";
+import { IconFact, Price, RaceHeader, Runner, dateLong, lines, localTime, money, paras, raceName, type KitFact } from "@/components/article/raceKit";
+import Icon from "@/components/racing/icons";
+import type { RunnerGuide as Guide, RunnerCard } from "@/lib/api";
 
-// Runner guide under a story: the Harnesslink runner cards exactly as on the
-// live TAB Eureka "case for and against every runner" page (markup and
-// classes as there; styles in globals.css under "Runner guide"). Edited in
+// Runner guide under a story: the race, links to each runner, then a card per
+// runner with its people, record, the case for and against, and our comment.
+// Same look as the racing pages (components/article/raceKit.tsx). Edited in
 // Strapi under the story's Runner guide; facts filled from the racing data.
 
 const WORDS = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"];
@@ -21,117 +23,74 @@ function barrierWords(b: string | null) {
   const rise = b.match(/^(Fr|Sr)(\d+)$/i);
   if (rise) {
     const n = Number(rise[2]);
-    return `${rise[1].toLowerCase() === "fr" ? "barrier" : "second row"} ${WORDS[n] || n}`;
+    return `${rise[1].toLowerCase() === "fr" ? "Barrier" : "Second row"} ${WORDS[n] || n}`;
   }
   if (/^(Fr|Sr)-$/i.test(b)) return null;
   const n = Number(b);
-  return Number.isInteger(n) && WORDS[n] ? `barrier ${WORDS[n]}` : `barrier ${b}`;
-}
-
-function money(n: number | null | undefined) {
-  if (!n) return null;
-  if (n >= 1_000_000) {
-    const m = n / 1_000_000;
-    return `$${Number.isInteger(m) ? m : Number(m.toFixed(2))} million`;
-  }
-  return `$${n.toLocaleString("en-AU")}`;
-}
-
-function localTime(iso: string | null | undefined, tz: string | null | undefined) {
-  if (!iso) return null;
-  try {
-    return new Date(iso)
-      .toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: tz || "Australia/Sydney" })
-      .replace(/\s/g, "")
-      .toLowerCase();
-  } catch {
-    return null;
-  }
-}
-
-function dateLabel(d: string | undefined) {
-  if (!d) return null;
-  const dt = new Date(`${d}T12:00:00Z`);
-  const wd = dt.toLocaleDateString("en-AU", { weekday: "short", timeZone: "UTC" });
-  const md = dt.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
-  return `${wd}, ${md}`;
-}
-
-function Cloth({ no }: { no: number | null }) {
-  if (!no) return null;
-  return (
-    <span className={`sc sc-${no <= 16 ? no : "x"}`}>
-      <span>{no}</span>
-    </span>
-  );
+  return Number.isInteger(n) && WORDS[n] ? `Barrier ${WORDS[n]}` : `Barrier ${b}`;
 }
 
 function Silks({ c, size, alt }: { c: RunnerCard; size: number; alt: string }) {
   if (c.silksImage) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={c.silksImage} alt={alt} width={size} height={size} loading="lazy" />;
+    return <img src={c.silksImage} alt={alt} width={size} height={size} loading="lazy" className="object-contain" style={{ width: size, height: size }} />;
   }
   if (!c.silk && !c.colours) return null;
   return <Silk path={c.silk} colours={c.colours} alt={alt} size={size} />;
 }
 
-const paras = (s: string | null) =>
-  (s || "")
-    .split(/\n\s*\n/)
-    .map((p) => p.trim())
-    .filter(Boolean);
-
-function Header({ guide, race }: { guide: Guide; race: RunnerRace | null }) {
-  const time = localTime(race?.startTime, race?.timezone);
-  const kicker = [race?.venue, race?.no ? `Race ${race.no}` : null, time].filter(Boolean).join(", ");
-  // TAB race names end in "Ms" / "Ss" (mobile / standing start); readers do not need it.
-  const title = guide.heading || (race?.name || "").replace(/\s+(Ms|Ss)$/i, "").trim() || "Runner by runner";
+function Header({ guide }: { guide: Guide }) {
+  const race = guide.race;
   const runners = race?.runners || guide.cards.length;
-  const stats = [
-    ["Date", dateLabel(race?.date)],
-    ["Track", race?.venue],
-    ["Distance", race?.distance ? `${race.distance}m` : null],
-    ["Prize money", money(race?.stakes)],
-    ["Field", runners ? `${runners} runners` : null],
-  ].filter(([, v]) => v) as [string, string][];
+  const facts = [
+    race?.distance && { icon: "ruler", title: "Distance", text: `${race.distance}m` },
+    race?.stakes && { icon: "coins", title: "Prize money", text: money(race.stakes) },
+    runners && { icon: "users", title: "Field", text: `${runners} runners` },
+  ].filter(Boolean) as KitFact[];
   return (
-    <header className="hl-ef__head">
-      <div className="hl-ef__top">
-        {kicker && <p className="hl-ef__kicker">{kicker}</p>}
-        <h2 className="hl-ef__title">{title}</h2>
-        {guide.intro && <p className="hl-ef__intro">{guide.intro}</p>}
-      </div>
-      {stats.length > 0 && (
-        <ul className="hl-ef__stats" style={stats.length !== 5 ? { gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))` } : undefined}>
-          {stats.map(([k, v]) => (
-            <li key={k}>
-              <span>{k}</span>
-              <b>{v}</b>
+    <>
+      <RaceHeader
+        kicker={[race?.venue, race?.no ? `Race ${race.no}` : null, dateLong(race?.date)].filter(Boolean).join(" · ")}
+        time={localTime(race?.startTime, race?.timezone)}
+        title={guide.heading || raceName(race?.name) || "Runner by runner"}
+        intro={guide.intro}
+        facts={facts}
+      />
+      <nav className="mt-4" aria-label="Jump to a runner">
+        <p className="text-[14.5px] font-semibold text-muted">Jump to a runner</p>
+        <ul className="mt-2 flex flex-wrap gap-2">
+          {guide.cards.map((c, i) => (
+            <li key={`${anchor(c)}-${i}`}>
+              <a href={`#${anchor(c)}`} className="flex h-10 items-center gap-2 rounded-[10px] border border-line bg-white pl-2 pr-3 text-[14.5px] font-semibold text-navy hover:border-navy">
+                <Silks c={c} size={20} alt="" />
+                <Runner no={c.no} horse={c.horse} />
+              </a>
             </li>
           ))}
         </ul>
-      )}
-      <nav className="hl-ef__jump" aria-label="Jump to a runner">
-        <p>Jump to a runner</p>
-        {guide.cards.map((c, i) => (
-          <a key={`${anchor(c)}-${i}`} href={`#${anchor(c)}`}>
-            <Cloth no={c.no} />
-            <Silks c={c} size={26} alt="" />
-            {c.horse}
-          </a>
-        ))}
       </nav>
-    </header>
+    </>
+  );
+}
+
+function Case({ icon, label, children }: { icon: "plus" | "minus"; label: string; children: string }) {
+  const tone = icon === "plus" ? "bg-navy text-white" : "border-[1.5px] border-navy bg-white text-navy";
+  return (
+    <div className="flex gap-3">
+      <span className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full ${tone}`}>
+        <Icon name={icon} size={14} />
+      </span>
+      <div>
+        <h4 className="text-[15px] font-bold leading-snug text-navy">{label}</h4>
+        <p className="mt-0.5 text-[16px] leading-relaxed">{children}</p>
+      </div>
+    </div>
   );
 }
 
 function Card({ c }: { c: RunnerCard }) {
-  const small = [c.ageSex, barrierWords(c.barrier)].filter(Boolean).join(", ");
-  const people = [
-    ["Driver", c.driver],
-    ["Trainer", c.trainer],
-    ["Slot", c.slotHolder],
-  ].filter(([, v]) => v) as [string, string][];
+  const ageSex = c.ageSex ? c.ageSex.charAt(0).toUpperCase() + c.ageSex.slice(1) : null;
+  const small = [ageSex, barrierWords(c.barrier)].filter(Boolean).join(" · ");
   const record = [
     ["Career", c.career],
     ["Last start", c.lastStart],
@@ -140,77 +99,67 @@ function Card({ c }: { c: RunnerCard }) {
   ].filter(([, v]) => v) as [string, string][];
   const comment = paras(c.comment);
   return (
-    <article className="hl-rc" id={anchor(c)}>
-      <header className="hl-rc__band">
-        <Cloth no={c.no} />
-        <div className="hl-rc__title">
-          <h3>{c.horse}</h3>
-          {small && <small>{small}</small>}
-        </div>
-        {c.odds ? (
-          <div className="hl-rc__odds">
-            <b>{c.odds}</b>
-            <span>TAB win</span>
-          </div>
-        ) : (
-          <span />
+    <article className="scroll-mt-[90px] overflow-hidden rounded-[14px] border border-line bg-white" id={anchor(c)}>
+      <header className="flex items-center gap-3.5 p-4 sm:px-5">
+        {(c.silksImage || c.silk || c.colours) && (
+          <span className="grid h-[64px] w-[58px] shrink-0 place-items-center rounded-[10px] bg-[#F3F5F9]">
+            <Silks c={c} size={44} alt={c.slotHolder ? `${c.slotHolder} slot silks` : `${c.horse} silks`} />
+          </span>
         )}
-        <div className="hl-rc__silks">
-          <Silks c={c} size={78} alt={c.slotHolder ? `${c.slotHolder} slot silks` : `${c.horse} silks`} />
+        <div className="min-w-0 flex-1">
+          <h3 className="font-display text-[27px] font-bold uppercase leading-[1.05] text-navy">
+            <Runner no={c.no} horse={c.horse} />
+          </h3>
+          {small && <p className="mt-1 text-[14.5px] text-muted">{small}</p>}
         </div>
+        {c.odds && <Price label="TAB win">{c.odds}</Price>}
       </header>
-      {people.length > 0 && (
-        <dl className="hl-rc__people" style={people.length !== 3 ? { gridTemplateColumns: `repeat(${people.length}, minmax(0, 1fr))` } : undefined}>
-          {people.map(([k, v]) => (
-            <div key={k}>
-              <dt>{k}</dt>
-              <dd>{v}</dd>
-            </div>
-          ))}
-        </dl>
+
+      {(c.driver || c.trainer || c.slotHolder) && (
+        <p className="flex flex-wrap gap-x-5 gap-y-1.5 border-t border-line px-4 py-3 text-[15px] font-semibold text-[#33415A] sm:px-5">
+          {c.driver && <IconFact icon="helmet" label="Driver">{c.driver}</IconFact>}
+          {c.trainer && <IconFact icon="stable" label="Trainer">{c.trainer}</IconFact>}
+          {c.slotHolder && <IconFact icon="flag" label="Slot">{c.slotHolder} slot</IconFact>}
+        </p>
       )}
+
       {record.length > 0 && (
-        <dl className="hl-rc__people hl-rc__record" style={record.length !== 3 ? { gridTemplateColumns: `repeat(${record.length}, minmax(0, 1fr))` } : undefined}>
+        <dl className="hl-facts border-t border-line bg-[#F7F9FC] px-4 py-3.5 sm:px-5">
           {record.map(([k, v]) => (
             <div key={k}>
-              <dt>{k}</dt>
-              <dd>{v}</dd>
+              <dt className="text-[13px] text-muted">{k}</dt>
+              <dd className="mt-0.5 text-[15px] font-semibold leading-snug">{v}</dd>
             </div>
           ))}
         </dl>
       )}
+
       {c.lastFive.length > 0 && (
-        <details className="hl-rc__form">
+        <details className="hl-more border-t border-line px-4 sm:px-5">
           <summary>Last {c.lastFive.length === 1 ? "start" : `${c.lastFive.length} starts`}</summary>
-          <ol>
+          <ol className="pb-3">
             {c.lastFive.map((l, i) => (
-              <li key={i}>{l}</li>
+              <li key={i} className="border-t border-line py-2 text-[14px] leading-snug text-[#33415A]">{l}</li>
             ))}
           </ol>
         </details>
       )}
+
       {(c.forCase || c.againstCase) && (
-        <div className="hl-rc__case">
-          {c.forCase && (
-            <div>
-              <span className="hl-rc__tag hl-rc__tag--for">For</span>
-              <p>{c.forCase}</p>
-            </div>
-          )}
-          {c.againstCase && (
-            <div>
-              <span className="hl-rc__tag hl-rc__tag--ag">Against</span>
-              <p>{c.againstCase}</p>
-            </div>
-          )}
+        <div className="space-y-4 border-t border-line px-4 py-4 sm:px-5">
+          {c.forCase && <Case icon="plus" label="For">{c.forCase}</Case>}
+          {c.againstCase && <Case icon="minus" label="Against">{c.againstCase}</Case>}
         </div>
       )}
+
       {comment.length > 0 && (
-        <div className="hl-rc__comment">
-          <h4>HL comment</h4>
-          {comment.map((p, i) => (
-            <p key={i}>{p}</p>
-          ))}
+        <div className="border-t border-line bg-[#F7F9FC] px-4 py-4 sm:px-5">
+          <h4 className="text-[15px] font-bold text-accent">HL comment</h4>
+          <div className="mt-1 space-y-3 text-[16.5px] leading-relaxed">
+            {comment.map((p, i) => (
+              <p key={i}>{p}</p>
+            ))}
+          </div>
         </div>
       )}
     </article>
@@ -219,26 +168,27 @@ function Card({ c }: { c: RunnerCard }) {
 
 export default function RunnerGuide({ guide }: { guide: Guide }) {
   const emg = paras(guide.emergencies);
-  const notes = (guide.footnote || "")
-    .split(/\n+/)
-    .map((l) => l.trim())
-    .filter(Boolean);
+  const notes = lines(guide.footnote);
   return (
-    <section className="hl-ef mt-9" id="runner-guide" aria-label={`${guide.heading || guide.race?.name || "Race"} runner guide`}>
-      <Header guide={guide} race={guide.race} />
-      {guide.cards.map((c, i) => (
-        <Card key={`${anchor(c)}-${i}`} c={c} />
-      ))}
+    <section className="hl-kit mt-9" id="runner-guide" aria-label={`${guide.heading || guide.race?.name || "Race"} runner guide`}>
+      <Header guide={guide} />
+      <div className="mt-6 space-y-4">
+        {guide.cards.map((c, i) => (
+          <Card key={`${anchor(c)}-${i}`} c={c} />
+        ))}
+      </div>
       {emg.length > 0 && (
-        <aside className="hl-ef__emg">
-          <h4>Emergencies</h4>
-          {emg.map((p, i) => (
-            <p key={i}>{p}</p>
-          ))}
+        <aside className="mt-4 rounded-[14px] border border-line bg-[#F7F9FC] p-4 sm:p-5">
+          <h3 className="font-display text-[22px] font-bold uppercase leading-tight text-navy">Emergencies</h3>
+          <div className="mt-1.5 space-y-3 text-[16px] leading-relaxed">
+            {emg.map((p, i) => (
+              <p key={i}>{p}</p>
+            ))}
+          </div>
         </aside>
       )}
       {notes.length > 0 && (
-        <div className="hl-ef__note">
+        <div className="mt-6 space-y-2 border-t border-line pt-4 text-[14.5px] leading-relaxed text-muted">
           {notes.map((l, i) => (
             <p key={i}>{l}</p>
           ))}

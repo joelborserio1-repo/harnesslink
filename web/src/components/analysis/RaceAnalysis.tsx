@@ -12,6 +12,7 @@ import {
   type Race,
   type RaceAnalysis as Data,
 } from "@/lib/analysis";
+import { RaceHeader, type KitFact } from "@/components/article/raceKit";
 import { DrawnSilks, Silk } from "./SpeedMap";
 import TrackGuide, { type Track } from "./TrackGuide";
 import RaceWeather from "./RaceWeather";
@@ -19,8 +20,7 @@ import RaceWeather from "./RaceWeather";
 // The Harness Analyst form guide, read as part of the story: the meeting at a
 // glance, best bet and best value, the tipsheet, then race by race the
 // analyst's selections, with the full field underneath.
-// Horses are shown by their silks; the number sits in brackets after the name,
-// as in the analyst's copy. Prices, scratchings and results refresh from the
+// Horses are shown by their silks, the number in front of the name. Prices, scratchings and results refresh from the
 // CMS every two minutes. All of it is server-rendered, so search engines read it.
 
 const LIVE_MS = 120_000;
@@ -63,11 +63,11 @@ function withLive(r: Race, live: Live | null): Race {
 const longDate = (iso: string) =>
   new Intl.DateTimeFormat("en-NZ", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T12:00:00Z`));
 
-// "Arose (1)": the horse with its number, as the analyst writes it.
+// "1. Arose": the number in front of the horse, as on the racing pages.
 function HorseName({ e, strong = true }: { e: Entry; strong?: boolean }) {
   return (
     <span className="ra-name">
-      {strong ? <strong>{e.horse}</strong> : e.horse} <span className="ra-no">({e.no})</span>
+      {strong ? <strong>{e.no}. {e.horse}</strong> : `${e.no}. ${e.horse}`}
     </span>
   );
 }
@@ -107,22 +107,20 @@ export default function RaceAnalysis({ data, track }: { data: Data; track?: Trac
   const hasTips = races.some((r) => (data.notes[r.id]?.picks || []).length > 0);
   const condition = live?.trackCondition || meeting.trackCondition || null;
   const facts = [
-    `${races.length} races`,
-    first && `first race ${raceTime(first, meeting.timezone)}`,
-    condition && `track ${condition.toLowerCase()}`,
-    tally.tipped > 0 && resulted.length > 0 && `our top tips: ${tally.won} won, ${tally.placed} placed`,
-  ].filter(Boolean) as string[];
+    { icon: "list", title: "Races", text: `${races.length} races` },
+    first && { icon: "clock", title: "First race", text: `First race ${raceTime(first, meeting.timezone)}` },
+    condition && { icon: "track", title: "Track", text: `${condition} track` },
+    tally.tipped > 0 && resulted.length > 0 && { icon: "trophy", title: "Our top tips", text: `Our top tips: ${tally.won} won, ${tally.placed} placed` },
+  ].filter(Boolean) as KitFact[];
 
   return (
     <DrawnSilks.Provider value={drawn}>
-      <section className="ra" aria-label={`${meeting.venue} race analysis`}>
-        <header className="ra-intro">
-          <p className="kicker">{hasTips ? "Harness Analyst" : "Form guide"}</p>
-          <h2>
-            {meeting.venue} {hasTips ? "selections" : "form guide"}, {longDate(meeting.date)}
-          </h2>
-          <p className="ra-facts">{facts.join(" · ")}</p>
-        </header>
+      <section className="ra" id="race-analysis" aria-label={`${meeting.venue} race analysis`}>
+        <RaceHeader
+          kicker={`${hasTips ? "Harness Analyst" : "Form guide"} · ${longDate(meeting.date)}`}
+          title={`${meeting.venue} ${hasTips ? "selections" : "form guide"}`}
+          facts={facts}
+        />
 
         <RaceWeather weather={live?.weather ?? null} firstRace={first ? raceTime(first, meeting.timezone) : null} condition={condition} />
 
@@ -250,7 +248,7 @@ function RaceBlock({ race, data, tz, hasTips }: { race: Race; data: Data; tz: st
   const notes = data.notes[race.id] || { picks: [] };
   const byNo = new Map(race.entries.map((e) => [e.no, e]));
   const picks = (notes.picks || []).map((p) => ({ ...p, entry: byNo.get(p.no) })).filter((p) => p.entry);
-  const meta = [raceTime(race, tz), race.distance && `${race.distance}m`, startLabel(race), race.gait === "trot" ? "trot" : "pace", race.className, race.stakes && `$${race.stakes.toLocaleString("en-NZ")}`].filter(Boolean);
+  const meta = [raceTime(race, tz), race.distance && `${race.distance}m`, startLabel(race), race.gait === "trot" ? "Trot" : "Pace", race.className, race.stakes && `$${race.stakes.toLocaleString("en-NZ")}`].filter(Boolean);
   const placed = race.resulted ? [...race.entries].filter((e) => Number(e.placing) > 0).sort((a, b) => Number(a.placing) - Number(b.placing)).slice(0, 4) : [];
   const [showForm, setShowForm] = useState(false);
   const prev = race.no > 1 ? race.no - 1 : null;
@@ -258,10 +256,16 @@ function RaceBlock({ race, data, tz, hasTips }: { race: Race; data: Data; tz: st
 
   return (
     <article className="ra-race" id={`race-${race.no}`}>
-      <h3 className="ra-racetitle">
-        <span>Race {race.no}</span> {raceTitle(race.name)}
-      </h3>
-      <p className="ra-racemeta">{meta.join(" · ")}</p>
+      <header className="ra-racehead">
+        <h3 className="ra-racetitle">
+          <span>Race {race.no}</span> {raceTitle(race.name)}
+        </h3>
+        <p className="ra-racemeta">
+          {meta.map((m, i) => (
+            <span key={i}>{m}</span>
+          ))}
+        </p>
+      </header>
 
       {picks.length > 0 && (
         <ol className="ra-picks">
@@ -272,7 +276,7 @@ function RaceBlock({ race, data, tz, hasTips }: { race: Race; data: Data; tz: st
                 <Silk path={e.silk} colours={e.colours} alt={`${e.horse} silks`} size={44} />
                 <div>
                   <p className="ra-pickname">
-                    <span className="ra-pickrank">{i + 1}.</span> <HorseName e={e} />
+                    <span className="ra-pickrank">{i + 1}</span> <HorseName e={e} />
                     <span className="ra-pickprice">{money(e.win)}</span>
                     {e.scratched && <span className="ra-scr">Scratched</span>}
                     {race.resulted && <Outcome placing={e.placing} />}

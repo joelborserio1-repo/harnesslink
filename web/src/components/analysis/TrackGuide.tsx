@@ -23,7 +23,6 @@ export type Track = {
   records?: { gait: "pace" | "trot"; distance: number; start?: "mobile" | "standing" | null; mileRate?: string | null; horse?: string | null; date?: string | null; newsUrl?: string | null }[];
 };
 
-const START_COLOURS = ["#1f5fd1", "#d0491c", "#2e9a48", "#6b2fa0", "#b58a1a"];
 const W = 820;
 const LANE = 26; // drawn width of the racing surface, metres
 
@@ -171,22 +170,23 @@ export default function TrackGuide({ track, races, subtitle = "Where tonight\u20
         <svg viewBox={`0 0 ${W} ${g.H}`} role="img" aria-label={`${track.name}: start positions for ${starts.map(([d]) => `${d}m`).join(", ")}`}>
           <defs>
             <linearGradient id="tg-turf" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#c7dcaa" />
-              <stop offset="1" stopColor="#a9c58a" />
+              <stop offset="0" stopColor="#0B2A6B" />
+              <stop offset="1" stopColor="#071B4C" />
             </linearGradient>
-            <linearGradient id="tg-surface" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#e6d3ad" />
-              <stop offset="1" stopColor="#d5bd8d" />
+            <linearGradient id="tg-surface" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stopColor="#2A57B8" />
+              <stop offset="1" stopColor="#4A7BE0" />
             </linearGradient>
           </defs>
 
           {/* Base: the side wall gives the 3D view its depth. */}
-          {g.iso && <path d={poly(side)} fill="#b39363" />}
-          <path d={`${poly(outer)} ${poly(inner)}`} fillRule="evenodd" fill="url(#tg-surface)" stroke="#bfa477" strokeWidth={1} />
+          {g.iso && <path d={poly(side)} fill="#143784" />}
+          <path d={`${poly(outer)} ${poly(inner)}`} fillRule="evenodd" fill="url(#tg-surface)" stroke="#fff" strokeOpacity={0.55} strokeWidth={1.2} />
+          <path d={poly(g.ring(0).map(g.P))} fill="none" stroke="#fff" strokeOpacity={0.35} strokeWidth={1.2} strokeDasharray="12 12" />
           <path d={poly(inner)} fill="url(#tg-turf)" />
-          <path d={poly(rail)} fill="none" stroke="#fff" strokeWidth={1.4} opacity={0.9} />
+          <path d={poly(rail)} fill="none" stroke="#fff" strokeWidth={2.2} />
 
-          {/* Infield name, lying on the grass. */}
+          {/* Infield name, lying on the ground. */}
           {(() => {
             const c = g.P({ x: 0, y: 0 });
             return (
@@ -204,9 +204,9 @@ export default function TrackGuide({ track, races, subtitle = "Where tonight\u20
 
           {/* Grandstand. */}
           <g>
-            {g.iso && <path d={poly([stand[0], stand[1], { x: stand[1].x, y: stand[1].y - standH }, { x: stand[0].x, y: stand[0].y - standH }])} fill="#c9ccd2" />}
-            <path d={poly(stand.map((p) => ({ x: p.x, y: p.y - standH })))} fill="#e4e6ea" stroke="#a9adb5" />
-            {g.iso && <path d={poly([stand[3], stand[2], { x: stand[2].x, y: stand[2].y - standH }, { x: stand[3].x, y: stand[3].y - standH }])} fill="#b7bbc2" />}
+            {g.iso && <path d={poly([stand[0], stand[1], { x: stand[1].x, y: stand[1].y - standH }, { x: stand[0].x, y: stand[0].y - standH }])} fill="#7F93C4" />}
+            <path d={poly(stand.map((p) => ({ x: p.x, y: p.y - standH })))} fill="#DCE4F6" stroke="#9DB0DA" />
+            {g.iso && <path d={poly([stand[3], stand[2], { x: stand[2].x, y: stand[2].y - standH }, { x: stand[3].x, y: stand[3].y - standH }])} fill="#93A5D2" />}
             {(() => {
               const m = g.P(g.at(g.finish - 20, LANE / 2 + 26));
               return (
@@ -225,10 +225,9 @@ export default function TrackGuide({ track, races, subtitle = "Where tonight\u20
               const h = g.iso ? 16 : 10;
               return (
                 <g key={d}>
-                  <rect x={p.x - 2.5} y={p.y - h} width={5} height={h} fill="#fff" stroke="#b3202a" strokeWidth={1} />
-                  <rect x={p.x - 2.5} y={p.y - h} width={5} height={h / 3} fill="#b3202a" />
-                  <rect x={p.x - 2.5} y={p.y - h / 3} width={5} height={h / 3} fill="#b3202a" />
-                  <text x={p.x + 6} y={p.y - h + 9} className="tg-pole">
+                  <line x1={p.x} y1={p.y} x2={p.x} y2={p.y - h} stroke="#fff" strokeWidth={2} />
+                  <circle cx={p.x} cy={p.y - h} r={3} fill="#fff" />
+                  <text x={p.x + 6} y={p.y - h + 5} className="tg-pole">
                     {d}
                   </text>
                 </g>
@@ -242,7 +241,7 @@ export default function TrackGuide({ track, races, subtitle = "Where tonight\u20
             const ang = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
             return (
               <g transform={`translate(${a.x} ${a.y}) rotate(${ang})`} opacity={0.75}>
-                <path d="M0 0 L34 0 M26 -6 L34 0 L26 6" stroke="#5a4526" strokeWidth={2.2} fill="none" />
+                <path d="M0 0 L34 0 M26 -6 L34 0 L26 6" stroke="#fff" strokeWidth={2.2} fill="none" />
               </g>
             );
           })()}
@@ -254,9 +253,9 @@ export default function TrackGuide({ track, races, subtitle = "Where tonight\u20
             const { p, l } = finishCall;
             return (
               <g>
-                <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#111" strokeWidth={4} strokeDasharray="3 3" />
-                <line x1={p.x} y1={p.y} x2={l.x} y2={l.y} stroke="#111" strokeWidth={1.5} />
-                <rect x={l.x - 36} y={l.y - 22} width={72} height={24} fill="#111" />
+                <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#F3CF86" strokeWidth={5} />
+                <line x1={p.x} y1={p.y} x2={l.x} y2={l.y} stroke="#F3CF86" strokeWidth={1.6} />
+                <rect x={l.x - 36} y={l.y - 22} width={72} height={24} rx={6} fill="#F3CF86" />
                 <text x={l.x} y={l.y - 6} textAnchor="middle" className="tg-finish">
                   FINISH
                 </text>
@@ -265,8 +264,8 @@ export default function TrackGuide({ track, races, subtitle = "Where tonight\u20
           })()}
 
           {/* Tonight's starts. */}
-          {labels.map(({ d, s, sub, w, p, l }, i) => {
-            const colour = START_COLOURS[i % START_COLOURS.length];
+          {labels.map(({ d, s, sub, w, p, l }) => {
+            const colour = "#fff";
             const a = g.P(g.at(s, -LANE / 2));
             const b = g.P(g.at(s, LANE / 2));
             return (
@@ -274,7 +273,7 @@ export default function TrackGuide({ track, races, subtitle = "Where tonight\u20
                 <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={colour} strokeWidth={4.5} />
                 <line x1={p.x} y1={p.y} x2={l.x} y2={l.y} stroke={colour} strokeWidth={1.6} />
                 <circle cx={p.x} cy={p.y} r={3} fill={colour} />
-                <rect x={l.x - w / 2} y={l.y - 34} width={w} height={36} fill={colour} />
+                <rect x={l.x - w / 2} y={l.y - 34} width={w} height={36} rx={7} fill={colour} />
                 <text x={l.x} y={l.y - 16} textAnchor="middle" className="tg-start">
                   {d}m START
                 </text>
@@ -286,12 +285,10 @@ export default function TrackGuide({ track, races, subtitle = "Where tonight\u20
           })}
         </svg>
         <ul className="tg-legend">
-          {!showHead && <li className="font-semibold text-ink">Start positions and quarter poles:</li>}
-          {starts.map(([d], i) => (
-            <li key={d}>
-              <span style={{ background: START_COLOURS[i % START_COLOURS.length] }} /> {d}m start
-            </li>
-          ))}
+          {!showHead && <li className="font-semibold">Start positions and quarter poles:</li>}
+          <li>
+            <span className="tg-legend-start" /> Race starts
+          </li>
           <li>
             <span className="tg-legend-pole" /> Quarter poles (metres to the finish)
           </li>

@@ -201,7 +201,7 @@ export default async function ArticlePage({ params }: Params) {
             <div className="mx-auto max-w-[720px]">
               <Breadcrumbs items={crumbs} />
 
-              <h1 className="font-headline mt-4 text-[34px] font-bold leading-[1.1] text-navy-deep [text-wrap:balance] sm:text-[46px]">
+              <h1 id="story" className="font-headline mt-4 text-[34px] font-bold leading-[1.1] text-navy-deep [text-wrap:balance] sm:text-[46px]">
                 {article.title}
               </h1>
               {article.subtitle && (

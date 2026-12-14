@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Checkbox, SingleSelect, SingleSelectOption, TextInput, Typography } from '@strapi/design-system';
 import { useFetchClient, useNotification } from '@strapi/strapi/admin';
 import { useNavigate } from 'react-router-dom';
@@ -45,24 +45,31 @@ const STATUS: Record<Template['status'], [string, string]> = {
   'awaiting-data': ['Awaiting data', '#b3202a'],
 };
 
-// The site's own render of the example story, scaled down. Same origin as the CMS.
+// The site's own render of the example story, scaled to the card's width. Same origin as the CMS.
 function Thumb({ url, anchor }: { url: string | null; anchor: string }) {
-  if (!url) {
-    return (
-      <div style={{ height: 190, display: 'grid', placeItems: 'center', background: '#f4f5f7', color: MUTED, fontSize: 13, borderBottom: `1px solid ${LINE}` }}>
-        No example published yet
-      </div>
-    );
-  }
+  const box = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    if (!box.current) return;
+    const watch = new ResizeObserver(([e]) => setWidth(e.contentRect.width));
+    watch.observe(box.current);
+    return () => watch.disconnect();
+  }, []);
+  const scale = width / 1180;
   return (
-    <div style={{ height: 190, overflow: 'hidden', position: 'relative', borderBottom: `1px solid ${LINE}`, background: '#fff' }}>
-      <iframe
-        title="Template preview"
-        src={`${url}${anchor}`}
-        loading="lazy"
-        tabIndex={-1}
-        style={{ width: 1280, height: 760, border: 0, transform: 'scale(0.25)', transformOrigin: '0 0', pointerEvents: 'none' }}
-      />
+    <div ref={box} style={{ height: 220, overflow: 'hidden', position: 'relative', borderBottom: `1px solid ${LINE}`, background: url ? '#fff' : '#F3F5F9' }}>
+      {!url ? (
+        <div style={{ height: '100%', display: 'grid', placeItems: 'center', color: MUTED, fontSize: 14 }}>No example published yet</div>
+      ) : width > 0 ? (
+        // Pulled up by the height of the site's header, so the template itself fills the picture.
+        <iframe
+          title="Template preview"
+          src={`${url}${anchor}`}
+          loading="lazy"
+          tabIndex={-1}
+          style={{ width: 1200, height: Math.ceil(220 / scale) + 64, marginTop: -64 * scale, border: 0, transform: `scale(${scale})`, transformOrigin: '0 0', pointerEvents: 'none' }}
+        />
+      ) : null}
     </div>
   );
 }
@@ -77,7 +84,8 @@ function Labelled({ text, hint, children }: { text: string; hint?: string; child
   );
 }
 
-const anchorFor = (t: Template) => (t.components.includes('raceMap') ? '#race-map' : t.components.includes('runnerGuide') ? '#runner-guide' : '');
+const anchorFor = (t: Template) =>
+  t.components.includes('raceMap') ? '#race-map' : t.components.includes('runnerGuide') ? '#runner-guide' : t.components.includes('raceAnalysis') ? '#race-analysis' : '#story';
 
 function PreviewModal({ t, onClose, onUse }: { t: Template; onClose: () => void; onUse: () => void }) {
   const [mobile, setMobile] = useState(false);
@@ -114,12 +122,12 @@ function PreviewModal({ t, onClose, onUse }: { t: Template; onClose: () => void;
 function Card({ t, onPreview, onUse }: { t: Template; onPreview: () => void; onUse: () => void }) {
   const [label, colour] = STATUS[t.status];
   return (
-    <div style={{ background: '#fff', border: `1px solid ${LINE}`, display: 'flex', flexDirection: 'column' }}>
+    <div style={{ background: '#fff', border: `1px solid ${LINE}`, borderRadius: 14, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
       <Thumb url={t.example} anchor={anchorFor(t)} />
       <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 8, flex: 1 }}>
-        <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase', color: MUTED }}>{t.category}</div>
-        <div style={{ fontSize: 18, fontWeight: 700, color: NAVY }}>{t.name}</div>
-        <div style={{ fontSize: 13, fontWeight: 700, color: colour }}>{label}</div>
+        <div style={{ fontSize: 13, color: MUTED }}>{t.category}</div>
+        <div style={{ fontSize: 20, fontWeight: 700, color: NAVY }}>{t.name}</div>
+        {t.status !== 'live' && <div style={{ fontSize: 13, fontWeight: 700, color: colour }}>{label}</div>}
         <p style={{ fontSize: 14, color: '#32324d', margin: 0 }}>{t.description}</p>
         {t.data.length > 0 && (
           <p style={{ fontSize: 13, color: MUTED, margin: 0 }}>
@@ -332,13 +340,13 @@ export default function StoryBuilder() {
             <div style={{ width: 320 }}>
               <TextInput aria-label="Search templates" placeholder="Search templates" value={query} onChange={(e: any) => setQuery(e.target.value)} />
             </div>
-            <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', padding: 4, borderRadius: 12, background: '#EEF1F6' }}>
               {['', ...(catalogue?.categories || [])].map((c) => (
                 <button
                   key={c || 'all'}
                   type="button"
                   onClick={() => setCategory(c)}
-                  style={{ padding: '8px 12px', border: `1px solid ${c === category ? NAVY : LINE}`, background: c === category ? NAVY : '#fff', color: c === category ? '#fff' : '#32324d', fontSize: 13, cursor: 'pointer' }}
+                  style={{ height: 36, padding: '0 13px', border: 0, borderRadius: 9, background: c === category ? '#fff' : 'transparent', boxShadow: c === category ? '0 1px 3px rgba(14,36,85,.18)' : 'none', color: c === category ? NAVY : '#4b5670', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}
                 >
                   {c || 'All templates'}
                 </button>
@@ -346,7 +354,7 @@ export default function StoryBuilder() {
             </div>
           </div>
           {error && <p style={{ color: '#b3202a' }}>{error}</p>}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: 20 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: 20 }}>
             {shown.map((t) => (
               <Card key={t.id} t={t} onPreview={() => setPreview(t)} onUse={() => use(t)} />
             ))}
