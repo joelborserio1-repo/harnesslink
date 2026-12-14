@@ -309,6 +309,7 @@ function Results({ event }: { event: EventPage }) {
 }
 
 function About({ event }: { event: EventPage }) {
+  const laidOut = /^\s*<div class="hlpp-tas">/.test(event.about.html || "");
   const f = event.facts;
   const boxes = [
     ["Prize money", f.prizeMoney],
@@ -319,6 +320,10 @@ function About({ event }: { event: EventPage }) {
   return (
     <section className="sheet px-5 py-6 sm:px-8">
       <SectionHead id="about" title={event.about.heading} />
+      {/* The icon layout brings its own columns and facts, so it takes the full width. */}
+      {laidOut ? (
+        <div dangerouslySetInnerHTML={{ __html: event.about.html || "" }} />
+      ) : (
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:items-start">
         <div>
           {event.about.subheading && <p className="font-headline mb-4 text-[22px] font-semibold leading-snug text-navy">{event.about.subheading}</p>}
@@ -336,6 +341,7 @@ function About({ event }: { event: EventPage }) {
         </div>
         {event.about.image && <Img image={event.about.image} className="h-auto w-full" sizes="(max-width: 1024px) 100vw, 600px" />}
       </div>
+      )}
     </section>
   );
 }

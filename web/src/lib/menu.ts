@@ -169,6 +169,7 @@ export function headerMenu(menu: MenuItem[]): MenuItem[] {
       link("Scratchings", "/scratchings/"),
       link("Tracks", "/tracks/"),
       ...featureItem,
+      link("NZ Feature Races", "/racing/new-zealand/new-zealand-feature-races/"),
     ]),
     { ...(calendars[0] ?? link("", "/international-race-calendar/")), title: "Race Calendar", items: [] },
     heading("Bloodlines", [link("Expats", "/racing/expats/"), link("Sires", "/racing/sires/")]),
