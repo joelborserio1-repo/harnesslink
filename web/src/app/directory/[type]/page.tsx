@@ -30,7 +30,7 @@ export default async function DirectoryTypePage({ params }: Params) {
 
   return (
     <div className="font-['Barlow',sans-serif] bg-[#F7F6F2]">
-      <DirectoryHeader title={t.plural} crumb>
+      <DirectoryHeader title={t.plural} types={types} current={t.key}>
         {listings.length ? `Browse ${lower} in the Harnesslink directory.` : `We're building this part of the directory. Be the first listed under ${lower}.`}
       </DirectoryHeader>
       <main className="wrap flex flex-col gap-10 py-7">

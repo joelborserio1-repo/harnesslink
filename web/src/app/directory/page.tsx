@@ -20,7 +20,7 @@ export default async function DirectoryHub() {
   const [{ types }, stallions] = await Promise.all([getDirectoryHub(), getDirectoryType("stallion")]);
   return (
     <div className="font-['Barlow',sans-serif] bg-[#F7F6F2]">
-      <DirectoryHeader title="Harness Racing Directory">
+      <DirectoryHeader title="Harness Racing Directory" types={types} current="stallion" hub>
         Stallions from around the harness racing world, with stud, service fee and pedigree where we have them.
       </DirectoryHeader>
       <main className="wrap flex flex-col gap-10 py-7">
