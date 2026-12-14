@@ -958,6 +958,7 @@ export type DirectoryListingSummary = {
   is_paying: boolean;
   is_featured: boolean;
   profile_image: string | null;
+  summary?: string | null;
   photo?: Thumb; // a picture that names this listing, never another horse's
   status_note?: string | null;
   service_fee?: string | null;
@@ -980,6 +981,8 @@ export type DirectoryProgenyRow = {
 };
 
 export type DirectoryListingFull = DirectoryListingSummary & {
+  racing_id?: number | null;
+  reachable?: boolean;
   stud_master: string | null;
   suburb: string | null;
   industry: string | null;
@@ -1052,6 +1055,13 @@ export async function getDirectoryListing(typeUrl: string, id: string): Promise<
         related: (l.related ?? []).map(listingCard),
       }
     : null;
+}
+
+// Listings by name or business, for site search.
+export async function searchDirectory(q: string): Promise<DirectoryListingSummary[]> {
+  if (q.trim().length < 3) return [];
+  const data = await get<{ listings: RawListing[] }>(`/api/v1/directory-search?q=${encodeURIComponent(q.trim())}`);
+  return (data?.listings ?? []).map(listingCard);
 }
 
 // ---- Event pages (The Eureka and later big races; Strapi "Event page") ----

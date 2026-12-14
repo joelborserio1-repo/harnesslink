@@ -1,0 +1,48 @@
+{
+  "kind": "collectionType",
+  "collectionName": "directory_leads",
+  "info": {
+    "singularName": "directory-lead",
+    "pluralName": "directory-leads",
+    "displayName": "Directory lead",
+    "description": "Someone contacting a stud, stable or business through its directory listing."
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "listing": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::directory-listing.directory-listing",
+      "inversedBy": "leads"
+    },
+    "contactName": {
+      "type": "string"
+    },
+    "contactEmail": {
+      "type": "email"
+    },
+    "contactPhone": {
+      "type": "string"
+    },
+    "message": {
+      "type": "text"
+    },
+    "status": {
+      "type": "enumeration",
+      "enum": [
+        "new",
+        "answered"
+      ],
+      "default": "new"
+    },
+    "delivery": {
+      "type": "string"
+    },
+    "submittedAt": {
+      "type": "datetime"
+    }
+  }
+}

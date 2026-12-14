@@ -27,6 +27,7 @@ export default function ListingForm({
         body: JSON.stringify({
           ...f,
           listing_type: f.listing_type || type || "",
+          listing_id: listing?.id,
           message: [listing && `About the listing: ${listing.name} (${listing.path})`, f.message].filter(Boolean).join("\n\n"),
         }),
       });
@@ -61,7 +62,7 @@ export default function ListingForm({
         rows={3}
         maxLength={4000}
         required={!!listing}
-        placeholder={listing ? "What should we add or change?" : "Anything we should know (optional)"}
+        placeholder={listing ? "What's your connection, and what should we change?" : "Anything we should know (optional)"}
         aria-label={listing ? "What should we add or change?" : "Anything we should know (optional)"}
         className={`${field} h-auto py-2.5 ${listing ? "" : "sm:col-span-2"}`}
       />

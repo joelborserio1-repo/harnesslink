@@ -41,11 +41,11 @@ export async function ensureAdStats(strapi: Core.Strapi) {
   });
 }
 
-const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: SITE_TZ }).format(new Date());
+export const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: SITE_TZ }).format(new Date());
 
 // Country: Cloudflare's header when the site is behind it, else what the
 // page passed along (?c=), else unknown.
-function countryOf(ctx: Context) {
+export function countryOf(ctx: Context) {
   const cf = String(ctx.get('cf-ipcountry') || '').toUpperCase();
   if (/^[A-Z]{2}$/.test(cf) && cf !== 'XX' && cf !== 'T1') return cf;
   const c = String(ctx.query.c || '').toUpperCase();

@@ -51,7 +51,7 @@ export function RegisterPanel({ next }: { next?: string }) {
       <RegisterForm onDone={done} source="register" />
       <p className="mt-6 border-t border-line pt-4 text-[14px] text-ink">
         Already have an account?{" "}
-        <Link href="/login/" className="font-semibold text-navy underline underline-offset-2">
+        <Link href={`/login/${next ? `?next=${encodeURIComponent(next)}` : ""}`} className="font-semibold text-navy underline underline-offset-2">
           Sign in
         </Link>
       </p>
@@ -147,6 +147,9 @@ export function AccountPanel({ reader }: { reader: Reader }) {
       {saved && <p className="mt-3 text-[14px] text-navy">{saved}</p>}
 
       <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 border-t border-line pt-5 text-[14px]">
+        <Link href="/my-account/listings/" className="text-navy underline underline-offset-2">
+          My directory listings
+        </Link>
         <Link href="/password-reset/" className="text-navy underline underline-offset-2">
           Change password
         </Link>

@@ -5,6 +5,7 @@ import mark from './extensions/hl-mark.svg';
 import RevisionsPanel from './RevisionsPanel';
 import SocialPanel from './SocialPanel';
 import AdPerformancePanel from './AdPerformancePanel';
+import ListingPerformancePanel from './ListingPerformancePanel';
 import PhotosPanel from './PhotosPanel';
 import LeadPhotoPanel from './LeadPhotoPanel';
 import AdSizePanel from './AdSizePanel';
@@ -151,6 +152,6 @@ export default {
     // "Revisions" (src/revisions.ts) and
     // "Share to social" via Postiz (src/social.ts); on ads, "Size" (pick the display size for the artwork) and "Performance"
     // (src/api/ad/stats.ts).
-    (app.getPlugin('content-manager') as any).apis.addEditViewSidePanel([LeadPhotoPanel, RaceAnalysisPanel, PhotosPanel, ReadersPanel, RevisionsPanel, SocialPanel, AdSizePanel, AdPerformancePanel]);
+    (app.getPlugin('content-manager') as any).apis.addEditViewSidePanel([LeadPhotoPanel, RaceAnalysisPanel, PhotosPanel, ReadersPanel, RevisionsPanel, SocialPanel, AdSizePanel, AdPerformancePanel, ListingPerformancePanel]);
   },
 };

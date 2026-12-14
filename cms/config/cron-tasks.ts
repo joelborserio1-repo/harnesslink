@@ -1,6 +1,7 @@
 import type { Core } from '@strapi/strapi';
 import { buildRoundups, processWaiting } from '../src/email-processor';
 import { sendRecap } from '../src/story-stats';
+import { sendMonthlyReports } from '../src/directory';
 import { importPartnerNews } from '../src/partner-news';
 
 // Scheduled publishing on Strapi's built-in cron (Strapi's own Releases
@@ -43,6 +44,14 @@ export default {
       await sendRecap(strapi, 'week');
     },
     options: { rule: '15 7 * * 1', tz: 'Pacific/Auckland' },
+  },
+  // Directory: what each listing did last month, emailed to the lister on the
+  // 1st at 9am Sydney time. Does nothing until DIRECTORY_EMAIL_LISTERS=true.
+  monthlyListingReports: {
+    task: async ({ strapi }: { strapi: Core.Strapi }) => {
+      await sendMonthlyReports(strapi);
+    },
+    options: { rule: '0 9 1 * *', tz: 'Australia/Sydney' },
   },
   // The daily form guide (src/form-guide.ts): a card for every AU/NZ meeting
   // at 7am NZ, and again at 11am for meetings the TAB adds later in the morning.

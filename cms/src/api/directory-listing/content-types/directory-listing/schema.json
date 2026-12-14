@@ -175,6 +175,36 @@
       "relation": "oneToMany",
       "target": "api::directory-enquiry.directory-enquiry",
       "mappedBy": "listing"
+    },
+    "listingStatus": {
+      "type": "enumeration",
+      "enum": [
+        "pending",
+        "live",
+        "hidden"
+      ],
+      "default": "live"
+    },
+    "owner": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "plugin::users-permissions.user"
+    },
+    "racingId": {
+      "type": "integer"
+    },
+    "ownerEditedAt": {
+      "type": "datetime"
+    },
+    "reportEmails": {
+      "type": "boolean",
+      "default": true
+    },
+    "leads": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::directory-lead.directory-lead",
+      "mappedBy": "listing"
     }
   }
 }

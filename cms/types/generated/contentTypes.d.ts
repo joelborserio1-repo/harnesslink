@@ -557,6 +557,7 @@ export interface ApiArticleArticle extends Struct.CollectionTypeSchema {
       Schema.Attribute.CustomField<'plugin::oembed.oembed'>;
     excerpt: Schema.Attribute.Text;
     featuredImage: Schema.Attribute.Media<'images'>;
+    gallery: Schema.Attribute.Media<'images', true>;
     importFlags: Schema.Attribute.JSON;
     legacyImage: Schema.Attribute.Component<'shared.legacy-image', false>;
     legacyUrl: Schema.Attribute.String & Schema.Attribute.Unique;
@@ -577,6 +578,8 @@ export interface ApiArticleArticle extends Struct.CollectionTypeSchema {
     publishDate: Schema.Attribute.DateTime;
     publishedAt: Schema.Attribute.DateTime;
     raceAnalysis: Schema.Attribute.JSON;
+    raceMap: Schema.Attribute.Component<'story.race-map', false>;
+    runnerGuide: Schema.Attribute.Component<'story.runner-guide', false>;
     scheduledFor: Schema.Attribute.DateTime;
     seo: Schema.Attribute.Component<'shared.seo', false>;
     slug: Schema.Attribute.UID<'title'> & Schema.Attribute.Required;
@@ -746,11 +749,52 @@ export interface ApiDirectoryEnquiryDirectoryEnquiry
   };
 }
 
+export interface ApiDirectoryLeadDirectoryLead
+  extends Struct.CollectionTypeSchema {
+  collectionName: 'directory_leads';
+  info: {
+    description: 'Someone contacting a stud, stable or business through its directory listing.';
+    displayName: 'Directory lead';
+    pluralName: 'directory-leads';
+    singularName: 'directory-lead';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    contactEmail: Schema.Attribute.Email;
+    contactName: Schema.Attribute.String;
+    contactPhone: Schema.Attribute.String;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    delivery: Schema.Attribute.String;
+    listing: Schema.Attribute.Relation<
+      'manyToOne',
+      'api::directory-listing.directory-listing'
+    >;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::directory-lead.directory-lead'
+    > &
+      Schema.Attribute.Private;
+    message: Schema.Attribute.Text;
+    publishedAt: Schema.Attribute.DateTime;
+    status: Schema.Attribute.Enumeration<['new', 'answered']> &
+      Schema.Attribute.DefaultTo<'new'>;
+    submittedAt: Schema.Attribute.DateTime;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
 export interface ApiDirectoryListingDirectoryListing
   extends Struct.CollectionTypeSchema {
   collectionName: 'directory_listings';
   info: {
-    description: 'A stallion, trainer, driver or service in the HarnessLink Directory. Contact details show publicly only when Paying is on.';
+    description: 'A stallion, trainer, driver or service in the Harnesslink Directory. Contact details show publicly only when Paying is on.';
     displayName: 'Directory listing';
     pluralName: 'directory-listings';
     singularName: 'directory-listing';
@@ -800,7 +844,13 @@ export interface ApiDirectoryListingDirectoryListing
     industry: Schema.Attribute.String;
     isFeatured: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     isPaying: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
+    leads: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::directory-lead.directory-lead'
+    >;
     legacyId: Schema.Attribute.BigInteger & Schema.Attribute.Unique;
+    listingStatus: Schema.Attribute.Enumeration<['pending', 'live', 'hidden']> &
+      Schema.Attribute.DefaultTo<'live'>;
     locale: Schema.Attribute.String & Schema.Attribute.Private;
     localizations: Schema.Attribute.Relation<
       'oneToMany',
@@ -808,6 +858,11 @@ export interface ApiDirectoryListingDirectoryListing
     > &
       Schema.Attribute.Private;
     name: Schema.Attribute.String & Schema.Attribute.Required;
+    owner: Schema.Attribute.Relation<
+      'manyToOne',
+      'plugin::users-permissions.user'
+    >;
+    ownerEditedAt: Schema.Attribute.DateTime;
     pedigree: Schema.Attribute.Component<'directory.pedigree', false>;
     profileBio: Schema.Attribute.Text;
     profileImage: Schema.Attribute.Media<'images'>;
@@ -816,11 +871,13 @@ export interface ApiDirectoryListingDirectoryListing
     progenyNote: Schema.Attribute.Text;
     publishedAt: Schema.Attribute.DateTime;
     raceRecord: Schema.Attribute.String;
+    racingId: Schema.Attribute.Integer;
     region: Schema.Attribute.String;
     related: Schema.Attribute.Relation<
       'manyToMany',
       'api::directory-listing.directory-listing'
     >;
+    reportEmails: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
     serviceFee: Schema.Attribute.String;
     sex: Schema.Attribute.String;
     shortSummary: Schema.Attribute.Text;
@@ -840,7 +897,7 @@ export interface ApiDirectoryListingDirectoryListing
 export interface ApiEventPageEventPage extends Struct.CollectionTypeSchema {
   collectionName: 'event_pages';
   info: {
-    description: 'A big-race hub (The Eureka and the next one): countdown, news, TAB odds, social feed, previous winners, slot holders and associates.';
+    description: 'A big-race hub (The Eureka, Blacks A Fake\u2026): countdown, news, TAB odds or rankings, social feed, previous winners, about, slot holders, associates and a track guide.';
     displayName: 'Event page';
     pluralName: 'event-pages';
     singularName: 'event-page';
@@ -895,6 +952,7 @@ export interface ApiEventPageEventPage extends Struct.CollectionTypeSchema {
         number
       > &
       Schema.Attribute.DefaultTo<6>;
+    newsTags: Schema.Attribute.Relation<'manyToMany', 'api::tag.tag'>;
     oddsRunnersShown: Schema.Attribute.Integer &
       Schema.Attribute.SetMinMax<
         {
@@ -907,8 +965,14 @@ export interface ApiEventPageEventPage extends Struct.CollectionTypeSchema {
     oddsTitle: Schema.Attribute.String & Schema.Attribute.DefaultTo<'Futures'>;
     organiserLabel: Schema.Attribute.String;
     organiserLogo: Schema.Attribute.Media<'images'>;
+    path: Schema.Attribute.String & Schema.Attribute.Unique;
     prizeMoney: Schema.Attribute.String;
     publishedAt: Schema.Attribute.DateTime;
+    rankings: Schema.Attribute.Component<'event.ranking', true>;
+    rankingsLabel: Schema.Attribute.String;
+    rankingsNote: Schema.Attribute.String;
+    rankingsTitle: Schema.Attribute.String &
+      Schema.Attribute.DefaultTo<'Provisional rankings'>;
     results: Schema.Attribute.Component<'event.result', true>;
     resultsSponsorLabel: Schema.Attribute.String;
     seo: Schema.Attribute.Component<'shared.seo', false>;
@@ -916,10 +980,12 @@ export interface ApiEventPageEventPage extends Struct.CollectionTypeSchema {
     showAssociates: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
     showNews: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
     showOdds: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
+    showRankings: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     showResults: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
     showSlotHolders: Schema.Attribute.Boolean &
       Schema.Attribute.DefaultTo<true>;
     showSocial: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
+    showTrack: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     slotHolders: Schema.Attribute.Component<'event.slot-holder', true>;
     slotHoldersHeading: Schema.Attribute.String;
     slotHoldersNote: Schema.Attribute.String;
@@ -934,6 +1000,9 @@ export interface ApiEventPageEventPage extends Struct.CollectionTypeSchema {
     timezone: Schema.Attribute.String &
       Schema.Attribute.DefaultTo<'Australia/Sydney'>;
     title: Schema.Attribute.String & Schema.Attribute.Required;
+    trackHeading: Schema.Attribute.String;
+    trackHtml: Schema.Attribute.Text;
+    trackSubheading: Schema.Attribute.String;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
@@ -1224,7 +1293,7 @@ export interface ApiTagTag extends Struct.CollectionTypeSchema {
 export interface ApiTrackTrack extends Struct.CollectionTypeSchema {
   collectionName: 'tracks';
   info: {
-    description: 'Track guides shown on Harness Analyst form guides: the oval, start positions, track facts, records and weather.';
+    description: 'Track guides: the public Tracks pages (description, main events, weather, facts, records) and the Harness Analyst form guides.';
     displayName: 'Track';
     pluralName: 'tracks';
     singularName: 'track';
@@ -1233,11 +1302,13 @@ export interface ApiTrackTrack extends Struct.CollectionTypeSchema {
     draftAndPublish: false;
   };
   attributes: {
+    abbreviation: Schema.Attribute.String;
     circumference: Schema.Attribute.Integer;
     country: Schema.Attribute.String;
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
+    description: Schema.Attribute.Text;
     direction: Schema.Attribute.Enumeration<['anticlockwise', 'clockwise']> &
       Schema.Attribute.DefaultTo<'anticlockwise'>;
     fieldLimitMobile: Schema.Attribute.Integer;
@@ -1247,15 +1318,37 @@ export interface ApiTrackTrack extends Struct.CollectionTypeSchema {
     localizations: Schema.Attribute.Relation<'oneToMany', 'api::track.track'> &
       Schema.Attribute.Private;
     longitude: Schema.Attribute.Decimal;
+    mainEvents: Schema.Attribute.Component<'track.event', true>;
+    mapSvg: Schema.Attribute.Text;
+    metro: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     name: Schema.Attribute.String & Schema.Attribute.Required;
     notes: Schema.Attribute.Text;
+    priority: Schema.Attribute.Integer &
+      Schema.Attribute.SetMinMax<
+        {
+          min: 1;
+        },
+        number
+      >;
     publishedAt: Schema.Attribute.DateTime;
     records: Schema.Attribute.Component<'track.record', true>;
     region: Schema.Attribute.String;
     slug: Schema.Attribute.UID<'name'>;
     sprintLane: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     starts: Schema.Attribute.Component<'track.start', true>;
+    status: Schema.Attribute.Enumeration<['metro', 'provincial', 'country']>;
     straight: Schema.Attribute.Integer;
+    straightBearing: Schema.Attribute.Integer &
+      Schema.Attribute.SetMinMax<
+        {
+          max: 359;
+          min: 0;
+        },
+        number
+      >;
+    tabCode: Schema.Attribute.String;
+    tagline: Schema.Attribute.String;
+    turnRadius: Schema.Attribute.Integer;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
@@ -2100,6 +2193,7 @@ declare module '@strapi/strapi' {
       'api::category.category': ApiCategoryCategory;
       'api::country.country': ApiCountryCountry;
       'api::directory-enquiry.directory-enquiry': ApiDirectoryEnquiryDirectoryEnquiry;
+      'api::directory-lead.directory-lead': ApiDirectoryLeadDirectoryLead;
       'api::directory-listing.directory-listing': ApiDirectoryListingDirectoryListing;
       'api::event-page.event-page': ApiEventPageEventPage;
       'api::insider-edition.insider-edition': ApiInsiderEditionInsiderEdition;

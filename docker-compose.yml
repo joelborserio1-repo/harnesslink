@@ -108,6 +108,9 @@ services:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       # Story performance recaps (src/story-stats.ts): comma-separated addresses. Unset = no recap emails.
       STATS_RECAP_TO: ${STATS_RECAP_TO:-}
+      # Directory (src/directory.ts): "true" sends enquiries, notices and monthly reports to the
+      # listed businesses. Anything else sends enquiries to the office instead. Leave off on staging.
+      DIRECTORY_EMAIL_LISTERS: ${DIRECTORY_EMAIL_LISTERS:-}
       # Home-screen dashboard (src/dashboard.ts). Each widget shows "not connected" until its key is set.
       MATOMO_URL: ${MATOMO_URL:-}
       MATOMO_SITE_ID: ${MATOMO_SITE_ID:-1}

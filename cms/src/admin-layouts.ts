@@ -18,7 +18,7 @@ type Layout = {
   fields: Record<string, FieldMeta>;
 };
 
-export const LAYOUT_VERSION = '2026-11-24.5';
+export const LAYOUT_VERSION = '2026-12-14.1';
 
 const SEO_HELP = 'Search and social-media title/description. Leave blank to use the headline and standfirst.';
 
@@ -187,13 +187,15 @@ export const LAYOUTS: Layout[] = [
   },
   {
     uid: 'api::directory-listing.directory-listing',
-    list: ['name', 'directoryType', 'studName', 'country', 'isPaying', 'isFeatured'],
+    list: ['name', 'directoryType', 'listingStatus', 'studName', 'owner', 'isPaying', 'isFeatured'],
     sortBy: 'name',
     sortOrder: 'ASC',
     pageSize: 50,
     edit: [
       [['name', 6], ['directoryType', 3], ['gait', 3]],
-      [['isPaying', 3], ['isFeatured', 3], ['slug', 6]],
+      [['listingStatus', 3], ['isPaying', 3], ['isFeatured', 3], ['reportEmails', 3]],
+      [['owner', 6], ['racingId', 3], ['ownerEditedAt', 3]],
+      [['slug', 12]],
       [['studName', 6], ['studMaster', 6]],
       [['country', 4], ['region', 4], ['suburb', 4]],
       [['tagline', 12]],
@@ -214,13 +216,14 @@ export const LAYOUTS: Layout[] = [
       [['related', 12]],
       [['banner', 12]],
       [['industry', 6], ['coverage', 6]],
+      [['leads', 12]],
       [['legacyId', 4]],
     ],
     fields: {
       name: { label: 'Name' },
       directoryType: { label: 'Section' },
       gait: { label: 'Gait', description: 'Stallions only.' },
-      isPaying: { label: 'Paying', description: 'Paid listings show their contact details publicly.' },
+      isPaying: { label: 'Full listing (paying)', description: 'Shows contact details publicly, and lets the lister add a longer story, more photos, video, fees and a booking link.' },
       isFeatured: { label: 'Featured', description: 'Listed first in its section.' },
       slug: { label: 'URL name', description: 'Profile: /directory/<section>/<id>/<this>/' },
       studName: { label: 'Stud / stable / business' },
@@ -244,8 +247,36 @@ export const LAYOUTS: Layout[] = [
       crossesIntro: { label: 'Crosses of Gold intro' },
       crosses: { label: 'Crosses of Gold' },
       related: { label: 'Related horses' },
+      listingStatus: { label: 'Status', description: 'Pending = waiting for you to approve it. Live = on the site. Hidden = off the site.' },
+      owner: { label: 'Managed by', description: 'The reader account that can edit this listing and see its enquiries. Check who they are before adding them.' },
+      racingId: { label: 'Racing profile number', description: 'Trainers and drivers: the number in their /racing/people/<number>/ address. Shows their runners and results.' },
+      ownerEditedAt: { label: 'Last changed by the lister', editable: false },
+      reportEmails: { label: 'Monthly report emails' },
+      leads: { label: 'Enquiries', editable: false },
       banner: { label: 'Listing banner', description: 'Optional advertiser banner on this profile, with dates.' },
       legacyId: { label: 'Listing ID', description: 'Used in the profile URL. Kept from WordPress — do not change.', editable: false },
+    },
+  },
+  {
+    uid: 'api::directory-lead.directory-lead',
+    list: ['contactName', 'listing', 'status', 'delivery', 'submittedAt'],
+    sortBy: 'submittedAt',
+    sortOrder: 'DESC',
+    edit: [
+      [['listing', 8], ['status', 4]],
+      [['contactName', 4], ['contactEmail', 4], ['contactPhone', 4]],
+      [['message', 12]],
+      [['delivery', 8], ['submittedAt', 4]],
+    ],
+    fields: {
+      listing: { label: 'About' },
+      status: { label: 'Status' },
+      contactName: { label: 'Name' },
+      contactEmail: { label: 'Email' },
+      contactPhone: { label: 'Phone' },
+      message: { label: 'Message', editable: false },
+      delivery: { label: 'Where it went', editable: false },
+      submittedAt: { label: 'Received', editable: false },
     },
   },
   {

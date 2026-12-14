@@ -13,7 +13,7 @@ const seg = (on: boolean) =>
   `h-10 rounded-[9px] px-4 text-[15px] font-semibold transition ${on ? "bg-white text-navy shadow-[0_1px_3px_rgba(0,32,94,0.18)]" : "text-[#4A5670] hover:text-navy"}`;
 
 export function ListingCard({ l }: { l: DirectoryListingSummary }) {
-  const stand = l.status_note || l.stud_name;
+  const stand = l.status_note || (l.gait ? l.stud_name : [l.region, l.country].filter(Boolean).join(", "));
   return (
     <Link href={l.path} className="group flex h-full flex-col overflow-hidden rounded-[14px] border border-line bg-white hover:border-navy">
       <span className="relative block aspect-[16/10] shrink-0 bg-[#EEF1F6]">
@@ -30,6 +30,7 @@ export function ListingCard({ l }: { l: DirectoryListingSummary }) {
           <b className="font-display text-[23px] font-bold uppercase leading-none text-navy group-hover:text-blue">{l.name}</b>
           {l.gait && <span className="shrink-0 text-[13.5px] font-semibold text-[#5B6B85]">{l.gait}</span>}
         </span>
+        {!l.sire && l.summary && <span className="line-clamp-3 text-[14.5px] text-[#33415A]">{l.summary}</span>}
         {l.sire && l.dam && <span className="text-[14px] capitalize text-[#33415A]">{l.sire.toLowerCase()} × {l.dam.toLowerCase()}</span>}
         {stand && <span className="flex items-start gap-1.5 text-[14px] text-[#5B6B85]">{!/^frozen$/i.test(stand) && <Icon name="pin" size={15} className="mt-[3px]" />}{/^frozen$/i.test(stand) ? "Frozen semen" : stand}</span>}
         {l.service_fee && <span className="mt-auto border-t border-line pt-2.5 text-[14.5px] font-semibold text-navy">{l.service_fee}</span>}
@@ -67,7 +68,9 @@ export default function DirectoryBoard({
     );
   }, [listings, q, gait, country, stud]);
 
-  const full = shown.filter((l) => l.is_featured || l.is_paying || l.photo);
+  // Until a category is long enough to need an A to Z, every listing gets a card.
+  const short = !hasGait && listings.length <= 24;
+  const full = shown.filter((l) => short || l.is_featured || l.is_paying || l.photo);
   const letters = useMemo(() => {
     const m = new Map<string, DirectoryListingSummary[]>();
     for (const l of [...shown].sort((a, b) => a.name.localeCompare(b.name))) {
@@ -88,7 +91,7 @@ export default function DirectoryBoard({
             type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder={`Find ${lower} by name${studs.length ? ", stud" : ""} or place`}
+            placeholder={`Find ${lower} by name${hasGait ? ", stud" : ""} or place`}
             aria-label={`Find ${lower}`}
             className="h-12 w-full min-w-0 rounded-[12px] border border-line bg-white px-4 text-[16px] text-ink placeholder:text-[#6B7892] focus:border-navy focus:outline-none lg:w-auto lg:flex-1"
           />
@@ -124,14 +127,14 @@ export default function DirectoryBoard({
 
       {full.length > 0 && (
         <section aria-labelledby="full">
-          <h2 id="full" className="mb-3 flex items-center gap-2.5 font-display text-[28px] font-bold uppercase leading-none text-navy"><Icon name="trophy" size={24} />{hasGait ? "Standing at stud" : "Full profiles"}</h2>
+          <h2 id="full" className="mb-3 flex items-center gap-2.5 font-display text-[28px] font-bold uppercase leading-none text-navy"><Icon name="trophy" size={24} />{hasGait ? "Standing at stud" : short ? plural : "Full profiles"}</h2>
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {full.map((l) => <li key={l.id}><ListingCard l={l} /></li>)}
           </ul>
         </section>
       )}
 
-      {letters.length > 0 && (
+      {!short && letters.length > 0 && (
         <section aria-labelledby="az">
           <h2 id="az" className="mb-3 flex items-center gap-2.5 font-display text-[28px] font-bold uppercase leading-none text-navy"><Icon name="list" size={24} />{plural} A to Z</h2>
           {letters.length > 6 && (

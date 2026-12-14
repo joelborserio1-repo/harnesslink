@@ -139,6 +139,19 @@ export interface EventPrice extends Struct.ComponentSchema {
   };
 }
 
+export interface EventRanking extends Struct.ComponentSchema {
+  collectionName: 'components_event_rankings';
+  info: {
+    description: "One horse in a rankings list (e.g. Racing Queensland's provisional rankings)";
+    displayName: 'Ranked horse';
+    icon: 'bulletList';
+  };
+  attributes: {
+    horse: Schema.Attribute.String & Schema.Attribute.Required;
+    note: Schema.Attribute.String;
+  };
+}
+
 export interface EventResult extends Struct.ComponentSchema {
   collectionName: 'components_event_results';
   info: {
@@ -149,7 +162,9 @@ export interface EventResult extends Struct.ComponentSchema {
   attributes: {
     barrier: Schema.Attribute.String;
     driver: Schema.Attribute.String;
+    mileRate: Schema.Attribute.String;
     odds: Schema.Attribute.String;
+    prizeMoney: Schema.Attribute.String;
     replayUrl: Schema.Attribute.String;
     second: Schema.Attribute.String;
     slotHolder: Schema.Attribute.String;
@@ -229,6 +244,182 @@ export interface SharedSeo extends Struct.ComponentSchema {
   };
 }
 
+export interface StoryMapRunner extends Struct.ComponentSchema {
+  collectionName: 'components_story_map_runners';
+  info: {
+    description: 'One runner on a race map: where it settles, and our comment';
+    displayName: 'Race map runner';
+    icon: 'pin';
+  };
+  attributes: {
+    altLane: Schema.Attribute.Enumeration<['rail', 'outside', 'off']>;
+    altPosition: Schema.Attribute.Integer &
+      Schema.Attribute.SetMinMax<
+        {
+          max: 10;
+          min: 1;
+        },
+        number
+      >;
+    barrier: Schema.Attribute.String;
+    coat: Schema.Attribute.Enumeration<
+      ['bay', 'baybrown', 'brown', 'chestnut', 'black', 'grey']
+    >;
+    colours: Schema.Attribute.String;
+    comment: Schema.Attribute.Text;
+    driver: Schema.Attribute.String;
+    horse: Schema.Attribute.String;
+    lane: Schema.Attribute.Enumeration<['rail', 'outside', 'off']>;
+    odds: Schema.Attribute.String;
+    position: Schema.Attribute.Integer &
+      Schema.Attribute.SetMinMax<
+        {
+          max: 10;
+          min: 1;
+        },
+        number
+      >;
+    saddlecloth: Schema.Attribute.Integer &
+      Schema.Attribute.SetMinMax<
+        {
+          max: 30;
+          min: 1;
+        },
+        number
+      >;
+    scratched: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
+    settle: Schema.Attribute.String;
+    silk: Schema.Attribute.String;
+    silkMain: Schema.Attribute.String;
+    silkTrim: Schema.Attribute.String;
+    trainer: Schema.Attribute.String;
+  };
+}
+
+export interface StoryRaceMap extends Struct.ComponentSchema {
+  collectionName: 'components_story_race_maps';
+  info: {
+    description: 'A Harnesslink race map for one race, filled from TAB';
+    displayName: 'Race map';
+    icon: 'earth';
+  };
+  attributes: {
+    altAfter: Schema.Attribute.Text;
+    altIntro: Schema.Attribute.Text;
+    draftWithClaude: Schema.Attribute.Boolean &
+      Schema.Attribute.DefaultTo<false>;
+    expectedAfter: Schema.Attribute.Text;
+    expectedIntro: Schema.Attribute.Text;
+    footnote: Schema.Attribute.Text;
+    heading: Schema.Attribute.String;
+    race: Schema.Attribute.JSON;
+    raceDate: Schema.Attribute.Date;
+    raceId: Schema.Attribute.Integer;
+    raceNumber: Schema.Attribute.Integer &
+      Schema.Attribute.SetMinMax<
+        {
+          max: 20;
+          min: 1;
+        },
+        number
+      >;
+    runners: Schema.Attribute.Component<'story.map-runner', true>;
+    showAlternative: Schema.Attribute.Boolean &
+      Schema.Attribute.DefaultTo<false>;
+    standfirst: Schema.Attribute.Text;
+    status: Schema.Attribute.Text;
+    tabLink: Schema.Attribute.String;
+    venue: Schema.Attribute.String;
+  };
+}
+
+export interface StoryRunnerCard extends Struct.ComponentSchema {
+  collectionName: 'components_story_runner_cards';
+  info: {
+    description: 'One runner: the facts box, the case for and against, and our comment';
+    displayName: 'Runner card';
+    icon: 'user';
+  };
+  attributes: {
+    againstCase: Schema.Attribute.Text;
+    ageSex: Schema.Attribute.String;
+    barrier: Schema.Attribute.String;
+    career: Schema.Attribute.String;
+    colours: Schema.Attribute.String;
+    comment: Schema.Attribute.Text;
+    driver: Schema.Attribute.String;
+    forCase: Schema.Attribute.Text;
+    formFigures: Schema.Attribute.String;
+    horse: Schema.Attribute.String;
+    lastFive: Schema.Attribute.Text;
+    lastStart: Schema.Attribute.String;
+    odds: Schema.Attribute.String;
+    raceHistory: Schema.Attribute.String;
+    saddlecloth: Schema.Attribute.Integer &
+      Schema.Attribute.SetMinMax<
+        {
+          max: 30;
+          min: 1;
+        },
+        number
+      >;
+    silk: Schema.Attribute.String;
+    silksImage: Schema.Attribute.Media<'images'>;
+    slotHolder: Schema.Attribute.String;
+    trainer: Schema.Attribute.String;
+  };
+}
+
+export interface StoryRunnerGuide extends Struct.ComponentSchema {
+  collectionName: 'components_story_runner_guides';
+  info: {
+    description: 'Runner cards for one race, filled from the racing data';
+    displayName: 'Runner guide';
+    icon: 'bulletList';
+  };
+  attributes: {
+    addWholeField: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
+    cards: Schema.Attribute.Component<'story.runner-card', true>;
+    commentOnly: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
+    draftWithClaude: Schema.Attribute.Boolean &
+      Schema.Attribute.DefaultTo<false>;
+    emergencies: Schema.Attribute.Text;
+    footnote: Schema.Attribute.Text;
+    heading: Schema.Attribute.String;
+    intro: Schema.Attribute.Text;
+    race: Schema.Attribute.JSON;
+    raceDate: Schema.Attribute.Date;
+    raceId: Schema.Attribute.Integer;
+    raceNumber: Schema.Attribute.Integer &
+      Schema.Attribute.SetMinMax<
+        {
+          max: 20;
+          min: 1;
+        },
+        number
+      >;
+    status: Schema.Attribute.Text;
+    tabLink: Schema.Attribute.String;
+    venue: Schema.Attribute.String;
+  };
+}
+
+export interface TrackEvent extends Struct.ComponentSchema {
+  collectionName: 'components_track_events';
+  info: {
+    description: 'A feature race run at the track';
+    displayName: 'Main event';
+  };
+  attributes: {
+    name: Schema.Attribute.String & Schema.Attribute.Required;
+    newsUrl: Schema.Attribute.String;
+    note: Schema.Attribute.String;
+    tabUrl: Schema.Attribute.String;
+    url: Schema.Attribute.String;
+    when: Schema.Attribute.String;
+  };
+}
+
 export interface TrackRecord extends Struct.ComponentSchema {
   collectionName: 'components_track_records';
   info: {
@@ -243,6 +434,7 @@ export interface TrackRecord extends Struct.ComponentSchema {
       Schema.Attribute.DefaultTo<'pace'>;
     horse: Schema.Attribute.String;
     mileRate: Schema.Attribute.String;
+    newsUrl: Schema.Attribute.String;
     start: Schema.Attribute.Enumeration<['mobile', 'standing']> &
       Schema.Attribute.DefaultTo<'mobile'>;
   };
@@ -272,10 +464,16 @@ declare module '@strapi/strapi' {
       'directory.progeny': DirectoryProgeny;
       'event.associate': EventAssociate;
       'event.price': EventPrice;
+      'event.ranking': EventRanking;
       'event.result': EventResult;
       'event.slot-holder': EventSlotHolder;
       'shared.legacy-image': SharedLegacyImage;
       'shared.seo': SharedSeo;
+      'story.map-runner': StoryMapRunner;
+      'story.race-map': StoryRaceMap;
+      'story.runner-card': StoryRunnerCard;
+      'story.runner-guide': StoryRunnerGuide;
+      'track.event': TrackEvent;
       'track.record': TrackRecord;
       'track.start': TrackStart;
     }

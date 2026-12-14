@@ -13,6 +13,7 @@ import { registerSocialRoutes } from './social';
 import { backfillUploads, ensurePhotoTable, registerPhotoRoutes, registerUploadSync } from './photos';
 import { ensureEmailIntakeTable } from './email-intake';
 import { ensureStoryStats, registerStoryStatsRoutes } from './story-stats';
+import { ensureListingStats, registerDirectoryNotices, registerDirectoryReportRoutes } from './directory';
 import { registerRaceAnalysisRoutes, seedTracks } from './race-analysis';
 
 // What the public website may read without a token (Users & Permissions
@@ -231,6 +232,8 @@ export default {
     registerRevisionRoutes(strapi);
     registerSocialRoutes(strapi);
     registerAdReportRoutes(strapi);
+    registerDirectoryNotices(strapi);
+    registerDirectoryReportRoutes(strapi);
     registerStoryStatsRoutes(strapi);
     registerRaceAnalysisRoutes(strapi);
     registerStoryBuilderRoutes(strapi);
@@ -240,6 +243,7 @@ export default {
   async bootstrap({ strapi }: { strapi: Core.Strapi }) {
     await ensureIndexes(strapi);
     await ensureAdStats(strapi);
+    await ensureListingStats(strapi);
     await ensureStoryStats(strapi);
     await ensurePhotoTable(strapi);
     await ensureEmailIntakeTable(strapi);

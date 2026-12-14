@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ListingCard } from "@/components/directory/DirectoryBoard";
+import LeadForm from "@/components/directory/LeadForm";
+import RacingNow from "@/components/directory/RacingNow";
+import { ListingView, TrackedLink } from "@/components/directory/Track";
 import ListingForm from "@/components/directory/ListingForm";
 import Icon, { type IconName } from "@/components/racing/icons";
 import { articlePath, getDirectoryListing, searchArticles, type DirectoryListingFull } from "@/lib/api";
@@ -143,6 +146,7 @@ export default async function DirectoryProfile({ params }: Params) {
 
   return (
     <div className="font-['Barlow',sans-serif] bg-[#F7F6F2]">
+      <ListingView id={l.id} />
       <header className="border-b border-line bg-white">
         <div className="wrap flex flex-col gap-5 py-6">
           <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-[14px] text-[#5B6B85]">
@@ -190,9 +194,15 @@ export default async function DirectoryProfile({ params }: Params) {
 
           {hasBio && (
             <Section id="about" icon="note" title={`About ${l.name}`}>
-              <div className="prose-article !font-[inherit] !text-[17px]" dangerouslySetInnerHTML={{ __html: bioHtml(l.profile_bio || l.short_summary || "") }} />
+              {l.profile_bio ? (
+                <div className="prose-article !font-[inherit] !text-[17px]" dangerouslySetInnerHTML={{ __html: bioHtml(l.profile_bio) }} />
+              ) : (
+                <p className="whitespace-pre-line text-[17px] leading-relaxed text-ink">{l.short_summary}</p>
+              )}
             </Section>
           )}
+
+          {l.racing_id && (l.directory_type === "trainer" || l.directory_type === "driver") && <RacingNow id={l.racing_id} role={l.directory_type} />}
 
           {hasPed && l.pedigree && <Section id="pedigree" icon="users" title="Pedigree"><Pedigree p={l.pedigree} /></Section>}
 
@@ -300,21 +310,21 @@ export default async function DirectoryProfile({ params }: Params) {
           )}
         </div>
 
-        <aside className="flex flex-col gap-5 lg:sticky lg:top-20">
+        <aside className="flex flex-col gap-5">
           {(hasContact || l.booking) && (
             <section aria-labelledby="contact" className="rounded-[14px] border border-line bg-white p-5">
               <h2 id="contact" className="font-display text-[24px] font-bold uppercase leading-none text-navy">Contact</h2>
               {(l.stud_name || l.stud_master) && <p className="mt-2 text-[16px] font-semibold text-navy">{l.stud_name}{l.stud_master && <span className="block text-[14.5px] font-normal text-[#5B6B85]">{l.stud_master}</span>}</p>}
               <div className="mt-4 flex flex-col gap-2">
-                {l.booking && <a href={l.booking.url} target="_blank" rel="noopener noreferrer" className="flex h-11 items-center justify-center rounded-full bg-navy px-5 text-[15px] font-semibold text-white hover:bg-blue">{l.booking.label}</a>}
-                {l.contact?.phone && <a href={`tel:${l.contact.phone.replace(/[^\d+]/g, "")}`} className="flex min-h-11 items-center justify-center rounded-full border border-navy px-5 text-[15px] font-semibold text-navy hover:bg-[#F7F8FB]">Call {l.contact.phone}</a>}
+                {l.booking && <TrackedLink listing={l.id} kind="booking" href={l.booking.url} target="_blank" rel="noopener noreferrer" className="flex h-11 items-center justify-center rounded-full bg-navy px-5 text-[15px] font-semibold text-white hover:bg-blue">{l.booking.label}</TrackedLink>}
+                {l.contact?.phone && <TrackedLink listing={l.id} kind="phone" href={`tel:${l.contact.phone.replace(/[^\d+]/g, "")}`} className="flex min-h-11 items-center justify-center rounded-full border border-navy px-5 text-[15px] font-semibold text-navy hover:bg-[#F7F8FB]">Call {l.contact.phone}</TrackedLink>}
               </div>
               <dl className="mt-4 flex flex-col gap-3 text-[15px]">
                 {l.contact?.email && (
-                  <div><dt className="text-[13.5px] text-[#5B6B85]">Email</dt><dd className="break-words"><a className="font-semibold text-blue hover:underline" href={`mailto:${l.contact.email}`}>{l.contact.email}</a></dd></div>
+                  <div><dt className="text-[13.5px] text-[#5B6B85]">Email</dt><dd className="break-words"><TrackedLink listing={l.id} kind="email" className="font-semibold text-blue hover:underline" href={`mailto:${l.contact.email}`}>{l.contact.email}</TrackedLink></dd></div>
                 )}
                 {website && (
-                  <div><dt className="text-[13.5px] text-[#5B6B85]">Website</dt><dd className="break-words"><a className="font-semibold text-blue hover:underline" href={/^https?:/.test(website) ? website : `https://${website}`} target="_blank" rel="noopener noreferrer">{website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}</a></dd></div>
+                  <div><dt className="text-[13.5px] text-[#5B6B85]">Website</dt><dd className="break-words"><TrackedLink listing={l.id} kind="website" className="font-semibold text-blue hover:underline" href={/^https?:/.test(website) ? website : `https://${website}`} target="_blank" rel="noopener noreferrer">{website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}</TrackedLink></dd></div>
                 )}
                 {contactLines.map(([label, v]) => (
                   <div key={label}><dt className="text-[13.5px] text-[#5B6B85]">{label}</dt><dd className="whitespace-pre-line break-words text-[#33415A]">{v.split(String.fromCharCode(0x2028)).join("\n")}</dd></div>
@@ -322,6 +332,12 @@ export default async function DirectoryProfile({ params }: Params) {
               </dl>
             </section>
           )}
+
+          <section aria-labelledby="enquire" className="rounded-[14px] border border-line bg-white p-5">
+            <h2 id="enquire" className="font-display text-[24px] font-bold uppercase leading-none text-navy">Send an enquiry</h2>
+            <p className="mb-3.5 mt-2 text-[15px] text-[#33415A]">{l.reachable ? `Your message goes to ${l.stud_name || l.name}.` : `We don't have contact details for ${l.name} yet. Send your message and we'll try to pass it on.`}</p>
+            <LeadForm listing={{ id: l.id, name: l.name }} reachable={!!l.reachable} placeholder={stallion ? "Your mare, the season, or anything you'd like to know" : "What would you like to know?"} />
+          </section>
 
           {sire && (
             <Link href={sireHref(sire.name)} className="flex items-center gap-3 rounded-[14px] border border-line bg-white p-4 hover:border-navy">
@@ -333,13 +349,13 @@ export default async function DirectoryProfile({ params }: Params) {
             </Link>
           )}
 
-          <section id="get-listed" aria-labelledby="claim" className="scroll-mt-20 rounded-[14px] border border-line bg-white p-5">
-            <h2 id="claim" className="font-display text-[24px] font-bold uppercase leading-none text-navy">{l.contact ? "Update this listing" : "Is this your listing?"}</h2>
-            <p className="mb-3.5 mt-2 text-[15px] text-[#33415A]">
-              {l.contact ? "Something changed? Let us know." : `Add ${stallion ? "stud, fee, pedigree, photos and contact details" : "photos and contact details"} for ${l.name}.`}
+          <details className="rounded-[14px] border border-line bg-white p-5">
+            <summary className="cursor-pointer text-[16px] font-bold text-navy">{l.contact ? "Change or manage this listing" : "Is this your listing?"}</summary>
+            <p id="get-listed" className="mb-3.5 mt-2 scroll-mt-28 text-[15px] text-[#33415A]">
+              Tell us who you are and we&apos;ll hand it over to you, so you can change it yourself and see your views and enquiries. {!l.is_paying && "Ask here about a full listing too."}
             </p>
             <ListingForm type={l.directory_type} listing={{ id: l.id, name: l.name, path: l.path }} />
-          </section>
+          </details>
         </aside>
 
         {related.length > 0 && (

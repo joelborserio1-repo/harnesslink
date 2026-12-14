@@ -165,7 +165,9 @@ function uploadRow(f: UploadFile) {
   };
 }
 
-const isImage = (f: UploadFile) => String(f.mime || '').startsWith('image/');
+// Photos listers add to their own directory listing (named directory-…) are
+// theirs, so they stay out of the newsroom's archive.
+const isImage = (f: UploadFile) => String(f.mime || '').startsWith('image/') && !String(f.name || '').startsWith('directory-');
 
 async function saveUpload(strapi: Core.Strapi, f: UploadFile) {
   const db = strapi.db.connection;
@@ -198,6 +200,7 @@ export async function backfillUploads(strapi: Core.Strapi) {
   const db = strapi.db.connection;
   const files: UploadFile[] = await db('files')
     .whereLike('mime', 'image/%')
+    .whereNot('name', 'like', 'directory-%') // listers' own photos (see isImage)
     .whereNotExists(db(PHOTO_TABLE).select(db.raw('1')).whereRaw(`${PHOTO_TABLE}.wp_id = -files.id`))
     .select('id', 'name', 'url', 'mime', 'width', 'height', 'alternative_text as alternativeText', 'caption', 'formats', 'created_at as createdAt', 'updated_at as updatedAt');
   for (const f of files) await saveUpload(strapi, f);

@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { searchArticles } from "@/lib/api";
+import { searchArticles, searchDirectory } from "@/lib/api";
 import { searchRacing, type SearchTally } from "@/lib/harnesslink";
 import { dayLabel, horseHref, personHref, raceHref } from "@/lib/racingLinks";
+import { ListingCard } from "@/components/directory/DirectoryBoard";
 import ArticleTile from "@/components/home/ArticleTile";
 import Icon from "@/components/racing/icons";
 
@@ -26,9 +27,10 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const sp = await searchParams;
   const q = (sp.q ?? "").trim();
   const page = Math.max(1, Number(sp.page) || 1);
-  const [{ articles, total }, racing] = await Promise.all([
+  const [{ articles, total }, racing, listed] = await Promise.all([
     q ? searchArticles(q, page) : Promise.resolve({ articles: [], total: 0 }),
     q && page === 1 ? searchRacing(q) : Promise.resolve({ horses: [], people: [], entries: [] }),
+    q && page === 1 ? searchDirectory(q) : Promise.resolve([]),
   ]);
   const today = new Date().toISOString().slice(0, 10);
   const nextStart = (horseId: number) =>
@@ -121,6 +123,18 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
           </section>
         )}
         {found > 0 && <p className="-mt-4 text-[12.5px] text-muted">Records are starts: wins-places (places include wins) from the AU and NZ racing data we hold, not full careers.</p>}
+
+        {listed.length > 0 && (
+          <section aria-labelledby="directory" className="flex flex-col gap-3">
+            <h2 id="directory" className="flex items-center gap-2.5 font-display text-[26px] font-bold uppercase leading-none text-navy">
+              <Icon name="stable" size={22} />
+              In the directory <span className="text-[18px] text-[#5B6B85]">{listed.length}</span>
+            </h2>
+            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {listed.slice(0, 8).map((l) => <li key={l.id}><ListingCard l={l} /></li>)}
+            </ul>
+          </section>
+        )}
 
         {q && (
           <section aria-labelledby="stories" className="flex flex-col gap-3">
