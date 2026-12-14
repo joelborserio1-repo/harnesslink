@@ -10,11 +10,11 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <div className="mx-auto max-w-5xl px-5 py-8">
+    <div className="font-['Barlow',sans-serif] bg-[#F7F6F2]">
       <InsiderSignup heading="Sign up for The Insider" kicker="Free weekly briefing" />
-      <p className="mt-6 text-sm text-muted">
+      <p className="wrap py-8 text-[16px] text-[#33415A]">
         Already subscribed?{" "}
-        <Link href="/the-insider/editions/" className="font-semibold text-navy underline underline-offset-2">
+        <Link href="/the-insider/editions/" className="font-semibold text-blue hover:underline">
           Browse past editions
         </Link>
         .

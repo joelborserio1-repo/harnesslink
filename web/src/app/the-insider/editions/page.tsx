@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import InsiderSignup from "@/components/InsiderSignup";
+import Icon from "@/components/racing/icons";
 import InsiderEditions from "@/components/InsiderEditions";
 import { listInsiderEditions } from "@/lib/api";
 
@@ -14,10 +15,10 @@ export const metadata: Metadata = {
 export default async function Page() {
   const editions = await listInsiderEditions();
   return (
-    <div className="mx-auto max-w-5xl px-5 py-8">
-      <InsiderSignup heading="The Insider" kicker="Explore editions" />
-      <section className="mt-10">
-        <h2 className="rule-head font-headline text-2xl font-bold text-navy">Past editions</h2>
+    <div className="font-['Barlow',sans-serif] bg-[#F7F6F2]">
+      <InsiderSignup heading="The Insider" kicker="All past editions" />
+      <section className="wrap flex flex-col gap-5 py-8">
+        <h2 className="flex items-center gap-2.5 font-display text-[28px] font-bold uppercase leading-none text-navy"><Icon name="calendar" size={24} />Past editions</h2>
         <InsiderEditions editions={editions} />
       </section>
     </div>
