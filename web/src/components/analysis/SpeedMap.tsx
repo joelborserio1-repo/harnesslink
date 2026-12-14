@@ -347,6 +347,10 @@ export function Silk({ path, colours, alt, size = 34 }: { path: string | null; c
       loading="lazy"
       draggable={false}
       onError={() => setBroken(true)}
+      // The image can fail before React attaches onError: check once on mount.
+      ref={(el) => {
+        if (el && !broken && tab && el.complete && !el.naturalWidth) setBroken(true);
+      }}
     />
   );
 }
