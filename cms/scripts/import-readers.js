@@ -21,6 +21,8 @@ const { createStrapi, compileStrapi } = require('@strapi/strapi');
 
 const USER = 'plugin::users-permissions.user';
 // WordPress signs its login cookie with these 4 characters of the user's hash.
+// Phone as they typed it on WordPress's registration wall (optional).
+const phoneOf = (r) => String(r.phone || '').trim().slice(0, 40) || null;
 const passFrag = (pass) => (typeof pass === 'string' && pass.length >= 12 ? pass.slice(8, 12) : null);
 
 async function main() {
@@ -48,6 +50,8 @@ async function main() {
           if (!existing.legacyWpUserId) data.legacyWpUserId = r.id;
           if (!existing.firstName && r.first_name) data.firstName = r.first_name;
           if (!existing.lastName && r.last_name) data.lastName = r.last_name;
+          // Fill only an empty phone: one set or changed on the new site is kept.
+          if (!existing.phone && phoneOf(r)) data.phone = phoneOf(r);
           const wpHash = typeof r.pass === 'string' && r.pass.startsWith('$wp$2') ? r.pass : null;
           const sameWpUser = !existing.legacyWpUserId || Number(existing.legacyWpUserId) === Number(r.id);
           // Always current, so a reader still logged in to WordPress at
@@ -59,7 +63,7 @@ async function main() {
           if (Object.keys(data).length) {
             await app.db.query(USER).update({ where: { id: existing.id }, data });
             if (data.legacyWpUserId) counts.linked++;
-            else if (data.legacyPasswordHash || data.firstName || data.lastName) counts.refreshed++;
+            else if (data.legacyPasswordHash || data.firstName || data.lastName || data.phone) counts.refreshed++;
             else counts.unchanged++;
           } else counts.unchanged++;
           continue;
@@ -73,6 +77,7 @@ async function main() {
           role: role.id,
           firstName: r.first_name || null,
           lastName: r.last_name || null,
+          phone: phoneOf(r),
           insider: false,
           source: 'wordpress',
           signedUpAt: r.registered ? new Date(r.registered) : null,

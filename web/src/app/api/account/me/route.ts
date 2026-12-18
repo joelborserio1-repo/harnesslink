@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { READER, SESSION, clearSession, readerApi } from "@/lib/reader";
 
-// PUT { firstName, lastName, insider } → updates the signed-in reader.
+// PUT { firstName, lastName, phone, insider } → updates the signed-in reader.
 export async function PUT(req: Request) {
   const token = (await cookies()).get(SESSION)?.value;
   if (!token) return NextResponse.json({ error: { message: "Please sign in again." } }, { status: 401 });
@@ -10,7 +10,7 @@ export async function PUT(req: Request) {
   const { status, ok, data } = await readerApi("me", {
     method: "PUT",
     token,
-    body: { firstName: b.firstName, lastName: b.lastName, insider: b.insider },
+    body: { firstName: b.firstName, lastName: b.lastName, phone: b.phone, insider: b.insider },
   });
   const res = NextResponse.json(data, { status });
   if (status === 401) clearSession(res);

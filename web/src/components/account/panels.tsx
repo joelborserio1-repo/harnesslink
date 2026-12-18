@@ -109,7 +109,7 @@ export function AccountPanel({ reader }: { reader: Reader }) {
         onSubmit={(e) => {
           e.preventDefault();
           const f = new FormData(e.currentTarget);
-          save({ firstName: String(f.get("firstName") || ""), lastName: String(f.get("lastName") || "") });
+          save({ firstName: String(f.get("firstName") || ""), lastName: String(f.get("lastName") || ""), phone: String(f.get("phone") || "") });
         }}
       >
         <div className="grid gap-3 sm:grid-cols-2">
@@ -121,9 +121,13 @@ export function AccountPanel({ reader }: { reader: Reader }) {
             Last name
             <input name="lastName" defaultValue={reader.lastName} maxLength={80} className={FIELD} />
           </label>
+          <label className="block text-[13px] font-semibold text-ink sm:col-span-2">
+            Phone <span className="font-normal text-muted">(optional)</span>
+            <input name="phone" type="tel" defaultValue={reader.phone} maxLength={40} autoComplete="tel" className={FIELD} />
+          </label>
         </div>
         <button type="submit" disabled={busy} className="btn justify-self-start disabled:opacity-60">
-          Save name
+          Save details
         </button>
       </form>
 

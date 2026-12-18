@@ -8,6 +8,9 @@ export default (plugin: any) => {
   Object.assign(schema.attributes, {
     firstName: { type: 'string', maxLength: 80 },
     lastName: { type: 'string', maxLength: 80 },
+    // Optional, as the reader typed it (no reformatting). Migrated readers
+    // bring the one they gave WordPress's registration wall.
+    phone: { type: 'string', maxLength: 40 },
     // Gets The Insider (kept in step with the Mailchimp audience).
     insider: { type: 'boolean', default: false },
     // Where they signed up: wall, register, insider-form, wordpress…

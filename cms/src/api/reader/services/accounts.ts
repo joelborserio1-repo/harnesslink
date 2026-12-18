@@ -14,6 +14,7 @@ export type ReaderRow = {
   blocked?: boolean | null;
   firstName?: string | null;
   lastName?: string | null;
+  phone?: string | null;
   insider?: boolean | null;
   resetPasswordToken?: string | null;
   resetRequestedAt?: string | Date | null;
@@ -84,7 +85,7 @@ export default ({ strapi }: { strapi: Core.Strapi }) => {
     },
 
     profile(r: ReaderRow) {
-      return { email: r.email, firstName: r.firstName || '', lastName: r.lastName || '', insider: !!r.insider };
+      return { email: r.email, firstName: r.firstName || '', lastName: r.lastName || '', phone: r.phone || '', insider: !!r.insider };
     },
 
     // Password-reset email, from the template editors can change under

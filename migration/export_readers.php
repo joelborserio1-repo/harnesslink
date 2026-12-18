@@ -21,6 +21,7 @@ foreach (get_users(['orderby' => 'ID', 'order' => 'ASC']) as $u) {
     'email'      => strtolower(trim($u->user_email)),
     'first_name' => (string) get_user_meta($u->ID, 'first_name', true),
     'last_name'  => (string) get_user_meta($u->ID, 'last_name', true),
+    'phone'      => trim((string) get_user_meta($u->ID, '_hlpw_phone', true)), // registration wall
     'registered' => $u->user_registered . 'Z', // WordPress stores this in UTC
     'pass'       => $u->user_pass,
   ];

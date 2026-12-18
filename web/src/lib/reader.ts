@@ -17,7 +17,7 @@ export const WP_LOGIN_COOKIE = /^wordpress_logged_in_[a-f0-9]{32}$/;
 export const WP_TRIED = "hl_wp_tried";
 export const RENEW_AFTER_MS = 24 * 60 * 60 * 1000;
 
-export type Reader = { email: string; firstName: string; lastName: string; insider: boolean };
+export type Reader = { email: string; firstName: string; lastName: string; phone: string; insider: boolean };
 
 const secure = process.env.NODE_ENV === "production";
 

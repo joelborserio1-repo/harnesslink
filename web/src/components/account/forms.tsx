@@ -79,6 +79,7 @@ export function RegisterForm({ onDone, source, cta = "Create free account" }: { 
         const r = await post("/api/account/register/", {
           firstName: f.get("firstName"),
           lastName: f.get("lastName"),
+          phone: f.get("phone"),
           email: f.get("email"),
           password: f.get("password"),
           insider: f.get("insider") === "on",
@@ -106,6 +107,10 @@ export function RegisterForm({ onDone, source, cta = "Create free account" }: { 
       <label className={LABEL}>
         Email
         <input name="email" type="email" required autoComplete="email" className={FIELD} />
+      </label>
+      <label className={LABEL}>
+        Phone <span className="font-normal text-muted">(optional)</span>
+        <input name="phone" type="tel" maxLength={40} autoComplete="tel" className={FIELD} />
       </label>
       <label className={LABEL}>
         Password <span className="font-normal text-muted">(at least 8 characters)</span>

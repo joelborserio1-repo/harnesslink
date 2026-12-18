@@ -37,7 +37,7 @@ export default ({ strapi }: { strapi: Core.Strapi }) => {
   };
 
   return {
-    // POST /api/readers/register { email, password, firstName, lastName, insider, source }
+    // POST /api/readers/register { email, password, firstName, lastName, phone, insider, source }
     async register(ctx: Context) {
       const body = (ctx.request.body || {}) as Record<string, unknown>;
       if (body.website) return fail(ctx, 400, 'invalid', 'Something went wrong.'); // honeypot
@@ -70,6 +70,7 @@ export default ({ strapi }: { strapi: Core.Strapi }) => {
         role: await accounts().readerRoleId(),
         firstName,
         lastName: clean(body.lastName, 80) || null,
+        phone: clean(body.phone, 40) || null,
         insider,
         source: clean(body.source, 60) || 'register',
         signedUpAt: new Date(),
@@ -136,7 +137,7 @@ export default ({ strapi }: { strapi: Core.Strapi }) => {
       ctx.body = { reader: accounts().profile(reader) };
     },
 
-    // PUT /api/readers/me (Bearer) { firstName, lastName, insider }
+    // PUT /api/readers/me (Bearer) { firstName, lastName, phone, insider }
     async update(ctx: Context) {
       const reader = await accounts().fromToken(ctx.get('authorization'));
       if (!reader) return fail(ctx, 401, 'signed-out', 'Please sign in again.');
@@ -144,6 +145,7 @@ export default ({ strapi }: { strapi: Core.Strapi }) => {
       const data: Record<string, unknown> = {};
       if (body.firstName !== undefined) data.firstName = clean(body.firstName, 80) || reader.firstName;
       if (body.lastName !== undefined) data.lastName = clean(body.lastName, 80) || null;
+      if (body.phone !== undefined) data.phone = clean(body.phone, 40) || null;
       if (typeof body.insider === 'boolean') data.insider = body.insider;
       const updated = await strapi.db.query(USER).update({ where: { id: reader.id }, data });
       if (typeof body.insider === 'boolean' && body.insider !== !!reader.insider) {
