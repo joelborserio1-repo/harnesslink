@@ -186,7 +186,8 @@ export default async function ArticlePage({ params }: Params) {
       {/* No sign-in wall on stories built from the Story Builder templates
           (race maps, runner guides, Harness Analyst previews, meeting wraps,
           horse spotlights, weekly reviews). */}
-      {!(article.template || article.race_map || article.runner_guide || article.race_analysis) && <RegistrationWall slug={article.slug} />}
+      {/* The 3-free-stories wall is off at launch (21 Dec 2026); REGISTRATION_WALL=on brings it back. */}
+      {process.env.REGISTRATION_WALL === "on" && !(article.template || article.race_map || article.runner_guide || article.race_analysis) && <RegistrationWall slug={article.slug} />}
       {/* A race map needs the whole page width: its side column moves below. */}
       <div className={article.race_map ? "grid gap-8" : "grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start"}>
         <div className="min-w-0">
