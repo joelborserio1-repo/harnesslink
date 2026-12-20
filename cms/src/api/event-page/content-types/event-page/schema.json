@@ -5,7 +5,7 @@
     "singularName": "event-page",
     "pluralName": "event-pages",
     "displayName": "Event page",
-    "description": "A big-race hub (The Eureka, Blacks A Fake\u2026): countdown, news, TAB odds or rankings, social feed, previous winners, about, slot holders, associates and a track guide."
+    "description": "A big-race hub (The Eureka, Blacks A Fake…) or, with Format \"carnival\", a series of race nights (Summer of Glory): countdown, race schedule, bonus tracker, news, TAB odds or rankings, social feed, previous winners, about, extra sections, slot holders, associates and a track guide."
   },
   "options": {
     "draftAndPublish": true
@@ -25,6 +25,15 @@
     "path": {
       "type": "string",
       "unique": true
+    },
+    "format": {
+      "type": "enumeration",
+      "enum": [
+        "single_race",
+        "carnival"
+      ],
+      "default": "single_race",
+      "required": true
     },
     "subtitle": {
       "type": "string"
@@ -70,6 +79,52 @@
     },
     "eligibility": {
       "type": "string"
+    },
+    "showRounds": {
+      "type": "boolean",
+      "default": true
+    },
+    "roundsHeading": {
+      "type": "string"
+    },
+    "roundsNote": {
+      "type": "string"
+    },
+    "rounds": {
+      "type": "component",
+      "repeatable": true,
+      "component": "event.round"
+    },
+    "showBonus": {
+      "type": "boolean",
+      "default": false
+    },
+    "bonusLabel": {
+      "type": "string"
+    },
+    "bonusTitle": {
+      "type": "string"
+    },
+    "bonusAmount": {
+      "type": "string"
+    },
+    "bonusRules": {
+      "type": "text"
+    },
+    "bonusImage": {
+      "type": "media",
+      "multiple": false,
+      "allowedTypes": [
+        "images"
+      ]
+    },
+    "contendersNote": {
+      "type": "string"
+    },
+    "contenders": {
+      "type": "component",
+      "repeatable": true,
+      "component": "event.contender"
     },
     "organiserLabel": {
       "type": "string"
@@ -241,6 +296,15 @@
     },
     "trackHtml": {
       "type": "text"
+    },
+    "showInfoBlocks": {
+      "type": "boolean",
+      "default": true
+    },
+    "infoBlocks": {
+      "type": "component",
+      "repeatable": true,
+      "component": "event.info-block"
     },
     "seo": {
       "type": "component",

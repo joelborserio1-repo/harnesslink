@@ -1,0 +1,17 @@
+{
+  "collectionName": "components_event_contenders",
+  "info": {
+    "displayName": "Bonus contender",
+    "icon": "star",
+    "description": "A horse still alive for a carnival bonus, with the qualifiers it has won"
+  },
+  "options": {},
+  "attributes": {
+    "horse": { "type": "string", "required": true },
+    "wins": { "type": "integer", "min": 0, "default": 0 },
+    "racesWon": { "type": "string" },
+    "trainer": { "type": "string" },
+    "driver": { "type": "string" },
+    "status": { "type": "enumeration", "enum": ["alive", "out", "won"], "default": "alive" }
+  }
+}

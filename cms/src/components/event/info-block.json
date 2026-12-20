@@ -1,0 +1,14 @@
+{
+  "collectionName": "components_event_info_blocks",
+  "info": {
+    "displayName": "Extra section",
+    "icon": "layer",
+    "description": "A titled section of text and an optional image (Regional Showdown, a driver's medal, how to watch)"
+  },
+  "options": {},
+  "attributes": {
+    "heading": { "type": "string", "required": true },
+    "html": { "type": "customField", "customField": "plugin::ckeditor5.CKEditor", "options": { "preset": "defaultHtml" } },
+    "image": { "type": "media", "multiple": false, "allowedTypes": ["images"] }
+  }
+}

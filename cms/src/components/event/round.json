@@ -1,0 +1,29 @@
+{
+  "collectionName": "components_event_rounds",
+  "info": {
+    "displayName": "Carnival race",
+    "icon": "calendar",
+    "description": "One race night in a carnival (Summer of Glory: Victoria Cup, Bendigo Pacing Cup…)"
+  },
+  "options": {},
+  "attributes": {
+    "date": { "type": "date", "required": true },
+    "startTime": { "type": "string" },
+    "venue": { "type": "string", "required": true },
+    "sponsor": { "type": "string" },
+    "raceName": { "type": "string", "required": true },
+    "group": { "type": "enumeration", "enum": ["Group 1", "Group 2", "Group 3", "Listed", "Final", "Heat"] },
+    "prizeMoney": { "type": "string" },
+    "distance": { "type": "string" },
+    "qualifier": { "type": "boolean", "default": true },
+    "isFinal": { "type": "boolean", "default": false },
+    "note": { "type": "string" },
+    "link": { "type": "string" },
+    "image": { "type": "media", "multiple": false, "allowedTypes": ["images"] },
+    "winner": { "type": "string" },
+    "winnerDriver": { "type": "string" },
+    "winnerTrainer": { "type": "string" },
+    "storyUrl": { "type": "string" },
+    "replayUrl": { "type": "string" }
+  }
+}

@@ -1080,6 +1080,26 @@ type SEventPage = {
   title: string;
   slug: string;
   path?: string | null; // a nested address, e.g. racing/australia/australian-feature-races/wa-pacing-cup
+  format?: "single_race" | "carnival" | null;
+  showRounds?: boolean;
+  roundsHeading?: string | null;
+  roundsNote?: string | null;
+  rounds?: Array<{
+    date: string; startTime?: string | null; venue: string; sponsor?: string | null; raceName: string; group?: string | null;
+    prizeMoney?: string | null; distance?: string | null; qualifier?: boolean | null; isFinal?: boolean | null; note?: string | null;
+    link?: string | null; image?: SEventMedia; winner?: string | null; winnerDriver?: string | null; winnerTrainer?: string | null;
+    storyUrl?: string | null; replayUrl?: string | null;
+  }>;
+  showBonus?: boolean;
+  bonusLabel?: string | null;
+  bonusTitle?: string | null;
+  bonusAmount?: string | null;
+  bonusRules?: string | null;
+  bonusImage?: SEventMedia;
+  contendersNote?: string | null;
+  contenders?: Array<{ horse: string; wins?: number | null; racesWon?: string | null; trainer?: string | null; driver?: string | null; status?: string | null }>;
+  showInfoBlocks?: boolean;
+  infoBlocks?: Array<{ heading: string; html?: string | null; image?: SEventMedia }>;
   subtitle?: string | null;
   logo?: SEventMedia;
   heroImage?: SEventMedia;
@@ -1142,6 +1162,16 @@ export type EventOdds = {
   runners: { runner: string; win: string; place: string }[];
 };
 
+// "2027-01-09" at "19:00" in Australia/Melbourne → an ISO instant.
+function zonedIso(date: string, time: string, tz: string) {
+  const [h, m] = (/^(\d{1,2}):(\d{2})/.exec(time) ?? [, "19", "00"]).slice(1).map(Number);
+  const guess = Date.parse(`${date}T${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:00Z`);
+  // How far the zone is ahead of UTC at that moment (DST-aware).
+  const local = new Date(guess).toLocaleString("en-US", { timeZone: tz, hourCycle: "h23" });
+  const offset = Date.parse(`${local} UTC`) - guess;
+  return new Date(guess - offset).toISOString();
+}
+
 const eventImage = (m: SEventMedia | undefined, alt = ""): EventImage =>
   m?.url ? { src: media(m.url), width: m.width ?? null, height: m.height ?? null, alt: m.alternativeText || alt } : null;
 
@@ -1162,6 +1192,10 @@ export async function getEventPage(key: string, { byPath = false } = {}) {
       results: { populate: { winnerSilks: img, winnerPhoto: img } },
       slotHolders: { populate: { silks: img } },
       associates: { populate: { logo: img } },
+      rounds: { populate: { image: img } },
+      bonusImage: img,
+      contenders: "*",
+      infoBlocks: { populate: { image: img } },
       seo: "*",
     },
     pagination: { pageSize: 1 },
@@ -1179,16 +1213,79 @@ export async function getEventPage(key: string, { byPath = false } = {}) {
           ? (await articleList({ categories: { slug: { $eq: e.newsCategory.slug } } }, 1, e.newsCount || 6)).articles
           : [];
   const seo = e.seo || {};
+  // A carnival (Summer of Glory) is a run of race nights: its countdown is to
+  // the next night still to run, and its dates span the first to the last.
+  const carnival = e.format === "carnival";
+  const tz = e.timezone || "Australia/Sydney";
+  const rounds = [...(e.rounds || [])]
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map((r) => ({
+      date: r.date,
+      startTime: r.startTime || null,
+      venue: r.venue,
+      sponsor: r.sponsor || null,
+      raceName: r.raceName,
+      group: r.group || null,
+      prizeMoney: r.prizeMoney || null,
+      distance: r.distance || null,
+      qualifier: r.qualifier !== false && !r.isFinal,
+      isFinal: !!r.isFinal,
+      note: r.note || null,
+      link: r.link || null,
+      image: eventImage(r.image, r.raceName),
+      winner: r.winner || null,
+      winnerDriver: r.winnerDriver || null,
+      winnerTrainer: r.winnerTrainer || null,
+      storyUrl: r.storyUrl || null,
+      replayUrl: r.replayUrl || null,
+    }));
+  const todayThere = new Date().toLocaleDateString("en-CA", { timeZone: tz });
+  const nextRound = rounds.find((r) => r.date >= todayThere && !r.winner) ?? null;
+  // The countdown aims at the next night's first race when a time is given, else 7pm local.
+  const roundStart = (r: (typeof rounds)[number]) => zonedIso(r.date, r.startTime || "19:00", tz);
+  const start = carnival ? (nextRound ? roundStart(nextRound) : null) : (e.eventStart ?? null);
   return {
     title: e.title,
     slug: e.slug,
+    format: carnival ? ("carnival" as const) : ("single_race" as const),
+    carnival: {
+      rounds,
+      show: carnival && e.showRounds !== false && rounds.length > 0,
+      heading: e.roundsHeading || "Race nights",
+      note: e.roundsNote ?? null,
+      first: rounds[0]?.date ?? null,
+      last: rounds.at(-1)?.date ?? null,
+      next: nextRound,
+      firstStart: rounds[0] ? roundStart(rounds[0]) : null,
+    },
+    bonus: {
+      show: !!e.showBonus && !!(e.bonusTitle || e.bonusRules),
+      label: e.bonusLabel ?? null,
+      title: e.bonusTitle || "Bonus",
+      amount: e.bonusAmount ?? null,
+      rules: e.bonusRules ?? null,
+      image: eventImage(e.bonusImage, e.bonusTitle || ""),
+      note: e.contendersNote ?? null,
+      contenders: (e.contenders || [])
+        .map((c) => ({ horse: c.horse, wins: c.wins ?? 0, racesWon: c.racesWon || null, trainer: c.trainer || null, driver: c.driver || null, status: (c.status || "alive") as "alive" | "out" | "won" }))
+        .sort((a, b) => b.wins - a.wins),
+    },
+    extras: {
+      show: e.showInfoBlocks !== false && !!e.infoBlocks?.length,
+      rows: (e.infoBlocks || []).map((b, i) => ({
+        id: `more-${i + 1}`,
+        heading: b.heading,
+        html: withMediaBase(b.html ?? null),
+        image: eventImage(b.image, b.heading),
+      })),
+    },
     path: e.path || null,
     url: e.path ? `/${e.path}/` : `/${e.slug}/`,
     subtitle: e.subtitle ?? null,
     logo: eventImage(e.logo, e.title),
     hero: eventImage(e.heroImage),
-    start: e.eventStart ?? null,
-    timezone: e.timezone || "Australia/Sydney",
+    start,
+    timezone: tz,
     finishedText: e.countdownFinishedText || `${e.title} is under way`,
     facts: {
       venue: e.venue ?? null,

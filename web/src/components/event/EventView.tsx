@@ -46,6 +46,25 @@ const snapshotTime = (iso: string) =>
     .toLocaleString("en-AU", { day: "numeric", month: "long", hour: "numeric", minute: "2-digit", timeZone: SYDNEY, timeZoneName: "short" })
     .replace(/\b(am|pm)\b/i, (m) => m.toLowerCase());
 
+const dayLabel = (d: string) =>
+  new Date(`${d}T12:00:00Z`).toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+
+// A carnival counts down to its next race night and says which one it is.
+function Clock({ event }: { event: EventPage }) {
+  if (!event.start) return null;
+  const next = event.format === "carnival" ? event.carnival.next : null;
+  return (
+    <div className="flex flex-col items-start gap-2 md:items-end">
+      {next && (
+        <p className="font-ui text-[12px] font-bold uppercase tracking-[0.16em] text-white/85">
+          Next: {next.raceName} · {next.venue} · {dayLabel(next.date)}
+        </p>
+      )}
+      <Countdown start={event.start} finishedText={event.finishedText} />
+    </div>
+  );
+}
+
 function Hero({ event }: { event: EventPage }) {
   // A banner with no logo already carries the race name and date (Blacks A
   // Fake): show it whole, uncropped, with the title for screen readers only.
@@ -59,7 +78,7 @@ function Hero({ event }: { event: EventPage }) {
         </div>
         {event.start && (
           <div className="wrap flex justify-end py-4">
-            <Countdown start={event.start} finishedText={event.finishedText} />
+            <Clock event={event} />
           </div>
         )}
       </section>
@@ -85,23 +104,34 @@ function Hero({ event }: { event: EventPage }) {
           {event.logo && <h1 className="sr-only">{event.title}</h1>}
           {event.subtitle && <p className="font-ui mt-3 text-[12px] font-bold uppercase tracking-[0.18em] text-white/85">{event.subtitle}</p>}
         </div>
-        {event.start && <Countdown start={event.start} finishedText={event.finishedText} />}
+        <Clock event={event} />
       </div>
     </section>
   );
 }
 
 function NavBand({ event }: { event: EventPage }) {
+  const c = event.carnival;
   const links = [
+    c.show && ["schedule", c.heading],
+    event.bonus.show && ["bonus", event.bonus.title],
     event.news.show && ["news", "News"],
     event.results.show && ["winners", "Previous winners"],
     event.about.show && ["about", "About"],
     event.slotHolders.show && ["slot-holders", "Slot holders"],
     event.associates.show && ["associates", "Associates"],
     event.track.show && ["track", "Track guide"],
+    ...(event.extras.show ? event.extras.rows.map((b) => [b.id, b.heading]) : []),
   ].filter(Boolean) as [string, string][];
   const f = event.facts;
-  const facts = [
+  const venues = new Set(c.rounds.map((r) => r.venue)).size;
+  const facts = event.format === "carnival" ? [
+    c.first && c.last && `${dayLabel(c.first)} – ${dayLabel(c.last)} ${c.last.slice(0, 4)}`,
+    c.rounds.length > 0 && `${c.rounds.length} race nights${venues > 1 ? ` at ${venues} tracks` : ""}`,
+    f.location,
+    f.prizeMoney,
+    event.bonus.amount && `${event.bonus.amount} bonus`,
+  ].filter(Boolean) as string[] : [
     f.venue && (f.location ? `${f.venue}, ${f.location}` : f.venue),
     event.start && raceDate(event.start, event.timezone),
     f.prizeMoney,
@@ -420,6 +450,140 @@ function Track({ event }: { event: EventPage }) {
   );
 }
 
+const Star = ({ className = "" }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden className={className}>
+    <path fill="currentColor" d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z" />
+  </svg>
+);
+
+// The carnival's race nights in date order, each with its feature race; run
+// nights show the winner, the next one is marked, qualifiers carry a star.
+function Schedule({ event }: { event: EventPage }) {
+  const c = event.carnival;
+  const bonus = event.bonus.show;
+  return (
+    <section className="sheet px-5 py-6 sm:px-8">
+      <SectionHead
+        id="schedule"
+        title={c.heading}
+        aside={bonus && c.rounds.some((r) => r.qualifier) && (
+          <span className="meta flex items-center gap-1.5"><Star className="text-amber" /> {event.bonus.title} qualifier</span>
+        )}
+      />
+      {c.note && <p className="-mt-2 mb-5 text-[13px] text-muted">{c.note}</p>}
+      <ol className="space-y-3">
+        {c.rounds.map((r) => {
+          const isNext = c.next === r;
+          const d = new Date(`${r.date}T12:00:00Z`);
+          const facts = [r.group, r.prizeMoney, r.distance].filter(Boolean).join(" · ");
+          const name = r.link ? <Link href={r.link} className="hover:text-blue">{r.raceName}</Link> : r.raceName;
+          return (
+            <li key={`${r.date}-${r.raceName}`} className={`flex overflow-hidden rounded-[14px] border ${isNext ? "border-navy ring-1 ring-navy" : "border-line"} bg-white`}>
+              <div className={`flex w-[92px] shrink-0 flex-col items-center justify-center px-2 py-3 text-center sm:w-[112px] ${r.isFinal ? "bg-amber text-navy" : "bg-navy text-white"}`}>
+                <span className="font-ui text-[11px] font-bold uppercase tracking-[0.14em] opacity-85">{r.venue}</span>
+                <span className="font-display text-[15px] font-bold uppercase leading-tight">
+                  {d.toLocaleDateString("en-AU", { weekday: "short", timeZone: "UTC" })}
+                </span>
+                <span className="font-display text-[22px] font-bold uppercase leading-none">
+                  {d.toLocaleDateString("en-AU", { day: "numeric", month: "short", timeZone: "UTC" })}
+                </span>
+              </div>
+              <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 px-4 py-3">
+                {r.sponsor && <p className="font-ui text-[11px] font-bold uppercase tracking-[0.12em] text-muted">{r.sponsor}</p>}
+                <h3 className="font-display text-[20px] font-bold uppercase leading-tight text-navy sm:text-[22px]">{name}</h3>
+                {facts && <p className="text-[13px] text-[#33363d]">{facts}</p>}
+                {r.note && <p className="text-[12px] text-muted">{r.note}</p>}
+                {r.winner && (
+                  <p className="mt-1 text-[13px]">
+                    <span className="font-bold text-[#1E7B45]">Won by {r.winner}</span>
+                    {(r.winnerDriver || r.winnerTrainer) && (
+                      <span className="text-muted"> · {[r.winnerDriver && `d: ${r.winnerDriver}`, r.winnerTrainer && `t: ${r.winnerTrainer}`].filter(Boolean).join(", ")}</span>
+                    )}
+                    {r.storyUrl && <a href={r.storyUrl} className="ml-2 font-bold text-navy hover:text-blue">Story</a>}
+                    {r.replayUrl && <a href={r.replayUrl} target="_blank" rel="noopener noreferrer" className="ml-2 font-bold text-navy hover:text-blue">Replay</a>}
+                  </p>
+                )}
+              </div>
+              <div className="flex shrink-0 flex-col items-end justify-center gap-1.5 px-4 py-3 text-right">
+                {isNext && <span className="rounded-full bg-navy px-2.5 py-1 font-ui text-[10px] font-bold uppercase tracking-[0.14em] text-white">Next</span>}
+                {r.isFinal && <span className="rounded-full bg-amber px-2.5 py-1 font-ui text-[10px] font-bold uppercase tracking-[0.14em] text-navy">Final</span>}
+                {bonus && r.qualifier && (
+                  <span className="grid h-9 w-9 place-items-center rounded-full bg-navy text-amber" title={`${event.bonus.title} qualifier`}>
+                    <Star className="h-[18px] w-[18px]" />
+                    <span className="sr-only">{event.bonus.title} qualifier</span>
+                  </span>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
+// The carnival bonus: what it is, how to win it, and who is still alive.
+function BonusPanel({ event }: { event: EventPage }) {
+  const b = event.bonus;
+  const needed = Number(/\b(\d+|two|three|four|five|six)\b(?= of the)/i.exec(b.rules || "")?.[1]
+    ?.replace(/two/i, "2").replace(/three/i, "3").replace(/four/i, "4").replace(/five/i, "5").replace(/six/i, "6")) || 0;
+  return (
+    <section id="bonus" className="sheet scroll-mt-6" aria-labelledby="event-bonus">
+      <div className="bg-navy px-4 py-4 text-white">
+        {b.label && <p className="font-ui text-[10px] font-bold uppercase tracking-[0.18em] text-amber">{b.label}</p>}
+        <h2 id="event-bonus" className="font-display text-[26px] font-bold uppercase leading-none">{b.title}</h2>
+        {b.amount && <p className="font-display mt-1 text-[40px] font-bold leading-none text-amber">{b.amount}</p>}
+      </div>
+      {b.rules && <p className="whitespace-pre-line border-b border-line px-4 py-3 text-[13px] leading-relaxed text-[#33363d]">{b.rules}</p>}
+      {b.contenders.length > 0 && (
+        <>
+          <p className="font-ui px-4 pt-3 text-[10px] font-bold uppercase tracking-[0.14em] text-muted">Still in the hunt</p>
+          <ol className="text-[13px]">
+            {b.contenders.map((h) => (
+              <li key={h.horse} className={`border-b border-line px-4 py-2.5 last:border-0 ${h.status === "out" ? "opacity-55" : ""}`}>
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="font-semibold text-ink">{h.horse}</span>
+                  <span className="flex shrink-0 items-center gap-0.5 text-amber" aria-label={`${h.wins} qualifying wins${needed ? ` of ${needed}` : ""}`}>
+                    {Array.from({ length: Math.max(needed, h.wins) }, (_, i) => (
+                      <Star key={i} className={i < h.wins ? "" : "text-line"} />
+                    ))}
+                  </span>
+                </div>
+                {(h.racesWon || h.trainer || h.driver) && (
+                  <p className="mt-0.5 text-[12px] text-muted">
+                    {[h.racesWon, h.trainer && `t: ${h.trainer}`, h.driver && `d: ${h.driver}`].filter(Boolean).join(" · ")}
+                    {h.status === "won" && <b className="ml-1 text-[#1E7B45]">Bonus won</b>}
+                    {h.status === "out" && <b className="ml-1">Out of the running</b>}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+      {b.image && <Img image={b.image} className="h-auto w-full border-t border-line" sizes="340px" />}
+      {b.note && <p className="border-t border-line px-4 py-3 text-[11px] leading-snug text-muted">{b.note}</p>}
+    </section>
+  );
+}
+
+// Extra titled sections a carnival needs (Regional Showdown, a driver's medal…).
+function Extras({ event }: { event: EventPage }) {
+  return (
+    <>
+      {event.extras.rows.map((b) => (
+        <section key={b.id} className="sheet px-5 py-6 sm:px-8">
+          <SectionHead id={b.id} title={b.heading} />
+          <div className={`grid gap-8 ${b.image ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:items-start" : ""}`}>
+            <div className="text-[15px] leading-[1.7] text-[#33363d] [&_a]:text-navy [&_a]:underline [&_p]:mb-4 [&_p:last-child]:mb-0 [&_h3]:font-headline [&_h3]:mb-2 [&_h3]:mt-7 [&_h3:first-child]:mt-0 [&_h3]:text-[21px] [&_h3]:font-bold [&_h3]:text-navy [&_ul]:mb-4 [&_ul]:list-disc [&_ul]:pl-5 [&_li]:mb-1.5 [&_strong]:text-ink" dangerouslySetInnerHTML={{ __html: b.html || "" }} />
+            {b.image && <Img image={b.image} className="h-auto w-full" sizes="(max-width: 1024px) 100vw, 600px" />}
+          </div>
+        </section>
+      ))}
+    </>
+  );
+}
+
 function Associates({ event }: { event: EventPage }) {
   return (
     <section className="sheet px-5 py-6 sm:px-8">
@@ -446,12 +610,13 @@ function Associates({ event }: { event: EventPage }) {
 
 export default function EventView({ event, odds }: { event: EventPage; odds: EventOdds | null }) {
   const showOdds = event.odds.show && !!odds?.runners.length;
-  const aside = showOdds || event.rankings.show || event.social.show;
+  const aside = showOdds || event.rankings.show || event.social.show || event.bonus.show;
   return (
     <>
       <Hero event={event} />
       <NavBand event={event} />
       <div className="wrap my-7 space-y-7">
+        {event.carnival.show && <Schedule event={event} />}
         {(event.news.show || aside) && (
           <div className={`grid gap-7 ${aside ? "lg:grid-cols-[minmax(0,1fr)_340px]" : ""}`}>
             {event.news.show && (
@@ -482,6 +647,11 @@ export default function EventView({ event, odds }: { event: EventPage; odds: Eve
                 {/* With the social feed the column is pinned to the news' height and the
                     feed scrolls; without it the panels stretch to the bottom of the news. */}
                 <aside className={`flex h-full flex-col gap-7 ${event.news.show && event.social.show ? "lg:absolute lg:inset-0" : ""}`}>
+                  {event.bonus.show && (
+                    <div className="shrink-0">
+                      <BonusPanel event={event} />
+                    </div>
+                  )}
                   {showOdds && (
                     <div className={event.social.show ? "shrink-0" : "flex-1"}>
                       <OddsPanel title={event.odds.title} odds={odds!} />
@@ -501,6 +671,7 @@ export default function EventView({ event, odds }: { event: EventPage; odds: Eve
         )}
         {event.results.show && <Results event={event} />}
         {event.about.show && <About event={event} />}
+        {event.extras.show && <Extras event={event} />}
         {event.slotHolders.show && <SlotHolders event={event} />}
         {event.associates.show && <Associates event={event} />}
         {event.track.show && <Track event={event} />}
