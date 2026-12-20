@@ -63,6 +63,11 @@
       "repeatable": false,
       "component": "story.race-map"
     },
+    "poll": {
+      "type": "component",
+      "repeatable": false,
+      "component": "story.poll"
+    },
     "featuredImage": {
       "type": "media",
       "multiple": false,

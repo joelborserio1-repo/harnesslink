@@ -7,6 +7,8 @@ import type { Track } from "@/components/analysis/TrackGuide";
 import { blocksToHtml } from "@/lib/blocks";
 import { previewHeaders } from "@/lib/preview";
 
+import { pollFrom, type PollData, type SPoll } from "@/lib/poll";
+
 const STRAPI_URL = (process.env.STRAPI_URL || "http://127.0.0.1:1337").replace(/\/$/, "");
 // Where browsers load Strapi-hosted media from (the CMS's public address).
 const MEDIA_BASE = (process.env.STRAPI_PUBLIC_URL || STRAPI_URL).replace(/\/$/, "");
@@ -75,6 +77,8 @@ export type ArticleFull = ArticleSummary & {
   track: Track | null; // the meeting's track guide, when the newsroom has one
   runner_guide: RunnerGuide | null; // runner cards (components/article/RunnerGuide.tsx)
   race_map: RaceMapData | null; // race map (components/article/RaceMap.tsx)
+  poll: PollData | null; // reader poll (components/article/ArticlePoll.tsx)
+  legacy_wp_id: number | null;
   template: string | null; // the Story Builder template it was made from, if any
 };
 
@@ -371,6 +375,8 @@ type SArticle = {
   raceAnalysis?: RaceAnalysis | null;
   runnerGuide?: SRunnerGuide | null;
   raceMap?: SRaceMap | null;
+  poll?: SPoll | null;
+  legacyWpId?: number | string | null;
   importFlags?: { source?: string; template?: string } | null;
 };
 
@@ -575,6 +581,7 @@ export async function getArticle(slug: string, { draft = false } = {}): Promise<
       seo: "*",
       runnerGuide: { populate: { cards: { populate: { silksImage: { fields: ["url"] } } } } },
       raceMap: { populate: { runners: true } },
+      poll: { populate: { options: true } },
     },
     pagination: { pageSize: 1 },
   }, draftInit(draft));
@@ -639,6 +646,8 @@ export async function getArticle(slug: string, { draft = false } = {}): Promise<
     track: a.raceAnalysis?.meeting?.venue ? await trackFor(a.raceAnalysis.meeting.venue) : null,
     runner_guide: runnerGuideFrom(a.runnerGuide),
     race_map: raceMapFrom(a.raceMap),
+    poll: pollFrom(a.poll),
+    legacy_wp_id: a.legacyWpId ? Number(a.legacyWpId) : null,
     template: a.importFlags?.source === "story-builder" ? a.importFlags.template || "story-builder" : null,
   };
 }

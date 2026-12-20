@@ -13,6 +13,7 @@ import { registerSocialRoutes } from './social';
 import { backfillUploads, ensurePhotoTable, registerPhotoRoutes, registerUploadSync } from './photos';
 import { ensureEmailIntakeTable } from './email-intake';
 import { ensureStoryStats, registerStoryStatsRoutes } from './story-stats';
+import { ensurePollTable } from './api/poll/controllers/poll';
 import { ensureListingStats, registerDirectoryNotices, registerDirectoryReportRoutes } from './directory';
 import { registerRaceAnalysisRoutes, seedTracks } from './race-analysis';
 
@@ -245,6 +246,7 @@ export default {
     await ensureAdStats(strapi);
     await ensureListingStats(strapi);
     await ensureStoryStats(strapi);
+    await ensurePollTable(strapi);
     await ensurePhotoTable(strapi);
     await ensureEmailIntakeTable(strapi);
     registerUploadSync(strapi);

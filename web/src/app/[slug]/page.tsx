@@ -14,6 +14,8 @@ import ViewBeacon from "@/components/article/ViewBeacon";
 import RaceAnalysis from "@/components/analysis/RaceAnalysis";
 import RunnerGuide from "@/components/article/RunnerGuide";
 import RaceMap from "@/components/article/RaceMap";
+import ArticlePoll from "@/components/article/ArticlePoll";
+import { withoutLegacyPoll } from "@/lib/poll";
 import RegistrationWall from "@/components/article/RegistrationWall";
 import Comments from "@/components/article/Comments";
 import AdSlot from "@/components/AdSlot";
@@ -260,10 +262,16 @@ export default async function ArticlePage({ params }: Params) {
 
               {/* Legacy WP HTML is preserved verbatim; stories written in Strapi's
                   Blocks editor are rendered to HTML in lib/blocks.ts — both render the same way. */}
+              {article.poll && (
+                <div className="mt-7">
+                  {/* Remembers the vote under the old WordPress key too, so readers who voted there aren't asked again. */}
+                  <ArticlePoll id={article.document_id} storageKey={`hl-poll-${article.legacy_wp_id ?? article.document_id}`} poll={article.poll} />
+                </div>
+              )}
               {article.body_html ? (
                 <div
-                  className="prose-article mt-7"
-                  dangerouslySetInnerHTML={{ __html: article.body_html }}
+                  className={article.poll ? "prose-article" : "prose-article mt-7"}
+                  dangerouslySetInnerHTML={{ __html: article.poll ? withoutLegacyPoll(article.body_html) : article.body_html }}
                 />
               ) : (
                 <div className="prose-article mt-7">

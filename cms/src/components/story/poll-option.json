@@ -1,0 +1,17 @@
+{
+  "collectionName": "components_story_poll_options",
+  "info": {
+    "displayName": "Poll choice",
+    "icon": "check",
+    "description": "One choice in a reader poll"
+  },
+  "options": {},
+  "attributes": {
+    "key": { "type": "string", "maxLength": 40 },
+    "label": { "type": "string" },
+    "photo": { "type": "string" },
+    "photoPosition": { "type": "string" },
+    "line": { "type": "string" },
+    "stats": { "type": "text" }
+  }
+}

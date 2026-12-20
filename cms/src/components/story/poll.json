@@ -1,0 +1,18 @@
+{
+  "collectionName": "components_story_polls",
+  "info": {
+    "displayName": "Poll",
+    "icon": "chartPie",
+    "description": "A reader poll shown at the top of the story"
+  },
+  "options": {},
+  "attributes": {
+    "kicker": { "type": "string" },
+    "question": { "type": "string" },
+    "open": { "type": "boolean", "default": true },
+    "options": { "type": "component", "repeatable": true, "component": "story.poll-option" },
+    "headToHeadTitle": { "type": "string" },
+    "headToHeadResult": { "type": "string" },
+    "headToHead": { "type": "text" }
+  }
+}
