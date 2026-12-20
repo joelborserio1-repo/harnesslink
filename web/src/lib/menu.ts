@@ -1,5 +1,5 @@
 import { COUNTRIES, countryHref } from "@/lib/countries";
-import { RACING } from "@/lib/racing";
+import { RACING, racingPagesLive } from "@/lib/racing";
 
 // Header and footer menus, edited in Strapi under Navigation ("Main menu",
 // "Footer menu"). If Strapi can't be reached the site falls back to the
@@ -52,7 +52,7 @@ function toItem(n: NavItem): MenuItem {
   if (n.type === "EXTERNAL") href = n.externalPath || n.path || null;
   else if (n.type === "INTERNAL") href = n.related ? relatedHref(n.related) : null;
   if (href && OWN_HOSTS.test(href)) href = href.replace(OWN_HOSTS, "") || "/";
-  const own = href ? OWN_RACING.find(([re]) => re.test(href!)) : undefined;
+  const own = href && racingPagesLive() ? OWN_RACING.find(([re]) => re.test(href!)) : undefined;
   if (own) href = own[1];
   return {
     title: n.title,
@@ -161,15 +161,23 @@ export function headerMenu(menu: MenuItem[]): MenuItem[] {
       : features.length > 1
         ? [heading("Feature Races", features)]
         : [];
+  // Until our racing pages launch: Fields and Results & Replays per country,
+  // linking where the WordPress site's menu did (HRA, HRNZ, USTA…).
+  const racingDay = racingPagesLive()
+    ? [link("Fields", "/fields/"), link("Results", "/results/"), link("Scratchings", "/scratchings/")]
+    : [
+        heading("Fields", RACING.map((c) => link(c.label, c.oldFields ?? c.fields, c.flag))),
+        heading("Results & Replays", RACING.map((c) => link(c.label, c.oldResults ?? c.results, c.flag))),
+      ];
   return [
     link("News", "/news/"),
     heading("Racing", [
-      link("Fields", "/fields/"),
-      link("Results", "/results/"),
-      link("Scratchings", "/scratchings/"),
+      // Groups go last: a plain link after a group would read as part of it.
+      ...(racingPagesLive() ? racingDay : []),
       link("Tracks", "/tracks/"),
       ...featureItem,
       link("NZ Feature Races", "/racing/new-zealand/new-zealand-feature-races/"),
+      ...(racingPagesLive() ? [] : racingDay),
     ]),
     { ...(calendars[0] ?? link("", "/international-race-calendar/")), title: "Race Calendar", items: [] },
     heading("Bloodlines", [link("Expats", "/racing/expats/"), link("Sires", "/racing/sires/")]),

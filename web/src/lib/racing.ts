@@ -9,6 +9,10 @@ export type RacingCountry = {
   fields: string;
   results: string;
   calendar?: string;
+  // Where the WordPress site's menu sends Fields and Results & Replays. Used
+  // until our own racing pages launch (RACING_PAGES=on); see lib/menu.ts.
+  oldFields?: string;
+  oldResults?: string;
 };
 
 export const RACING: RacingCountry[] = [
@@ -18,6 +22,8 @@ export const RACING: RacingCountry[] = [
     flag: "au",
     fields: "/fields/?country=au",
     results: "/results/?country=au",
+    oldFields: "https://www.harness.org.au/racing/fields",
+    oldResults: "https://www.harness.org.au/racing/results/?event=resultsIndex&search_type=daily",
     calendar: "/feature-race-calendar-au/",
   },
   {
@@ -26,6 +32,8 @@ export const RACING: RacingCountry[] = [
     flag: "nz",
     fields: "/fields/?country=nz",
     results: "/results/?country=nz",
+    oldFields: "https://infohorse.hrnz.co.nz/datahrs/fields/fields.htm",
+    oldResults: "https://infohorse.hrnz.co.nz/datahrs/results/results.htm",
     calendar: "/feature-race-calendar-nz/",
   },
   {
@@ -59,3 +67,7 @@ export const RACING: RacingCountry[] = [
     results: "https://www.letrot.com/courses/hier",
   },
 ];
+
+/** Our own Fields, Results and Scratchings pages are in the menu only once
+ * RACING_PAGES=on. Until then the menu links out the way the WordPress site did. */
+export const racingPagesLive = () => process.env.RACING_PAGES === "on";
