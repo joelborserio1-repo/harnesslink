@@ -49,6 +49,8 @@ const snapshotTime = (iso: string) =>
 const dayLabel = (d: string) =>
   new Date(`${d}T12:00:00Z`).toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 
+const dayMonth = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-AU", { day: "numeric", month: "short", timeZone: "UTC" });
+
 // A carnival counts down to its next race night and says which one it is.
 function Clock({ event }: { event: EventPage }) {
   if (!event.start) return null;
@@ -126,7 +128,7 @@ function NavBand({ event }: { event: EventPage }) {
   const f = event.facts;
   const venues = new Set(c.rounds.map((r) => r.venue)).size;
   const facts = event.format === "carnival" ? [
-    c.first && c.last && `${dayLabel(c.first)} – ${dayLabel(c.last)} ${c.last.slice(0, 4)}`,
+    c.first && c.last && `${dayMonth(c.first)}${c.first.slice(0, 4) !== c.last.slice(0, 4) ? ` ${c.first.slice(0, 4)}` : ""} – ${dayMonth(c.last)} ${c.last.slice(0, 4)}`,
     c.rounds.length > 0 && `${c.rounds.length} race nights${venues > 1 ? ` at ${venues} tracks` : ""}`,
     f.location,
     f.prizeMoney,
@@ -610,15 +612,27 @@ function Associates({ event }: { event: EventPage }) {
 
 export default function EventView({ event, odds }: { event: EventPage; odds: EventOdds | null }) {
   const showOdds = event.odds.show && !!odds?.runners.length;
-  const aside = showOdds || event.rankings.show || event.social.show || event.bonus.show;
+  const aside = showOdds || event.rankings.show || event.social.show;
+  // The bonus sits beside the race nights on a carnival, else beside the news.
+  const bonusBySchedule = event.bonus.show && event.carnival.show;
+  const bonusInAside = event.bonus.show && !bonusBySchedule;
   return (
     <>
       <Hero event={event} />
       <NavBand event={event} />
       <div className="wrap my-7 space-y-7">
-        {event.carnival.show && <Schedule event={event} />}
-        {(event.news.show || aside) && (
-          <div className={`grid gap-7 ${aside ? "lg:grid-cols-[minmax(0,1fr)_340px]" : ""}`}>
+        {event.carnival.show && (
+          <div className={`grid gap-7 ${bonusBySchedule ? "lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start" : ""}`}>
+            <Schedule event={event} />
+            {bonusBySchedule && (
+              <div className="lg:sticky lg:top-20">
+                <BonusPanel event={event} />
+              </div>
+            )}
+          </div>
+        )}
+        {(event.news.show || aside || bonusInAside) && (
+          <div className={`grid gap-7 ${aside || bonusInAside ? "lg:grid-cols-[minmax(0,1fr)_340px]" : ""}`}>
             {event.news.show && (
               <section className="sheet px-5 py-6 sm:px-8">
                 <SectionHead
@@ -639,7 +653,7 @@ export default function EventView({ event, odds }: { event: EventPage; odds: Eve
                 </div>
               </section>
             )}
-            {aside && (
+            {(aside || bonusInAside) && (
               // Beside the news on wide screens the column takes the news'
               // height: the odds sit at the top and the social feed fills
               // (and scrolls within) the rest, so neither side leaves a gap.
@@ -647,7 +661,7 @@ export default function EventView({ event, odds }: { event: EventPage; odds: Eve
                 {/* With the social feed the column is pinned to the news' height and the
                     feed scrolls; without it the panels stretch to the bottom of the news. */}
                 <aside className={`flex h-full flex-col gap-7 ${event.news.show && event.social.show ? "lg:absolute lg:inset-0" : ""}`}>
-                  {event.bonus.show && (
+                  {bonusInAside && (
                     <div className="shrink-0">
                       <BonusPanel event={event} />
                     </div>
