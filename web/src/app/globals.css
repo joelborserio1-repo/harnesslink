@@ -192,6 +192,8 @@ body {
 .prose-article td { border-bottom: 1px solid var(--color-line); padding: 0.5rem 0.6rem; text-align: left; }
 .prose-article th { border-bottom: 2px solid var(--color-navy); font-weight: 700; color: var(--color-navy); }
 .prose-article iframe { max-width: 100%; }
+/* Wide stats tables in stories scroll sideways on phones instead of widening the page. */
+@media (max-width: 640px) { .prose-article table { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; } }
 .prose-article code {
   background: #f5f5f5; padding: 0.1rem 0.3rem; font-size: 0.9em;
 }
