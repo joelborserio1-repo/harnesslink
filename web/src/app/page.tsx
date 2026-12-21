@@ -75,7 +75,7 @@ export default async function HomePage() {
               </ol>
             </section>
 
-            <AdSlot format="banner" zone="home-mid" />
+            <AdSlot format="banner" zone="home-mid" fill />
 
             <section aria-labelledby="world" className="flex flex-col gap-4">
               <SectionHead id="world" icon="pin" title="Around the world" href="/news/" more="News by country" />
@@ -85,7 +85,7 @@ export default async function HomePage() {
               <InternationalGrid articles={international} />
             </section>
 
-            <AdSlot format="banner" zone="home-bottom" />
+            <AdSlot format="banner" zone="home-bottom" fill />
           </div>
 
           {/* Rail: the 300 × 250 boxes level with Trending, as on the live
