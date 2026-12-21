@@ -172,8 +172,8 @@ export function headerMenu(menu: MenuItem[]): MenuItem[] {
   return [
     link("News", "/news/"),
     heading("Racing", [
-      // Groups go last: a plain link after a group would read as part of it.
-      ...(racingPagesLive() ? racingDay : []),
+      // Fields and Results first, then the rest (a link after a group gets a divider in HeaderNav).
+      ...racingDay,
       link("Tracks", "/tracks/"),
       // One "Feature Races" group, by country (no US page yet; add it here when there is one).
       heading("Feature Races", [
@@ -181,7 +181,6 @@ export function headerMenu(menu: MenuItem[]): MenuItem[] {
         link("AU", featureItem[0]?.href ?? "/racing/australia/australian-feature-races/", "au"),
       ]),
       heading("Bloodlines", [link("Expats", "/racing/expats/"), link("Sires", "/racing/sires/")]),
-      ...(racingPagesLive() ? [] : racingDay),
     ]),
     { ...(calendars[0] ?? link("", "/international-race-calendar/")), title: "Race Calendar", items: [] },
     ...top,

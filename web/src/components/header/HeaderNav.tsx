@@ -16,9 +16,13 @@ const SUB = "font-['Barlow',sans-serif] flex items-center gap-2.5 whitespace-now
 const GROUP = "font-['Barlow',sans-serif] block px-5 pb-1 pt-3 text-[12.5px] font-semibold uppercase tracking-[0.08em] text-amber";
 
 // A dropdown entry: a link, or a group (e.g. Feature Races) shown as a small
-// heading over its own links, indented.
-function DropdownEntry({ child, onPick, link, group }: { child: MenuItem; onPick: () => void; link: string; group: string }) {
-  if (!child.items.length) return <MenuLink item={child} role="menuitem" onClick={onPick} className={link} />;
+// heading over its own links, indented. A link straight after a group gets the
+// same divider, so it doesn't read as part of the group above.
+function DropdownEntry({ child, onPick, link, group, afterGroup = false }: { child: MenuItem; onPick: () => void; link: string; group: string; afterGroup?: boolean }) {
+  if (!child.items.length) {
+    const a = <MenuLink item={child} role="menuitem" onClick={onPick} className={link} />;
+    return afterGroup ? <div className="mt-2 border-t border-white/15 pt-1">{a}</div> : a;
+  }
   return (
     <div role="group" aria-label={child.title} className="mt-2 border-t border-white/15 pt-1">
       <span className={group}>{child.title}</span>
@@ -41,7 +45,7 @@ function Dropdown({ item }: { item: MenuItem }) {
       {open && (
         <div role="menu" className="absolute left-0 top-full z-50 min-w-[210px] border-t-2 border-amber bg-navy py-2 shadow-[0_14px_28px_rgba(0,0,0,0.3)]">
           {item.items.map((child, i) => (
-            <DropdownEntry key={`${child.title}-${i}`} child={child} onPick={() => setOpen(false)} link={SUB} group={GROUP} />
+            <DropdownEntry key={`${child.title}-${i}`} child={child} onPick={() => setOpen(false)} link={SUB} group={GROUP} afterGroup={i > 0 && item.items[i - 1].items.length > 0} />
           ))}
         </div>
       )}
@@ -119,6 +123,7 @@ export function MobileNav({ menu, signedIn, tracks = [] }: { menu: MenuItem[]; s
                             key={`${child.title}-${j}`}
                             child={child}
                             onPick={close}
+                            afterGroup={j > 0 && item.items[j - 1].items.length > 0}
                             link="font-['Barlow',sans-serif] flex items-center gap-2.5 py-2 pl-3 text-[16.5px] text-white/90"
                             group="font-['Barlow',sans-serif] block pb-1 pl-3 pt-3 text-[12.5px] font-semibold uppercase tracking-[0.08em] text-amber"
                           />
