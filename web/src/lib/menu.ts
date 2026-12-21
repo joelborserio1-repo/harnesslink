@@ -122,7 +122,7 @@ const DEFAULT_FOOTER: MenuItem[] = [
   link("Directory", "/directory/"),
 ];
 
-// The header bar: News · Racing · Race Calendar · Bloodlines (Expats, Sires) · Directory · More (The Insider),
+// The header bar: News · Racing (Bloodlines: Expats, Sires inside it) · Race Calendar · Directory · More (The Insider),
 // then More for anything else in Strapi's "Main menu". No country menus: News,
 // Fields, Results and Scratchings are single pages with the country as a filter
 // on the page (lib/countryPref.ts). Racing opens Fields, Results, Scratchings,
@@ -177,10 +177,10 @@ export function headerMenu(menu: MenuItem[]): MenuItem[] {
       link("Tracks", "/tracks/"),
       ...featureItem,
       link("NZ Feature Races", "/racing/new-zealand/new-zealand-feature-races/"),
+      heading("Bloodlines", [link("Expats", "/racing/expats/"), link("Sires", "/racing/sires/")]),
       ...(racingPagesLive() ? [] : racingDay),
     ]),
     { ...(calendars[0] ?? link("", "/international-race-calendar/")), title: "Race Calendar", items: [] },
-    heading("Bloodlines", [link("Expats", "/racing/expats/"), link("Sires", "/racing/sires/")]),
     ...top,
     ...(more.length ? [heading("More", more)] : []),
   ];

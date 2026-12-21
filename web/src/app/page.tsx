@@ -98,15 +98,6 @@ export default async function HomePage() {
           </aside>
         </div>
 
-        <section className="max-w-[80ch] border-t border-line pt-6">
-          <h2 className="font-display text-[20px] font-bold uppercase text-navy">Harness racing news that feels close to the track</h2>
-          <p className="mt-2 text-[14.5px] leading-relaxed text-[#5B6B85]">
-            Harnesslink brings you the latest standardbred news from Australia, New Zealand, the United States, Canada and
-            Europe: race reports, driver and trainer features, breeding and sales coverage, and the form that matters. From
-            Menangle and Albion Park to the Meadowlands, Addington and Gloucester Park, our reporters cover the meetings, the
-            Group 1s and the stories behind the stables.
-          </p>
-        </section>
       </div>
     </div>
   );
