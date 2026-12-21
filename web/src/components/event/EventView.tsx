@@ -132,7 +132,7 @@ function Hero({ event }: { event: EventPage }) {
 function NavBand({ event }: { event: EventPage }) {
   const c = event.carnival;
   const links = [
-    c.show && ["schedule", c.heading],
+    c.show && ["schedule", "Race nights"],
     event.bonus.show && ["bonus", event.bonus.title],
     event.news.show && ["news", "News"],
     event.results.show && ["winners", "Previous winners"],
