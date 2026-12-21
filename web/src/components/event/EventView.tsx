@@ -52,17 +52,21 @@ const dayLabel = (d: string) =>
 const dayMonth = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-AU", { day: "numeric", month: "short", timeZone: "UTC" });
 
 // A carnival counts down to its next race night and says which one it is.
-function Clock({ event }: { event: EventPage }) {
+function Clock({ event, fit = false }: { event: EventPage; fit?: boolean }) {
   if (!event.start) return null;
   const next = event.format === "carnival" ? event.carnival.next : null;
+  const label = next && (
+    <p className={`font-ui font-bold uppercase text-white/85 ${fit ? "text-right text-[max(9px,0.8cqw)] leading-snug tracking-[0.14em]" : "text-[12px] tracking-[0.16em]"}`}>
+      Next: {next.raceName}
+      {fit ? <br /> : " · "}
+      {next.venue} · {dayLabel(next.date)}
+    </p>
+  );
+  // On a banner: label and clock side by side in one row along the bottom.
   return (
-    <div className="flex flex-col items-start gap-2 md:items-end">
-      {next && (
-        <p className="font-ui text-[12px] font-bold uppercase tracking-[0.16em] text-white/85">
-          Next: {next.raceName} · {next.venue} · {dayLabel(next.date)}
-        </p>
-      )}
-      <Countdown start={event.start} finishedText={event.finishedText} />
+    <div className={`flex ${fit ? "items-center gap-[1.2cqw]" : "flex-col items-start gap-2 md:items-end"}`}>
+      {label}
+      <Countdown start={event.start} finishedText={event.finishedText} fit={fit} />
     </div>
   );
 }
@@ -72,14 +76,27 @@ function Hero({ event }: { event: EventPage }) {
   // Fake): show it whole, uncropped, with the title for screen readers only.
   if (event.hero && !event.logo) {
     return (
-      <section className="bg-navy">
+      <section className="relative overflow-hidden bg-navy">
         <h1 className="sr-only">{event.title}</h1>
-        <div className="wrap py-0">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={event.hero.src} alt={event.hero.alt || event.title} width={event.hero.width ?? undefined} height={event.hero.height ?? undefined} className="block h-auto w-full" />
+        {/* The banner, blurred, fills the band either side so its own colour
+            runs edge to edge instead of sitting in a navy box. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={event.hero.src} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-125 object-cover blur-3xl" />
+        <div className="wrap relative py-0">
+          <div className="relative [container-type:inline-size]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={event.hero.src} alt={event.hero.alt || event.title} width={event.hero.width ?? undefined} height={event.hero.height ?? undefined} className="block h-auto w-full" />
+            {/* The countdown sits in the banner's bottom-right corner on wider screens… */}
+            {event.start && (
+              <div className="absolute bottom-[3.5%] right-[2%] hidden md:block">
+                <Clock event={event} fit />
+              </div>
+            )}
+          </div>
         </div>
+        {/* …and under it on phones, where the banner is too small to hold it. */}
         {event.start && (
-          <div className="wrap flex justify-end py-4">
+          <div className="wrap relative flex justify-end py-3 md:hidden">
             <Clock event={event} />
           </div>
         )}
@@ -520,9 +537,26 @@ function Schedule({ event }: { event: EventPage }) {
           );
         })}
       </ol>
+      {c.leadIns.length > 0 && (
+        <ul className="mt-4 space-y-1 border-t border-line pt-3 text-[13px] text-[#33363d]">
+          {c.leadIns.map((r) => (
+            <li key={`${r.date}-${r.raceName}`} className="flex flex-wrap items-center gap-x-2">
+              {bonus && r.qualifier && <Star className="text-amber" />}
+              <span className="font-bold text-navy">Lead-in qualifier:</span>
+              <span>
+                {[r.sponsor, r.raceName].filter(Boolean).join(" ")}, {r.venue}, {dayMonth(r.date)} {r.date.slice(0, 4)}
+                {r.winner && <> · <b className="text-[#1E7B45]">won by {r.winner}</b></>}
+              </span>
+              {r.storyUrl && <a href={r.storyUrl} className="font-bold text-navy hover:text-blue">Story</a>}
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }
+
+const squash = (t: string) => t.toLowerCase().replace(/[^a-z0-9$]/g, "");
 
 // The carnival bonus: what it is, how to win it, and who is still alive.
 function BonusPanel({ event }: { event: EventPage }) {
@@ -534,7 +568,7 @@ function BonusPanel({ event }: { event: EventPage }) {
       <div className="bg-navy px-4 py-4 text-white">
         {b.label && <p className="font-ui text-[10px] font-bold uppercase tracking-[0.18em] text-amber">{b.label}</p>}
         <h2 id="event-bonus" className="font-display text-[26px] font-bold uppercase leading-none">{b.title}</h2>
-        {b.amount && <p className="font-display mt-1 text-[40px] font-bold leading-none text-amber">{b.amount}</p>}
+        {b.amount && !squash(b.title).includes(squash(b.amount)) && <p className="font-display mt-1 text-[40px] font-bold leading-none text-amber">{b.amount}</p>}
       </div>
       {b.rules && <p className="whitespace-pre-line border-b border-line px-4 py-3 text-[13px] leading-relaxed text-[#33363d]">{b.rules}</p>}
       {b.contenders.length > 0 && (

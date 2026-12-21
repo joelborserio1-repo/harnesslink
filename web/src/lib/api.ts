@@ -1086,7 +1086,7 @@ type SEventPage = {
   roundsNote?: string | null;
   rounds?: Array<{
     date: string; startTime?: string | null; venue: string; sponsor?: string | null; raceName: string; group?: string | null;
-    prizeMoney?: string | null; distance?: string | null; qualifier?: boolean | null; isFinal?: boolean | null; note?: string | null;
+    prizeMoney?: string | null; distance?: string | null; qualifier?: boolean | null; isFinal?: boolean | null; leadIn?: boolean | null; note?: string | null;
     link?: string | null; image?: SEventMedia; winner?: string | null; winnerDriver?: string | null; winnerTrainer?: string | null;
     storyUrl?: string | null; replayUrl?: string | null;
   }>;
@@ -1230,6 +1230,7 @@ export async function getEventPage(key: string, { byPath = false } = {}) {
       distance: r.distance || null,
       qualifier: r.qualifier !== false && !r.isFinal,
       isFinal: !!r.isFinal,
+      leadIn: !!r.leadIn, // a qualifier run before the carnival proper (the Victoria Cup)
       note: r.note || null,
       link: r.link || null,
       image: eventImage(r.image, r.raceName),
@@ -1239,8 +1240,9 @@ export async function getEventPage(key: string, { byPath = false } = {}) {
       storyUrl: r.storyUrl || null,
       replayUrl: r.replayUrl || null,
     }));
+  const nights = rounds.filter((r) => !r.leadIn);
   const todayThere = new Date().toLocaleDateString("en-CA", { timeZone: tz });
-  const nextRound = rounds.find((r) => r.date >= todayThere && !r.winner) ?? null;
+  const nextRound = nights.find((r) => r.date >= todayThere && !r.winner) ?? null;
   // The countdown aims at the next night's first race when a time is given, else 7pm local.
   const roundStart = (r: (typeof rounds)[number]) => zonedIso(r.date, r.startTime || "19:00", tz);
   const start = carnival ? (nextRound ? roundStart(nextRound) : null) : (e.eventStart ?? null);
@@ -1249,14 +1251,15 @@ export async function getEventPage(key: string, { byPath = false } = {}) {
     slug: e.slug,
     format: carnival ? ("carnival" as const) : ("single_race" as const),
     carnival: {
-      rounds,
-      show: carnival && e.showRounds !== false && rounds.length > 0,
+      rounds: nights,
+      leadIns: rounds.filter((r) => r.leadIn),
+      show: carnival && e.showRounds !== false && nights.length > 0,
       heading: e.roundsHeading || "Race nights",
       note: e.roundsNote ?? null,
-      first: rounds[0]?.date ?? null,
-      last: rounds.at(-1)?.date ?? null,
+      first: nights[0]?.date ?? null,
+      last: nights.at(-1)?.date ?? null,
       next: nextRound,
-      firstStart: rounds[0] ? roundStart(rounds[0]) : null,
+      firstStart: nights[0] ? roundStart(nights[0]) : null,
     },
     bonus: {
       show: !!e.showBonus && !!(e.bonusTitle || e.bonusRules),
