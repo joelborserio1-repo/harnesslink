@@ -3,13 +3,16 @@
   "info": {
     "displayName": "Previous winner",
     "icon": "trophy",
-    "description": "One year's winner in the Previous winners table"
+    "description": "One year's winner in the Previous winners table (on a carnival, one race's result, with the race named)"
   },
   "options": {},
   "attributes": {
     "year": {
       "type": "string",
       "required": true
+    },
+    "race": {
+      "type": "string"
     },
     "winner": {
       "type": "string",

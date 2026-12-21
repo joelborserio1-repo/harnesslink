@@ -135,7 +135,7 @@ function NavBand({ event }: { event: EventPage }) {
     c.show && ["schedule", "Race nights"],
     event.bonus.show && ["bonus", event.bonus.title],
     event.news.show && ["news", "News"],
-    event.results.show && ["winners", "Previous winners"],
+    event.results.show && ["winners", event.results.title],
     event.about.show && ["about", "About"],
     event.slotHolders.show && ["slot-holders", "Slot holders"],
     event.associates.show && ["associates", "Associates"],
@@ -298,18 +298,20 @@ function Results({ event }: { event: EventPage }) {
   ];
   // Only the columns this race fills (The Eureka has slot holders; Blacks A Fake has prize money and mile rates).
   const cols = allCols.filter(([key]) => event.results.rows.some((r) => String(r[key] ?? "").trim()));
+  // A carnival's results are one year, race by race.
+  const byRace = event.results.rows.some((r) => r.race);
   return (
     <section className="sheet px-5 py-6 sm:px-8">
       <SectionHead
         id="winners"
-        title="Previous winners"
+        title={event.results.title}
         aside={event.results.sponsorLabel && <span className="meta">{event.results.sponsorLabel}</span>}
       />
       <div className="-mx-5 overflow-x-auto px-5 sm:mx-0 sm:px-0">
         <table className="w-full min-w-[860px] text-[13px]">
           <thead>
             <tr className="font-ui bg-navy text-left text-[10px] uppercase tracking-[0.12em] text-white">
-              <th className="px-3 py-2.5 font-bold">Year</th>
+              {byRace ? <th className="px-3 py-2.5 font-bold">Race</th> : <th className="px-3 py-2.5 font-bold">Year</th>}
               <th className="px-3 py-2.5 font-bold">Winner</th>
               {cols.map(([, label]) => (
                 <th key={label} className="px-3 py-2.5 font-bold">
@@ -321,8 +323,8 @@ function Results({ event }: { event: EventPage }) {
           </thead>
           <tbody>
             {event.results.rows.map((r) => (
-              <tr key={r.year} className="border-b border-line align-middle">
-                <td className="px-3 py-3 font-bold text-navy tabular-nums">{r.year}</td>
+              <tr key={`${r.year}-${r.race}`} className="border-b border-line align-middle">
+                <td className="px-3 py-3 font-bold text-navy tabular-nums">{byRace ? r.race : r.year}</td>
                 <td className="px-3 py-3">
                   <span className="flex items-center gap-3">
                     {r.silks && <Img image={r.silks} className="h-[46px] w-[62px] shrink-0 object-contain" />}
@@ -527,9 +529,12 @@ function Schedule({ event }: { event: EventPage }) {
                 {isNext && <span className="rounded-full bg-navy px-2.5 py-1 font-ui text-[10px] font-bold uppercase tracking-[0.14em] text-white">Next</span>}
                 {r.isFinal && <span className="rounded-full bg-amber px-2.5 py-1 font-ui text-[10px] font-bold uppercase tracking-[0.14em] text-navy">Final</span>}
                 {bonus && r.qualifier && (
-                  <span className="grid h-9 w-9 place-items-center rounded-full bg-navy text-amber" title={`${event.bonus.title} qualifier`}>
-                    <Star className="h-[18px] w-[18px]" />
-                    <span className="sr-only">{event.bonus.title} qualifier</span>
+                  <span className="flex items-center gap-2">
+                    {r.leg && <span className="font-ui text-[10px] font-bold uppercase tracking-[0.14em] text-muted">Leg {r.leg}</span>}
+                    <span className="grid h-9 w-9 place-items-center rounded-full bg-navy text-amber" title={`${event.bonus.title} qualifier`}>
+                      <Star className="h-[18px] w-[18px]" />
+                      <span className="sr-only">{event.bonus.title} qualifier</span>
+                    </span>
                   </span>
                 )}
               </div>
@@ -537,7 +542,8 @@ function Schedule({ event }: { event: EventPage }) {
           );
         })}
       </ol>
-      {c.leadIns.length > 0 && (
+      {/* With a bonus the lead-in shows as leg 1 in the Qualifying legs widget instead. */}
+      {c.leadIns.length > 0 && !bonus && (
         <ul className="mt-4 space-y-1 border-t border-line pt-3 text-[13px] text-[#33363d]">
           {c.leadIns.map((r) => (
             <li key={`${r.date}-${r.raceName}`} className="flex flex-wrap items-center gap-x-2">
@@ -603,6 +609,48 @@ function BonusPanel({ event }: { event: EventPage }) {
   );
 }
 
+// Every qualifying leg in order, lead-in included: the winner once run, the
+// next one marked, then the final.
+function Legs({ event }: { event: EventPage }) {
+  const c = event.carnival;
+  const row = (r: (typeof c.legs)[number], badge: React.ReactNode, final = false) => (
+    <li key={`${r.date}-${r.raceName}`} className="flex gap-3 border-b border-line px-4 py-2.5 last:border-0">
+      {badge}
+      <div className="min-w-0 text-[13px]">
+        <p className="font-semibold leading-snug text-ink">{[r.sponsor, r.raceName].filter(Boolean).join(" ")}</p>
+        <p className="text-[12px] text-muted">{r.venue} · {dayMonth(r.date)} {r.date.slice(0, 4)}</p>
+        {r.winner ? (
+          <p className="mt-0.5">
+            <b className="text-[#1E7B45]">1st {r.winner}</b>
+            {(r.winnerTrainer || r.winnerDriver) && (
+              <span className="text-[12px] text-muted"> · {[r.winnerTrainer && `t: ${r.winnerTrainer}`, r.winnerDriver && `d: ${r.winnerDriver}`].filter(Boolean).join(", ")}</span>
+            )}
+            {r.storyUrl && <a href={r.storyUrl} className="ml-2 font-bold text-navy hover:text-blue">Story</a>}
+          </p>
+        ) : (
+          c.next === r && <p className="mt-0.5 font-ui text-[10px] font-bold uppercase tracking-[0.14em] text-navy">Next</p>
+        )}
+        {final && !r.winner && <p className="mt-0.5 text-[12px] text-muted">Bonus decider</p>}
+      </div>
+    </li>
+  );
+  const disc = (text: React.ReactNode, cls: string) => (
+    <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full font-display text-[15px] font-bold ${cls}`}>{text}</span>
+  );
+  return (
+    <section id="legs" className="sheet scroll-mt-6" aria-labelledby="event-legs">
+      <div className="border-b border-line px-4 py-3">
+        <h2 id="event-legs" className="font-display text-[20px] font-bold uppercase leading-none text-navy">Qualifying legs</h2>
+        <p className="mt-1 text-[12px] text-muted">{c.legs.filter((r) => r.winner).length} of {c.legs.length} run</p>
+      </div>
+      <ol>
+        {c.legs.map((r) => row(r, disc(r.leg, r.winner ? "bg-[#1E7B45] text-white" : "border border-line text-navy")))}
+        {c.final && row(c.final, disc(<Star className="h-[16px] w-[16px]" />, "bg-amber text-navy"), true)}
+      </ol>
+    </section>
+  );
+}
+
 // Extra titled sections a carnival needs (Regional Showdown, a driver's medal…).
 function Extras({ event }: { event: EventPage }) {
   return (
@@ -659,8 +707,9 @@ export default function EventView({ event, odds }: { event: EventPage; odds: Eve
           <div className={`grid gap-7 ${bonusBySchedule ? "lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start" : ""}`}>
             <Schedule event={event} />
             {bonusBySchedule && (
-              <div className="lg:sticky lg:top-20">
+              <div className="space-y-7">
                 <BonusPanel event={event} />
+                {event.carnival.legs.length > 0 && <Legs event={event} />}
               </div>
             )}
           </div>

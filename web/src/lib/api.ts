@@ -1239,7 +1239,9 @@ export async function getEventPage(key: string, { byPath = false } = {}) {
       winnerTrainer: r.winnerTrainer || null,
       storyUrl: r.storyUrl || null,
       replayUrl: r.replayUrl || null,
-    }));
+    }))
+    // Qualifiers are numbered as legs in date order, the lead-in included.
+    .map((r, _i, all) => ({ ...r, leg: r.qualifier ? all.filter((x) => x.qualifier && x.date <= r.date).length : null }));
   const nights = rounds.filter((r) => !r.leadIn);
   const todayThere = new Date().toLocaleDateString("en-CA", { timeZone: tz });
   const nextRound = nights.find((r) => r.date >= todayThere && !r.winner) ?? null;
@@ -1253,6 +1255,8 @@ export async function getEventPage(key: string, { byPath = false } = {}) {
     carnival: {
       rounds: nights,
       leadIns: rounds.filter((r) => r.leadIn),
+      legs: rounds.filter((r) => r.qualifier),
+      final: rounds.find((r) => r.isFinal) ?? null,
       show: carnival && e.showRounds !== false && nights.length > 0,
       heading: e.roundsHeading || "Race nights",
       note: e.roundsNote ?? null,
@@ -1330,8 +1334,15 @@ export async function getEventPage(key: string, { byPath = false } = {}) {
     results: {
       show: e.showResults !== false && !!e.results?.length,
       sponsorLabel: e.resultsSponsorLabel ?? null,
+      // A carnival lists one year's race-by-race results ("2026 results");
+      // a single race lists its winners year by year.
+      title: (() => {
+        const years = new Set((e.results || []).map((r) => r.year));
+        return (e.results || []).some((r) => r.race) && years.size === 1 ? `${[...years][0]} results` : "Previous winners";
+      })(),
       rows: (e.results || []).map((r) => ({
         year: r.year || "",
+        race: r.race || "",
         winner: r.winner || "",
         silks: eventImage(r.winnerSilks, `${r.winner} silks`),
         photo: eventImage(r.winnerPhoto, r.winner || ""),
