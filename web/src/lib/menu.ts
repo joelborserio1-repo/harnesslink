@@ -175,8 +175,11 @@ export function headerMenu(menu: MenuItem[]): MenuItem[] {
       // Groups go last: a plain link after a group would read as part of it.
       ...(racingPagesLive() ? racingDay : []),
       link("Tracks", "/tracks/"),
-      ...featureItem,
-      link("NZ Feature Races", "/racing/new-zealand/new-zealand-feature-races/"),
+      // One "Feature Races" group, by country (no US page yet; add it here when there is one).
+      heading("Feature Races", [
+        link("NZ", "/racing/new-zealand/new-zealand-feature-races/", "nz"),
+        link("AU", featureItem[0]?.href ?? "/racing/australia/australian-feature-races/", "au"),
+      ]),
       heading("Bloodlines", [link("Expats", "/racing/expats/"), link("Sires", "/racing/sires/")]),
       ...(racingPagesLive() ? [] : racingDay),
     ]),
