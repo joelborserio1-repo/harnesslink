@@ -133,8 +133,8 @@ export function headerMenu(menu: MenuItem[]): MenuItem[] {
   const racing = menu.find((i) => i.title.toLowerCase() === "racing");
   const racingLinks = racing ? flat(racing.items) : [];
   // Feature races: the feature races page plus each race page marked "feature" in Strapi's menu.
-  // The race of the moment leads the list (now the Tasmania Cup); the rest keep Strapi's order.
-  const LEAD = /tasmania-cup/i;
+  // The race of the moment leads the list (now the Summer of Glory); the rest keep Strapi's order.
+  const LEAD = /summer-of-glory/i;
   const features = racingLinks
     .filter((i) => (i.feature || /feature/i.test(i.title)) && !/calendar/i.test(i.title))
     .sort((a, b) => Number(LEAD.test(b.href ?? "")) - Number(LEAD.test(a.href ?? "")));
