@@ -1,3 +1,4 @@
+import { racingLive } from "@/lib/racing";
 // Race analysis attached to a story (cms/src/race-analysis.ts has the source
 // of truth for these shapes). Fields come from the Harnesslink racing API
 // (TAB data); picks, comments and speed maps are the analyst's.
@@ -73,7 +74,8 @@ export type Live = {
 };
 
 // TAB serves silk images to browsers (not to servers), so readers load them directly.
-export const silkUrl = (path: string | null) => (path ? `https://api.beta.tab.com.au${path}` : null);
+// Until racing launches (RACING_PAGES=on) no TAB image links: silks are drawn from the written colours.
+export const silkUrl = (path: string | null) => (path && racingLive() ? `https://api.beta.tab.com.au${path}` : null);
 
 // Australian and New Zealand harness saddlecloth colours.
 const CLOTHS: Record<number, { bg: string; fg: string }> = {

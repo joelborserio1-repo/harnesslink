@@ -152,7 +152,7 @@ export default function RaceAnalysis({ data, track }: { data: Data; track?: Trac
         ))}
 
         <p className="ra-source">
-          {hasTips ? "Selections by our Harness Analyst. " : ""}Fields, form, silks, prices and results from TAB via the Harnesslink racing service
+          {hasTips ? "Selections by our Harness Analyst. " : ""}Fields, form, prices and results from the Harnesslink racing service
           {live ? `, updated ${new Date(live.at).toLocaleTimeString("en-NZ", { hour: "numeric", minute: "2-digit" })}` : ""}. Fixed odds change until the race
           starts. Gamble responsibly.
         </p>

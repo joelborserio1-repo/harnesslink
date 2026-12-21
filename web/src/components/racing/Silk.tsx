@@ -1,9 +1,10 @@
 import { silkSrc } from "@/lib/racingLinks";
+import { racingLive } from "@/lib/racing";
 
 // Racing colours. Images come through /api/silk/ (the Harnesslink key stays on the server).
 export default function Silk({ path, size = 28, title }: { path: string | null | undefined; size?: number; title?: string | null }) {
   const h = Math.round(size * 1.18);
-  if (!path) {
+  if (!path || !racingLive()) {
     // No colours on file: a plain grey silk (cap and jacket) so every runner has one.
     return (
       <svg viewBox="0 0 50 59" width={size} height={h} role="img" aria-label="Colours not available" className="shrink-0">

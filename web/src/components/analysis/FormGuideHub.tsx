@@ -1,5 +1,6 @@
 "use client";
 
+import { racingLive } from "@/lib/racing";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import type { FormGuideBest, FormGuideCard, FormGuidePick, FormGuideRace } from "@/lib/api";
@@ -100,7 +101,7 @@ function NextToGo({ cards, live, now }: { cards: FormGuideCard[]; live: Record<n
       .sort((a, b) => a.r.startTime!.localeCompare(b.r.startTime!))
       .slice(0, 4);
   }, [cards, live, now]);
-  if (!next.length) return null;
+  if (!next.length || !racingLive()) return null; // hidden until racing launches (RACING_PAGES=on)
   return (
     <section className="fg-next" aria-label="Next to go">
       <h2 className="fg-section-h">Next to go</h2>

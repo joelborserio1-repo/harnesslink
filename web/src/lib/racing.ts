@@ -71,3 +71,8 @@ export const RACING: RacingCountry[] = [
 /** Our own Fields, Results and Scratchings pages are in the menu only once
  * RACING_PAGES=on. Until then the menu links out the way the WordPress site did. */
 export const racingPagesLive = () => process.env.RACING_PAGES === "on";
+
+/** The same switch for code that also runs in the browser (silks, Next to Go):
+ * the server marks <html data-racing="on"> (app/layout.tsx) and the browser reads it. */
+export const racingLive = () =>
+  typeof document === "undefined" ? process.env.RACING_PAGES === "on" : document.documentElement.dataset.racing === "on";

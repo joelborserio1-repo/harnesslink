@@ -1,5 +1,6 @@
 "use client";
 
+import { racingLive } from "@/lib/racing";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { raceHref } from "@/lib/racingLinks";
@@ -38,7 +39,7 @@ function FallbackSilk({ seed }: { seed: number }) {
 }
 
 function Silk({ path, seed }: { path: string | null; seed: number }) {
-  if (!path) return <FallbackSilk seed={seed} />;
+  if (!path || !racingLive()) return <FallbackSilk seed={seed} />;
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={`/api/silk/?p=${encodeURIComponent(path)}`} alt="" width={22} height={26} className="h-[26px] w-[22px] object-contain" />;
 }
@@ -65,7 +66,12 @@ function Row({ r, i, side, children }: { r: BoardRace; i: number; side: ReactNod
   );
 }
 
+// Hidden until racing launches (RACING_PAGES=on).
 export default function NextToGo({ board }: { board: RaceBoard }) {
+  return racingLive() ? <Board board={board} /> : null;
+}
+
+function Board({ board }: { board: RaceBoard }) {
   const [tab, setTab] = useState<"ntg" | "res">(board.next.length ? "ntg" : "res");
   // Start from the server's clock so the first render matches, then tick each second.
   const [now, setNow] = useState(() => Date.parse(board.generatedAt));

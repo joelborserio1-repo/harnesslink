@@ -5,6 +5,7 @@ import SiteFooter from "@/components/SiteFooter";
 import { Suspense } from "react";
 import MatomoTracker from "@/components/MatomoTracker";
 import InsiderPopup from "@/components/InsiderPopup";
+import { racingPagesLive } from "@/lib/racing";
 import { DEFAULT_ROBOTS, DEFAULT_SHARE_IMAGE, HOME_DESCRIPTION, SITE_NAME, SITE_URL, TITLE_TEMPLATE } from "@/lib/seo";
 
 // Defaults for every page; pages override what they know (src/lib/seo.ts).
@@ -21,7 +22,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className="h-full antialiased">
+    <html lang="en" className="h-full antialiased" data-racing={racingPagesLive() ? "on" : undefined}>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
