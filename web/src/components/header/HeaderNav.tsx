@@ -17,14 +17,15 @@ const GROUP = "font-['Barlow',sans-serif] block px-5 pb-1 pt-3 text-[12.5px] fon
 
 // A dropdown entry: a link, or a group (e.g. Feature Races) shown as a small
 // heading over its own links, indented. A link straight after a group gets the
-// same divider, so it doesn't read as part of the group above.
-function DropdownEntry({ child, onPick, link, group, afterGroup = false }: { child: MenuItem; onPick: () => void; link: string; group: string; afterGroup?: boolean }) {
+// same divider, so it doesn't read as part of the group above. `flush` drops a
+// group's divider where it starts a column.
+function DropdownEntry({ child, onPick, link, group, afterGroup = false, flush = false }: { child: MenuItem; onPick: () => void; link: string; group: string; afterGroup?: boolean; flush?: boolean }) {
   if (!child.items.length) {
     const a = <MenuLink item={child} role="menuitem" onClick={onPick} className={link} />;
     return afterGroup ? <div className="mt-2 border-t border-white/15 pt-1">{a}</div> : a;
   }
   return (
-    <div role="group" aria-label={child.title} className="mt-2 border-t border-white/15 pt-1">
+    <div role="group" aria-label={child.title} className={flush ? "" : "mt-2 border-t border-white/15 pt-1"}>
       <span className={group}>{child.title}</span>
       <div>
         {child.items.map((g, k) => (
@@ -35,18 +36,38 @@ function DropdownEntry({ child, onPick, link, group, afterGroup = false }: { chi
   );
 }
 
+// Long groups (the country lists under Racing) sit side by side as columns, with
+// everything else together after them, so the menu fits on the screen. A menu
+// with no long groups stays a single list.
+const LONG_GROUP = 4;
+function splitColumns(items: MenuItem[]) {
+  const long = items.filter((c) => c.items.length >= LONG_GROUP);
+  return { long, rest: items.filter((c) => c.items.length < LONG_GROUP) };
+}
+
 function Dropdown({ item }: { item: MenuItem }) {
   const { open, setOpen, hoverOpen, toggle, ref } = useDropdown();
+  const { long, rest } = splitColumns(item.items);
+  const pick = () => setOpen(false);
   return (
     <div ref={ref} className="relative" onMouseEnter={hoverOpen} onMouseLeave={() => setOpen(false)}>
       <button type="button" aria-haspopup="menu" aria-expanded={open} onClick={toggle} className={ITEM}>
         {item.title} <Chevron className={`opacity-80 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
-        <div role="menu" className="absolute left-0 top-full z-50 min-w-[210px] border-t-2 border-amber bg-navy py-2 shadow-[0_14px_28px_rgba(0,0,0,0.3)]">
-          {item.items.map((child, i) => (
-            <DropdownEntry key={`${child.title}-${i}`} child={child} onPick={() => setOpen(false)} link={SUB} group={GROUP} afterGroup={i > 0 && item.items[i - 1].items.length > 0} />
+        <div role="menu" className="absolute left-0 top-full z-50 flex min-w-[210px] border-t-2 border-amber bg-navy py-2 shadow-[0_14px_28px_rgba(0,0,0,0.3)]">
+          {long.map((child, i) => (
+            <div key={`${child.title}-${i}`} className="min-w-[180px] border-r border-white/15 last:border-r-0">
+              <DropdownEntry child={child} onPick={pick} link={SUB} group={GROUP} flush />
+            </div>
           ))}
+          {rest.length > 0 && (
+            <div className="min-w-[180px] flex-1">
+              {rest.map((child, i) => (
+                <DropdownEntry key={`${child.title}-${i}`} child={child} onPick={pick} link={SUB} group={GROUP} flush={i === 0} afterGroup={i > 0 && rest[i - 1].items.length > 0} />
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -64,6 +85,32 @@ export default function HeaderNav({ menu, tracks = [] }: { menu: MenuItem[]; tra
         ))}
       </ul>
     </nav>
+  );
+}
+
+const M_LINK = "font-['Barlow',sans-serif] flex items-center gap-2.5 py-2 pl-3 text-[16.5px] text-white/90";
+const M_GROUP = "font-['Barlow',sans-serif] block pb-1 pl-3 pt-3 text-[12.5px] font-semibold uppercase tracking-[0.08em] text-amber";
+
+// One opened heading on a phone. With long groups inside (Racing) the groups go
+// two across; single links take the full width.
+function MobileGroup({ items, onPick }: { items: MenuItem[]; onPick: () => void }) {
+  const { long, rest } = splitColumns(items);
+  if (!long.length)
+    return (
+      <div className="pb-2">
+        {items.map((child, j) => (
+          <DropdownEntry key={`${child.title}-${j}`} child={child} onPick={onPick} afterGroup={j > 0 && items[j - 1].items.length > 0} link={M_LINK} group={M_GROUP} />
+        ))}
+      </div>
+    );
+  return (
+    <div className="grid grid-cols-2 gap-x-4 pb-2">
+      {[...long, ...rest].map((child, j) => (
+        <div key={`${child.title}-${j}`} className={child.items.length ? "" : "col-span-2"}>
+          <DropdownEntry child={child} onPick={onPick} flush={j < 2} afterGroup={!child.items.length} link={M_LINK} group={M_GROUP} />
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -117,18 +164,7 @@ export function MobileNav({ menu, signedIn, tracks = [] }: { menu: MenuItem[]; s
                       {item.title} <Chevron className={`transition-transform ${group === i ? "rotate-180" : ""}`} />
                     </button>
                     {group === i && (
-                      <div className="pb-2">
-                        {item.items.map((child, j) => (
-                          <DropdownEntry
-                            key={`${child.title}-${j}`}
-                            child={child}
-                            onPick={close}
-                            afterGroup={j > 0 && item.items[j - 1].items.length > 0}
-                            link="font-['Barlow',sans-serif] flex items-center gap-2.5 py-2 pl-3 text-[16.5px] text-white/90"
-                            group="font-['Barlow',sans-serif] block pb-1 pl-3 pt-3 text-[12.5px] font-semibold uppercase tracking-[0.08em] text-amber"
-                          />
-                        ))}
-                      </div>
+                      <MobileGroup items={item.items} onPick={close} />
                     )}
                   </>
                 ) : (
