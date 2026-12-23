@@ -28,6 +28,15 @@ bots:
     challenge:
       algorithm: fast
       difficulty: 4
+  # 24 Dec 2026: the next one. 13,000 addresses, one visit each, all "from
+  # Google" to a racing page, up to 195,000 requests an hour; it kept knocking
+  # the racing data service over. Racing and search pages only.
+  - name: linux-chrome-159-scraper
+    action: CHALLENGE
+    expression: 'path.matches("^/(racing|results|fields|search)(/|$)") && userAgent.endsWith("(X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36")'
+    challenge:
+      algorithm: fast
+      difficulty: 4
   # Says it is Chrome but leaves out what every real Chrome sends. Anything that
   # openly says what it is (link previews, Google tools, monitors) is let past.
   - name: pretend-chrome
