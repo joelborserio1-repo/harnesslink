@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import ContactForm from "@/components/contact/ContactForm";
 
 export const dynamic = "force-dynamic";
 
@@ -20,51 +21,11 @@ export default function ContactPage() {
           message and the Harnesslink team will get back to you.
         </p>
 
-        <form className="mt-6 flex flex-col gap-4" action="#">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
-              Name
-              <input
-                type="text"
-                name="name"
-                required
-                className="border border-black/15 px-3 py-2.5 font-normal text-neutral-900"
-              />
-            </label>
-            <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
-              Email
-              <input
-                type="email"
-                name="email"
-                required
-                className="border border-black/15 px-3 py-2.5 font-normal text-neutral-900"
-              />
-            </label>
-          </div>
-          <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
-            Subject
-            <input
-              type="text"
-              name="subject"
-              className="border border-black/15 px-3 py-2.5 font-normal text-neutral-900"
-            />
-          </label>
-          <label className="flex flex-col gap-1.5 text-sm font-semibold text-navy">
-            Message
-            <textarea
-              name="message"
-              required
-              rows={6}
-              className="border border-black/15 px-3 py-2.5 font-normal text-neutral-900"
-            />
-          </label>
-          <button
-            type="submit"
-            className="self-start bg-navy px-6 py-3 font-bold text-white hover:bg-navy-deep"
-          >
-            Send message
-          </button>
-        </form>
+        <ContactForm />
+        <p className="mt-6 text-[14px] text-[#41454e]">
+          Or email us at{" "}
+          <a href="mailto:office@harnesslink.com" className="font-semibold text-navy underline">office@harnesslink.com</a>.
+        </p>
       </div>
     </div>
   );

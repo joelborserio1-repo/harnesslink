@@ -59,7 +59,7 @@ export default async function SiteFooter() {
           <ColumnHead>Contact Info</ColumnHead>
           <ul className="mt-4 space-y-2 text-[14px]">
             <li>
-              <a href="mailto:admin@harnesslink.com" className="hover:text-white hover:underline">admin@harnesslink.com</a>
+              <a href="mailto:office@harnesslink.com" className="hover:text-white hover:underline">office@harnesslink.com</a>
             </li>
           </ul>
         </div>

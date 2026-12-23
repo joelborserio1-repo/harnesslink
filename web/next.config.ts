@@ -69,6 +69,7 @@ const nextConfig: NextConfig = {
       // Free registration-wall / newsletter signup.
       { source: "/api/subscribe", destination: `${STRAPI_URL}/api/subscribers/signup` },
       // "Get listed" form on the directory pages.
+      { source: "/api/contact", destination: `${STRAPI_URL}/api/contact/submit` },
       { source: "/api/directory-enquiry", destination: `${STRAPI_URL}/api/directory-enquiries/submit` },
       // Enquiries to a listed business, and the counts behind its report.
       { source: "/api/directory-lead", destination: `${STRAPI_URL}/api/directory-leads/submit` },

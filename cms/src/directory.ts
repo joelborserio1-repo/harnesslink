@@ -95,20 +95,31 @@ const button = (href: string, label: string) =>
   `<p style="margin:20px 0"><a href="${esc(href)}" style="background:#00205E;color:#fff;text-decoration:none;padding:11px 22px;border-radius:99px;font-weight:bold">${esc(label)}</a></p>`;
 
 // Sends and reports how it went; a mail fault never fails the reader's request.
-async function send(strapi: Core.Strapi, to: string, subject: string, body: string, replyTo?: string): Promise<boolean> {
+// The same email for programs that show text only (Strapi would send the HTML code).
+const plain = (html: string) =>
+  html
+    .replace(/<br>|<\/(p|tr)>/g, '\n')
+    .replace(/<\/td>/g, ' ')
+    .replace(/<[^>]*>/g, '')
+    .replace(/&(lt|gt|quot|#39|#039);/g, (_, e: string) => ({ lt: '<', gt: '>', quot: '"' })[e] ?? "'")
+    .replace(/&amp;/g, '&')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+
+export async function sendMail(strapi: Core.Strapi, to: string, subject: string, body: string, replyTo?: string): Promise<boolean> {
   try {
-    await strapi.plugin('email').service('email').send({ to, subject: oneLine(subject).slice(0, 180), html: shell(body), ...(replyTo ? { replyTo } : {}) });
+    await strapi.plugin('email').service('email').send({ to, subject: oneLine(subject).slice(0, 180), html: shell(body), text: plain(body), ...(replyTo ? { replyTo } : {}) });
     return true;
   } catch (e) {
-    strapi.log.warn(`[directory] email "${oneLine(subject)}" failed: ${(e as Error).message}`);
+    strapi.log.warn(`[email] "${oneLine(subject)}" failed: ${(e as Error).message}`);
     return false;
   }
 }
 
-export const toOffice = (strapi: Core.Strapi, subject: string, body: string, replyTo?: string) => send(strapi, office(strapi), subject, body, replyTo);
+export const toOffice = (strapi: Core.Strapi, subject: string, body: string, replyTo?: string) => sendMail(strapi, office(strapi), subject, body, replyTo);
 
 async function toLister(strapi: Core.Strapi, to: string | null, subject: string, body: string, replyTo?: string): Promise<string> {
-  if (to && listersOn()) return (await send(strapi, to, subject, body, replyTo)) ? `Emailed to ${to}` : `Email to ${to} failed`;
+  if (to && listersOn()) return (await sendMail(strapi, to, subject, body, replyTo)) ? `Emailed to ${to}` : `Email to ${to} failed`;
   const why = to
     ? `Test mode: this would have gone to ${to}. Emails to listers are switched off.`
     : 'We have no email address for this listing. Please pass this on to them.';
