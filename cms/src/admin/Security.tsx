@@ -448,8 +448,18 @@ const Diagnosis = ({ k }: { k: Kind }) => {
   );
 };
 
+const About = ({ children }: { children: React.ReactNode }) => (
+  <Typography tag="p" style={{ maxWidth: 860, paddingBottom: 16, lineHeight: 1.5 }}>
+    {children}
+  </Typography>
+);
+
 const ServerCard = ({ server }: { server: Report['server'] }) => (
-  <Card title="On the server itself" note={`Wazuh, last 7 days.${server && Date.now() / 1000 - server.from < 7 * 86400 ? ` Watching began ${when(server.from)}.` : ''} It reports what it sees and never changes anything.`}>
+  <Card title="Wazuh: watching the server" note={`Last 7 days.${server && Date.now() / 1000 - server.from < 7 * 86400 ? ` Watching began ${when(server.from)}.` : ''}`}>
+    <About>
+      Wazuh is a security camera for the server the website runs on. The other layers check visitors on their way in; Wazuh looks for signs that someone has got past them. It watches for changed system files, changes to the old WordPress code, new
+      sign-in keys, signs of malware, and every sign-in to the server. It only reports what it sees: it never blocks anyone or changes anything.
+    </About>
     {!server ? (
       <Typography textColor="danger600">Wazuh’s records could not be read.</Typography>
     ) : (
@@ -508,7 +518,7 @@ const ServerCard = ({ server }: { server: Report['server'] }) => (
 const SoftwareCard = ({ software }: { software: Report['software'] }) => {
   if (!software)
     return (
-      <Card title="Software check">
+      <Card title="Trivy: software check">
         <Typography textColor="neutral600">Trivy hasn’t finished a check yet. It runs every night.</Typography>
       </Card>
     );
@@ -551,7 +561,10 @@ const SoftwareCard = ({ software }: { software: Report['software'] }) => {
       ]);
   const head = ['Part', 'Critical', 'High', 'Have a fix', 'What to do', ''];
   return (
-    <Card title="Software check" note={`Trivy, checked ${when(software.at)}. These are publicly known weaknesses in software we use. Being listed doesn’t mean anyone has got in, or could reach it from outside.${software.fresh ? '' : ' The list of known weaknesses could not be refreshed this time.'}`}>
+    <Card title="Trivy: software check" note={`Last checked ${when(software.at)}.${software.fresh ? '' : ' The list of known weaknesses could not be refreshed this time.'}`}>
+      <About>
+        Every night Trivy compares the software we use with the public lists of known weaknesses, so we know what needs updating. Being listed doesn’t mean anyone has got in, or that it can be reached from outside. It only checks: updates are still done by hand.
+      </About>
       <Typography variant="omega" fontWeight="bold" tag="h3">
         The public site
       </Typography>

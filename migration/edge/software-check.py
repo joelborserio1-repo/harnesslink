@@ -26,7 +26,11 @@ def summarise(report):
     seen = {}
     for part in report.get("Results") or []:
         for v in part.get("Vulnerabilities") or []:
-            seen[(v["VulnerabilityID"], v["PkgName"])] = {
+            # Counted once however many packages carry it: a kernel weakness is in a dozen.
+            was = seen.get(v["VulnerabilityID"])
+            if was and (was["fixed"] or not v.get("FixedVersion")):
+                continue
+            seen[v["VulnerabilityID"]] = {
                 "id": v["VulnerabilityID"], "package": v["PkgName"], "severity": v["Severity"].lower(),
                 "installed": v.get("InstalledVersion", ""), "fixed": v.get("FixedVersion", ""), "title": (v.get("Title") or "")[:160],
             }
