@@ -1,0 +1,24 @@
+# /opt/hl-edge/compose.yaml — Anubis (https://anubis.techaro.lol) for harnesslink.com.
+# See migration/edge/hl-edge.conf for where it sits. Rules: anubis-policy.yaml.
+services:
+  anubis:
+    image: ghcr.io/techarohq/anubis:v1.29.0
+    container_name: hl-staging-anubis
+    restart: always
+    env_file: .env            # ED25519_PRIVATE_KEY_HEX (kept so passes survive restarts)
+    environment:
+      BIND: ":8923"
+      TARGET: "http://web:3000"
+      POLICY_FNAME: "/policy/anubis-policy.yaml"
+      COOKIE_EXPIRATION_TIME: "168h"
+      SLOG_LEVEL: "INFO"
+      REDIRECT_DOMAINS: "harnesslink.com,staging.harnesslink.com"
+    volumes:
+      - ./policy:/policy:ro
+    ports:
+      - "127.0.0.1:8923:8923"
+    networks: [harnesslink]
+networks:
+  harnesslink:
+    name: harnesslink_default
+    external: true

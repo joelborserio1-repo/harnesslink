@@ -1,0 +1,65 @@
+# Anubis rules for harnesslink.com. Readers and search engines are never asked
+# to prove anything; bots pretending to be a normal browser are.
+#
+# Do NOT import (data)/bots/_deny-pathological.yaml or the default config: they
+# mark every request that comes through Cloudflare as suspicious, which here is
+# everyone. AI crawlers are refused earlier, by nginx (ai-bot-blocker.conf).
+bots:
+  - import: (data)/common/keep-internet-working.yaml
+  # Feeds, sitemaps, images and the site's own background calls.
+  - name: machine-readable
+    path_regex: ^/(sitemap[^/]*\.xml|news-sitemap\.xml|archives-sitemap\.xml|feed/|.*/feed/|_next/|api/|img/|ad/|track/|ads\.txt)
+    action: ALLOW
+  # Google, Bing, Apple, DuckDuckGo and others, checked by their own addresses.
+  - import: (data)/crawlers/_allow-good.yaml
+  - import: (data)/bots/headless-browsers.yaml
+  - import: (data)/bots/spec-violations.yaml
+  - import: (data)/bots/custom-async-http-client.yaml
+  - import: (data)/bots/lyrenth.yaml
+  - import: (data)/crawlers/huawei-cloud.yaml
+  - import: (data)/crawlers/alibaba-cloud.yaml
+  - import: (data)/bots/aggressive-brazilian-scrapers.yaml
+  # Says it is Chrome but leaves out what every real Chrome sends. Anything that
+  # openly says what it is (link previews, Google tools, monitors) is let past.
+  - name: pretend-chrome
+    action: CHALLENGE
+    expression:
+      all:
+        - userAgent.contains("Chrome/")
+        - missingHeader(headers, "Sec-Fetch-Mode")
+        - '!userAgent.matches("(?i)(bot|crawl|spider|compatible;|https?://|preview|google|lighthouse|facebook|instagram|pinterest|whatsapp|monitor|pingdom)")'
+    challenge:
+      algorithm: fast
+      difficulty: 4
+  # Any "browser" that does not say which language it reads.
+  - name: browser-without-language
+    action: CHALLENGE
+    expression:
+      all:
+        - userAgent.startsWith("Mozilla/")
+        - missingHeader(headers, "Accept-Language")
+        - '!userAgent.matches("(?i)(bot|crawl|spider|compatible;|https?://|preview|google|lighthouse|facebook|instagram|pinterest|whatsapp|monitor|pingdom)")'
+    challenge:
+      algorithm: fast
+      difficulty: 4
+openGraph:
+  enabled: true
+  considerHost: false
+  ttl: 24h
+# Not 200: a search engine must never save the check page as the story.
+status_codes:
+  CHALLENGE: 403
+  DENY: 403
+store:
+  backend: memory
+  parameters: {}
+thresholds:
+  - name: fine
+    expression: weight <= 0
+    action: ALLOW
+  - name: suspicious
+    expression: weight > 0
+    action: CHALLENGE
+    challenge:
+      algorithm: fast
+      difficulty: 4
