@@ -31,12 +31,22 @@ wait_web() { # port
   say "the site did not come up on port $1"; return 1
 }
 
+# Fills the caches and makes sure Google's list of stories is complete.
+wait_sitemap() { # port
+  for _ in $(seq 30); do
+    [ "$(curl -s -m 40 -H 'Host: harnesslink.com' "http://127.0.0.1:$1/sitemap_index.xml" | grep -o 'sitemap-articles-' | wc -l)" -ge 7 ] && return 0
+    sleep 3
+  done
+  say "the sitemap on port $1 is incomplete"; return 1
+}
+
 rehearse() {
   rehearse_stop
   mkdir -p "$REH/logs"
   # The new site with production settings: same image, no "keep Google out".
   docker compose run -d --no-deps --name hl-rehearsal-web -e NOINDEX= -p 127.0.0.1:8090:3000 web >/dev/null
   wait_web 8090
+  wait_sitemap 8090
   # The real server config with only its ports and log paths changed.
   sed -E -e '/listen \[::\]|quic|http2 on|ssl_early_data|Alt-Svc/d' -e 's/listen 443 ssl;/listen 127.0.0.1:8449 ssl;/' \
     -e 's/listen 80;/listen 127.0.0.1:8088;/' -e 's/127\.0\.0\.1:8080/127.0.0.1:8090/' \
@@ -95,7 +105,7 @@ go() {
   say "production settings"
   sed -i -E '/^NOINDEX=/d; s#^SITE_URL=.*#SITE_URL=https://harnesslink.com#' .env
   docker compose up -d --no-build --no-deps web cms
-  wait_web 8080
+  if ! { wait_web 8080 && wait_sitemap 8080; }; then say "new site not ready, undoing"; back; exit 1; fi
   if curl -sI -H 'Host: harnesslink.com' http://127.0.0.1:8080/ | grep -qi 'x-robots-tag'; then say "still telling Google to stay away"; back; exit 1; fi
 
   say "switching harnesslink.com"

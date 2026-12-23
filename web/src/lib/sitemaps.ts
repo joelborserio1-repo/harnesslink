@@ -25,6 +25,9 @@ export function xmlResponse(body: string) {
 
 export async function indexXml() {
   const { total } = await sitemapArticles(1, 1);
+  // No stories means the CMS did not answer (e.g. just restarted). An error makes
+  // Google try again later; a short list would tell it the stories are gone.
+  if (!total) throw new Error("sitemap: the CMS returned no stories");
   const pages = Math.max(Math.ceil(total / PER_PAGE), 1);
   const entries = Array.from({ length: pages }, (_, i) => `<sitemap><loc>${SITE}/sitemap-articles-${i + 1}.xml</loc></sitemap>`);
   entries.push(`<sitemap><loc>${SITE}/news-sitemap.xml</loc></sitemap>`);
@@ -38,6 +41,7 @@ ${entries.join("\n")}
 
 export async function articlesXml(page: number) {
   const { articles } = await sitemapArticles(Math.max(page, 1), PER_PAGE);
+  if (!articles.length) throw new Error(`sitemap: no stories for page ${page}`);
   const urls = articles.map((a) => {
     const lastmod = iso(a.lastmod);
     return `<url><loc>${loc(a.slug)}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ""}<changefreq>weekly</changefreq></url>`;
