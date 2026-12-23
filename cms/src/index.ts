@@ -77,7 +77,7 @@ async function authorsCannotPublish(strapi: Core.Strapi) {
 // Strapi gives a new story field to Super Admins only; these are for editors too
 // (Joel, 24 Dec 2026). Add a new field here to give it to them. Each is granted
 // once, so it can still be unticked under Settings > Roles.
-const EDITOR_FIELDS = ['insiderOnly', 'priority', 'poll', 'raceAnalysis', 'raceMap', 'runnerGuide', 'gallery', 'embed'];
+const EDITOR_FIELDS = ['insiderOnly', 'priority', 'poll', 'raceAnalysis', 'raceMap', 'runnerGuide', 'gallery', 'embed', 'mainSlider', 'sliderUntil'];
 
 async function grantEditorFields(strapi: Core.Strapi) {
   const store = strapi.store({ type: 'plugin', name: 'harnesslink' });
@@ -120,6 +120,7 @@ const INDEXES: Array<[name: string, table: string, columns: string]> = [
   ['hl_articles_legacy_wp_id', 'articles', 'legacy_wp_id'],
   ['hl_articles_legacy_url', 'articles', 'legacy_url'], // checked for uniqueness on every publish
   ['hl_articles_publish_date', 'articles', 'publish_date DESC'],
+  ['hl_articles_main_slider', 'articles', 'main_slider, publish_date DESC'], // the home page's slider
   ['hl_articles_published_at', 'articles', 'published_at'],
   ['hl_story_revisions_doc', 'story_revisions', 'article_document_id, created_at DESC'], // a story's revisions, newest first
   ['hl_up_users_email', 'up_users', 'email'], // reader sign-in looks up by email

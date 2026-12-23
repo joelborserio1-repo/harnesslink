@@ -162,6 +162,23 @@
         "standard",
         "minor"
       ]
+    },
+    "mainSlider": {
+      "type": "boolean",
+      "default": false
+    },
+    "sliderUntil": {
+      "type": "datetime",
+      "conditions": {
+        "visible": {
+          "==": [
+            {
+              "var": "mainSlider"
+            },
+            true
+          ]
+        }
+      }
     }
   }
 }

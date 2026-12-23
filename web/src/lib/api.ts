@@ -558,6 +558,25 @@ export async function listArticles(page = 1, perPage = 12) {
   return { articles, total, page };
 }
 
+const SLIDES = 4;
+
+// The home page's lead slider. First, stories an editor is holding at the top
+// ("Hold at the top until"), then the newest with "Show in main slider" on or
+// the older "Slider" tag, as on the WordPress site.
+export async function getSlider(): Promise<ArticleSummary[]> {
+  // To the minute, so the answer can be cached between readers.
+  const now = new Date(Math.floor(Date.now() / 60_000) * 60_000).toISOString();
+  const [held, on, tagged] = await Promise.all([
+    articleList({ mainSlider: { $eq: true }, sliderUntil: { $gt: now } }, 1, SLIDES),
+    articleList({ mainSlider: { $eq: true } }, 1, SLIDES),
+    articleList({ tags: { slug: { $eq: "slider" } } }, 1, SLIDES),
+  ]);
+  const newest = [...on.articles, ...tagged.articles].sort((a, b) => (b.published_at ?? "").localeCompare(a.published_at ?? ""));
+  const slides = new Map<number, ArticleSummary>();
+  for (const a of [...held.articles, ...newest]) if (!slides.has(a.id)) slides.set(a.id, a);
+  return [...slides.values()].slice(0, SLIDES);
+}
+
 // Stories published between two moments (the /2026/12/22/ date archives).
 export async function listArticlesBetween(from: string, to: string, page = 1) {
   return articleList({ publishDate: { $gte: from, $lt: to } }, page, ARCHIVE_PAGE);

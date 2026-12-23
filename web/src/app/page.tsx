@@ -1,4 +1,4 @@
-import { getCategory, getTag, listArticles, type ArticleSummary } from "@/lib/api";
+import { getCategory, getSlider, listArticles, type ArticleSummary } from "@/lib/api";
 import AdSlot from "@/components/AdSlot";
 import Hero from "@/components/home/Hero";
 import CupPanel from "@/components/home/CupPanel";
@@ -28,12 +28,12 @@ const LATEST = 6; // stories in the Latest News list
 export default async function HomePage() {
   const [{ articles }, slider, top4, h] = await Promise.all([
     listArticles(1, 48),
-    getTag("slider").catch(() => null), // as on the live site: the lead slider is the newest four stories tagged "Slider"
-    getCategory("top4").catch(() => null), // fallback if nothing is tagged
+    getSlider().catch(() => []),
+    getCategory("top4").catch(() => null), // fallback if nothing is in the slider
     headers(),
   ]);
 
-  const heroSlides: ArticleSummary[] = (slider?.articles.length ? slider.articles : top4?.articles.length ? top4.articles : articles).slice(0, 4);
+  const heroSlides: ArticleSummary[] = (slider.length ? slider : top4?.articles.length ? top4.articles : articles).slice(0, 4);
   const heroIds = new Set(heroSlides.map((a) => a.id));
   // As on the live site, Blog posts stay off the homepage lists.
   const isBlog = (a: ArticleSummary) => a.category?.slug === "blog" || a.categories.some((c) => c.slug === "blog");

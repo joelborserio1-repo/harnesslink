@@ -18,14 +18,14 @@ type Layout = {
   fields: Record<string, FieldMeta>;
 };
 
-export const LAYOUT_VERSION = '2026-12-23.2';
+export const LAYOUT_VERSION = '2026-12-24.1';
 
 const SEO_HELP = 'Search and social-media title/description. Leave blank to use the headline and standfirst.';
 
 export const LAYOUTS: Layout[] = [
   {
     uid: 'api::article.article',
-    list: ['title', 'priority', 'insiderOnly', 'primaryCategory', 'authors', 'publishDate'],
+    list: ['title', 'mainSlider', 'priority', 'insiderOnly', 'primaryCategory', 'authors', 'publishDate'],
     sortBy: 'publishDate',
     sortOrder: 'DESC',
     pageSize: 20,
@@ -42,6 +42,7 @@ export const LAYOUTS: Layout[] = [
       [['featuredImage', 6], ['authors', 6]],
       [['legacyImage', 12]],
       [['primaryCategory', 6], ['categories', 6]],
+      [['mainSlider', 6], ['sliderUntil', 6]],
       [['priority', 6], ['insiderOnly', 6]],
       [['tags', 12]],
       [['publishDate', 6], ['modifiedDate', 6]],
@@ -61,7 +62,7 @@ export const LAYOUTS: Layout[] = [
       featuredImage: { label: 'Lead photo', description: 'Shown on story cards and at the top of the story. Easiest from the Photos panel on the right (upload or archive).' },
       authors: { label: 'Byline', description: 'Filled in with you when you start a story (if your writer profile has your login email). First writer listed is the main byline.' },
       primaryCategory: { label: 'Main section', description: 'The country/section shown above the headline (e.g. Australia).' },
-      categories: { label: 'All sections', description: 'Every section the story should appear in, including Top 4.' },
+      categories: { label: 'All sections', description: 'Every section the story should appear in.' },
       tags: { label: 'Tags', description: 'Horses, drivers, trainers, tracks and races mentioned.' },
       publishDate: { label: 'Publish date', description: 'Shown on the story. Filled in automatically when published.' },
       scheduledFor: { label: 'Schedule for (old)', description: 'Use "Add a publish date" in the right-hand panel instead.' },
@@ -79,7 +80,9 @@ export const LAYOUTS: Layout[] = [
       legacyWpId: { label: 'WordPress ID', editable: false },
       legacyUrl: { label: 'Original URL', editable: false },
       importFlags: { label: 'Import notes', description: 'Where the story came from (WordPress migration or an emailed story) and anything the editor should check.', editable: false },
-      priority: { label: 'Priority', description: 'Major, standard or minor news. Set automatically for emailed stories; editors can change it.' },
+      mainSlider: { label: 'Show in main slider', description: 'On = in the big slider at the top of the home page once published. It shows four stories, newest first, so newer ones push older ones off. To keep a story there, set Hold at the top until.' },
+      sliderUntil: { label: 'Hold at the top until', description: 'Optional. The story stays first in the slider until this date and time, whatever else is published.' },
+      priority: { label: 'Priority', description: 'A newsroom label only: major, standard or minor news. It does not move the story on the site; use Show in main slider for that.' },
     },
   },
   {
