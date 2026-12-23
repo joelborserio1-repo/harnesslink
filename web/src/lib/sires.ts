@@ -1,4 +1,5 @@
 import "server-only";
+import { racingFetch } from "./racingApi";
 
 // Sires, from the Alytica admin API's read-only sires route:
 //   GET {HARNESSLINK_API_URL}/v1/integrations/sires?limit=100&offset=…&q=…
@@ -38,8 +39,6 @@ export const sireHref = (name: string) => `/racing/sire/${sireSlug(name)}/`;
 // "bettors-delight" → "Bettors Delight", for a sire the feed doesn't list.
 export const nameFromSlug = (slug: string) => slug.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 
-const BASE = (process.env.HARNESSLINK_API_URL || "https://admin.harnesslink.com/api").replace(/\/$/, "");
-
 type Raw = Record<string, unknown>;
 const pick = (o: Raw, ...keys: string[]) => {
   for (const k of keys) {
@@ -75,11 +74,7 @@ function fromFeed(o: Raw): Sire | null {
 async function sirePage(key: string, offset: number, limit: number, q?: string): Promise<{ rows: Sire[]; more: boolean } | null> {
   const qs = new URLSearchParams({ limit: String(limit), offset: String(offset) });
   if (q) qs.set("q", q);
-  const res = await fetch(`${BASE}/v1/integrations/sires?${qs}`, {
-    headers: { Accept: "application/json", Authorization: `Bearer ${key}` },
-    next: { revalidate: 21600 },
-    signal: AbortSignal.timeout(8000),
-  });
+  const res = await racingFetch(`/v1/integrations/sires?${qs}`, 21600, 8000, key);
   if (!res.ok) return null;
   const d = (await res.json()) as Raw;
   return { rows: ((d.rows as Raw[]) ?? []).map(fromFeed).filter((s): s is Sire => s !== null), more: Boolean(d.has_more) };

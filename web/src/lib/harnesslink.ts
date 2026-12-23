@@ -2,8 +2,8 @@
 // Runs in React Server Components and route handlers only: the service key
 // (HARNESSLINK_API_KEY, hls_...) never reaches the browser.
 import "server-only";
+import { racingFetch } from "./racingApi";
 
-const BASE = (process.env.HARNESSLINK_API_URL || "https://admin.harnesslink.com/api").replace(/\/$/, "");
 const KEY = process.env.HARNESSLINK_API_KEY || "";
 const REVALIDATE = 60; // Harnesslink refreshes TAB every 30 min; a minute is plenty
 const BOARD_SIZE = 6;
@@ -171,11 +171,7 @@ const shortVenue = (v: string) => v.replace(/\s+(Raceway|Racecourse|Paceway|Harn
 async function get<T>(path: string, revalidate = REVALIDATE): Promise<T | null> {
   if (!KEY) return null;
   try {
-    const res = await fetch(`${BASE}${path}`, {
-      headers: { Authorization: `Bearer ${KEY}`, Accept: "application/json" },
-      next: { revalidate },
-      signal: AbortSignal.timeout(8000),
-    });
+    const res = await racingFetch(path, revalidate);
     return res.ok ? ((await res.json()) as T) : null;
   } catch {
     return null; // the widget hides itself rather than breaking the page
@@ -302,7 +298,7 @@ export async function getRaces(ids: number[], settled = false): Promise<Map<numb
 export async function getUncached<T>(path: string): Promise<T | null> {
   if (!KEY) return null;
   try {
-    const res = await fetch(`${BASE}${path}`, { headers: { Authorization: `Bearer ${KEY}`, Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(8000) });
+    const res = await racingFetch(path, false);
     return res.ok ? ((await res.json()) as T) : null;
   } catch {
     return null;
@@ -319,11 +315,7 @@ export { winPrice, shortVenue };
 export async function getSilk(path: string): Promise<Response | null> {
   if (!KEY || !/^[A-Za-z0-9/_.%-]+$/.test(path) || path.includes("..")) return null;
   try {
-    const res = await fetch(`${BASE}/v1/silks/${path}`, {
-      headers: { Authorization: `Bearer ${KEY}` },
-      next: { revalidate: 86400 },
-      signal: AbortSignal.timeout(5000),
-    });
+    const res = await racingFetch(`/v1/silks/${path}`, 86400, 5000);
     return res.ok ? res : null;
   } catch {
     return null;

@@ -1,4 +1,5 @@
 import "server-only";
+import { racingFetch } from "./racingApi";
 
 // Expats: Australian- and New Zealand-bred horses racing in the United States
 // and Canada, from the Alytica admin API's read-only overseas feed:
@@ -41,8 +42,6 @@ export type ExpatRun = {
 };
 
 export type ExpatsFeed = { updated: string; runs: ExpatRun[]; sample: boolean };
-
-const BASE = (process.env.HARNESSLINK_API_URL || "https://admin.harnesslink.com/api").replace(/\/$/, "");
 
 type Raw = Record<string, unknown>;
 const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : typeof v === "number" ? String(v) : null);
@@ -132,11 +131,7 @@ export function isRecent(x: ExpatRun, now = Date.now()): boolean {
 const sydneyDay = (by: number, now = Date.now()) => new Date(now + by * 86400000).toLocaleDateString("en-CA", { timeZone: "Australia/Sydney" });
 
 async function page(key: string, date: string, offset: number): Promise<{ rows: Raw[]; more: boolean } | null> {
-  const res = await fetch(`${BASE}/v1/integrations/overseas-runners?limit=100&offset=${offset}&meeting_date=${date}`, {
-    headers: { Accept: "application/json", Authorization: `Bearer ${key}` },
-    next: { revalidate: 1800 },
-    signal: AbortSignal.timeout(8000),
-  });
+  const res = await racingFetch(`/v1/integrations/overseas-runners?limit=100&offset=${offset}&meeting_date=${date}`, 1800, 8000, key);
   if (!res.ok) return null;
   const d = (await res.json()) as Raw;
   return { rows: (d.rows as Raw[]) ?? [], more: Boolean(d.has_more) };
