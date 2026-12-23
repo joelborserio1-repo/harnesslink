@@ -111,7 +111,7 @@ go() {
   say "switching harnesslink.com"
   touch "$STATE/active"
   cp "$HERE/hl-wordpress-php.inc" /etc/nginx/hl-wordpress-php.inc
-  cp "$HERE/hl-newsroom.inc" /etc/nginx/hl-newsroom.inc
+  cp "$HERE/hl-newsroom.inc" "$HERE/hl-newsroom-proxy.inc" /etc/nginx/
   cat "$HERE/harnesslink.com.conf" > "$AVAIL/harnesslink.com"
   # Staging's public pages now send readers to the real site. The newsroom is
   # already at harnesslink.com/cms/; staging keeps only /cms/ media and API.

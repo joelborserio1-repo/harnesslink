@@ -13,3 +13,11 @@ location ^~ /cms/ {
     client_max_body_size 100m;
     proxy_read_timeout 120s;
 }
+# The data API is for the site itself (which reads it inside the server) and for
+# tools with an API key. Without a key anyone could ask for huge lists and stall
+# the newsroom. Emailed stories carry their own secret.
+location = /cms/api/email-intake { include /etc/nginx/hl-newsroom-proxy.inc; }
+location ^~ /cms/api/ {
+    if ($http_authorization = "") { return 403; }
+    include /etc/nginx/hl-newsroom-proxy.inc;
+}
