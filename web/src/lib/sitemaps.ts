@@ -1,7 +1,7 @@
 // XML for the sitemaps and RSS feed, built from the CMS's lean listings. Same
 // output as the Rails builder it replaces: a paginated index, 10,000 URLs per
 // article sitemap, a Google News sitemap of the last 48 hours, and an archive
-// sitemap of section, country, page, writer and tag URLs, event pages (The
+// sitemap of section, country, page and writer URLs (tag pages are noindex, so not listed), event pages (The
 // Eureka) and The Insider's past editions (/edition/<slug>/, as on WordPress).
 import { type ArticleSummary, articlePath, getAuthor, getCategory, getTag, isFormGuide, searchArticles, sitemapArchives, sitemapArticles, listArticles, listEventPageSlugs, listInsiderEditions, listTracks } from "@/lib/api";
 import { isCountrySlug } from "@/lib/countries";
@@ -81,7 +81,6 @@ export async function archivesXml() {
     ...a.countries.map((s) => `/country/${s}/`),
     ...a.pages.map((p) => `/${p}/`),
     ...a.writers.map((s) => `/writers/${s}/`),
-    ...a.tags.map((s) => `/tag/${s}/`),
     "/directory/",
     "/form-guide/",
     "/tracks/",

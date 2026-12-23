@@ -17,6 +17,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   return {
     title: pageTitle(data.tag.name, page),
     description: `${data.tag.name} — harness racing news and results from Harnesslink.`,
+    // As on the WordPress site: Google follows the links but doesn't list tag pages.
+    robots: { index: false, follow: true },
     alternates: { canonical: `https://harnesslink.com${pagePath(`/tag/${data.tag.slug}/`, page)}` },
   };
 }

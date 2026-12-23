@@ -3,6 +3,7 @@ import "./globals.css";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import { Suspense } from "react";
+import GoogleTag from "@/components/GoogleTag";
 import MatomoTracker from "@/components/MatomoTracker";
 import InsiderPopup from "@/components/InsiderPopup";
 import { racingPagesLive } from "@/lib/racing";
@@ -32,6 +33,7 @@ export default function RootLayout({
         />
       </head>
       <body className="flex min-h-full flex-col bg-page text-neutral-900">
+        <GoogleTag />
         <SiteHeader />
         <main className="flex-1">{children}</main>
         <SiteFooter />
