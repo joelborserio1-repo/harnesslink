@@ -165,7 +165,7 @@ def layers(sl, f2b):
     inside = {"Host": "harnesslink.com", "X-Real-IP": "127.0.0.1", "X-Forwarded-For": "127.0.0.1", "X-Forwarded-Proto": "https"}
     ok = lambda port: status(f"http://127.0.0.1:{port}/robots.txt", inside)[0] == 200
     code, head = status("https://harnesslink.com/robots.txt")
-    wall = [status(u)[0] == 401 for u in ("https://analytics.harnesslink.com/", "https://social.harnesslink.com/")]
+    wall = [status(u)[0] == 401 for u in ("https://analytics.harnesslink.com/", "https://social.harnesslink.com/launches")]
     return [
         {"id": "cloudflare", "ok": bool(code and head.get("cf-ray"))},
         {"id": "safeline", "ok": ok(8443), "mode": (sl or {}).get("mode", "unknown")},
