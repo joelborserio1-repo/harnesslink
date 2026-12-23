@@ -175,6 +175,29 @@ export async function writeCaption(doc: any, network: string) {
   return String(out.caption || '').trim();
 }
 
+// "https://harnesslink.com/some-story/?utm_source=x" -> "some-story". Only our
+// own addresses; stories live at the root, so one path part.
+export function slugFromLink(input: string): string | null {
+  const text = input.trim();
+  let path = text;
+  if (/^(https?:\/\/|(www\.|staging\.)?harnesslink\.com)/i.test(text)) {
+    try {
+      const u = new URL(/^https?:/i.test(text) ? text : `https://${text}`);
+      if (!/^(www\.|staging\.)?harnesslink\.com$/i.test(u.hostname) && u.origin !== new URL(site()).origin) return null;
+      path = u.pathname;
+    } catch {
+      return null;
+    }
+  }
+  try {
+    path = decodeURIComponent(path);
+  } catch {
+    return null;
+  }
+  const parts = path.split('/').filter(Boolean);
+  return parts.length === 1 && !/[\s?#]/.test(parts[0]) ? parts[0] : null;
+}
+
 export function registerSocialRoutes(strapi: Core.Strapi) {
   const checker = (ctx: any) =>
     strapi.plugin('content-manager').service('permission-checker').create({ userAbility: ctx.state.userAbility, model: ARTICLE });
@@ -187,6 +210,49 @@ export function registerSocialRoutes(strapi: Core.Strapi) {
     type: 'admin',
     prefix: '',
     routes: [
+      // "Social posts" page: which story is this link? Takes a harnesslink.com
+      // address (or just its last part); nothing is fetched from the web.
+      {
+        method: 'POST',
+        path: '/hl-social-find',
+        config: { policies },
+        handler: async (ctx: any) => {
+          const slug = slugFromLink(String(ctx.request.body?.url || ''));
+          if (!slug) return ctx.badRequest('Paste the address of a Harnesslink story.');
+          const doc: any = await strapi.documents(ARTICLE).findFirst({ status: 'draft', filters: { slug } as any, populate: ['createdBy'] as any });
+          if (!doc || checker(ctx).cannot.read(doc)) return ctx.notFound('No Harnesslink story has that address.');
+          ctx.body = { documentId: doc.documentId, title: doc.title };
+        },
+      },
+      // What is lined up in Postiz, what went out in the last week, what failed.
+      {
+        method: 'GET',
+        path: '/hl-social-posts',
+        config: { policies },
+        handler: async (ctx: any) => {
+          if (!canPublish(ctx)) return ctx.forbidden();
+          if (!configured()) return (ctx.body = { posts: [] });
+          const now = Date.now();
+          try {
+            const res = await postiz(`/posts?${new URLSearchParams({ startDate: new Date(now - 7 * 86400_000).toISOString(), endDate: new Date(now + 60 * 86400_000).toISOString() })}`);
+            const list: any[] = (Array.isArray(res) ? res : res?.posts || []).filter((p: any) => !p.deletedAt);
+            ctx.body = {
+              posts: list.map((p) => ({
+                id: p.id,
+                at: p.publishDate,
+                state: p.state || 'QUEUE',
+                url: /^https:\/\//.test(p.releaseURL || '') ? p.releaseURL : null,
+                text: String(p.content || '').replace(/<[^>]+>/g, ' ').trim().slice(0, 200),
+                account: p.integration?.name || '',
+                network: p.integration?.providerIdentifier || '',
+              })),
+            };
+          } catch (e: any) {
+            ctx.status = 502;
+            ctx.body = { error: { message: `Postiz isn’t answering: ${e.message}` } };
+          }
+        },
+      },
       {
         method: 'POST',
         path: '/hl-social/:documentId/caption',

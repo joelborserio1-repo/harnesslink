@@ -16,6 +16,12 @@
       "type": "string",
       "required": true
     },
+    "advertiser": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::advertiser.advertiser",
+      "inversedBy": "ads"
+    },
     "zone": {
       "type": "enumeration",
       "required": true,

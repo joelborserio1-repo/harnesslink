@@ -456,6 +456,10 @@ export interface ApiAdAd extends Struct.CollectionTypeSchema {
   };
   attributes: {
     active: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
+    advertiser: Schema.Attribute.Relation<
+      'manyToOne',
+      'api::advertiser.advertiser'
+    >;
     alt: Schema.Attribute.String;
     clicks: Schema.Attribute.BigInteger & Schema.Attribute.DefaultTo<'0'>;
     createdAt: Schema.Attribute.DateTime;
@@ -522,6 +526,54 @@ export interface ApiAdAd extends Struct.CollectionTypeSchema {
   };
 }
 
+export interface ApiAdvertiserAdvertiser extends Struct.CollectionTypeSchema {
+  collectionName: 'advertisers';
+  info: {
+    description: 'Who an ad belongs to and how they are invoiced. Drives the monthly invoice reminder email.';
+    displayName: 'Advertiser';
+    pluralName: 'advertisers';
+    singularName: 'advertiser';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    ads: Schema.Attribute.Relation<'oneToMany', 'api::ad.ad'>;
+    amount: Schema.Attribute.Decimal &
+      Schema.Attribute.Private &
+      Schema.Attribute.SetMinMax<
+        {
+          min: 0;
+        },
+        number
+      >;
+    billing: Schema.Attribute.Enumeration<
+      ['Every month', 'One-off', 'Not invoiced']
+    >;
+    contactEmail: Schema.Attribute.Email & Schema.Attribute.Private;
+    contactName: Schema.Attribute.String & Schema.Attribute.Private;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    currency: Schema.Attribute.Enumeration<['AUD', 'NZD', 'USD', 'CAD']>;
+    invoiceNotes: Schema.Attribute.Text & Schema.Attribute.Private;
+    lastInvoicedOn: Schema.Attribute.Date;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::advertiser.advertiser'
+    > &
+      Schema.Attribute.Private;
+    name: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.Unique;
+    publishedAt: Schema.Attribute.DateTime;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
 export interface ApiArticleArticle extends Struct.CollectionTypeSchema {
   collectionName: 'articles';
   info: {
@@ -570,6 +622,7 @@ export interface ApiArticleArticle extends Struct.CollectionTypeSchema {
       Schema.Attribute.Private;
     modifiedDate: Schema.Attribute.DateTime;
     needsReview: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
+    poll: Schema.Attribute.Component<'story.poll', false>;
     primaryCategory: Schema.Attribute.Relation<
       'manyToOne',
       'api::category.category'
@@ -897,7 +950,7 @@ export interface ApiDirectoryListingDirectoryListing
 export interface ApiEventPageEventPage extends Struct.CollectionTypeSchema {
   collectionName: 'event_pages';
   info: {
-    description: 'A big-race hub (The Eureka, Blacks A Fake\u2026): countdown, news, TAB odds or rankings, social feed, previous winners, about, slot holders, associates and a track guide.';
+    description: 'A big-race hub (The Eureka, Blacks A Fake\u2026) or, with Format "carnival", a series of race nights (Summer of Glory): countdown, race schedule, bonus tracker, news, TAB odds or rankings, social feed, previous winners, about, extra sections, slot holders, associates and a track guide.';
     displayName: 'Event page';
     pluralName: 'event-pages';
     singularName: 'event-page';
@@ -921,6 +974,13 @@ export interface ApiEventPageEventPage extends Struct.CollectionTypeSchema {
       Schema.Attribute.DefaultTo<'Official associates'>;
     backupPrices: Schema.Attribute.Component<'event.price', true>;
     backupPricesAt: Schema.Attribute.String;
+    bonusAmount: Schema.Attribute.String;
+    bonusImage: Schema.Attribute.Media<'images'>;
+    bonusLabel: Schema.Attribute.String;
+    bonusRules: Schema.Attribute.Text;
+    bonusTitle: Schema.Attribute.String;
+    contenders: Schema.Attribute.Component<'event.contender', true>;
+    contendersNote: Schema.Attribute.String;
     countdownFinishedText: Schema.Attribute.String;
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
@@ -929,8 +989,12 @@ export interface ApiEventPageEventPage extends Struct.CollectionTypeSchema {
     distance: Schema.Attribute.String;
     eligibility: Schema.Attribute.String;
     eventStart: Schema.Attribute.DateTime;
+    format: Schema.Attribute.Enumeration<['single_race', 'carnival']> &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<'single_race'>;
     hashtags: Schema.Attribute.String;
     heroImage: Schema.Attribute.Media<'images'>;
+    infoBlocks: Schema.Attribute.Component<'event.info-block', true>;
     locale: Schema.Attribute.String & Schema.Attribute.Private;
     localizations: Schema.Attribute.Relation<
       'oneToMany',
@@ -975,13 +1039,19 @@ export interface ApiEventPageEventPage extends Struct.CollectionTypeSchema {
       Schema.Attribute.DefaultTo<'Provisional rankings'>;
     results: Schema.Attribute.Component<'event.result', true>;
     resultsSponsorLabel: Schema.Attribute.String;
+    rounds: Schema.Attribute.Component<'event.round', true>;
+    roundsHeading: Schema.Attribute.String;
+    roundsNote: Schema.Attribute.String;
     seo: Schema.Attribute.Component<'shared.seo', false>;
     showAbout: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
     showAssociates: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
+    showBonus: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
+    showInfoBlocks: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
     showNews: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
     showOdds: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
     showRankings: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     showResults: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
+    showRounds: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
     showSlotHolders: Schema.Attribute.Boolean &
       Schema.Attribute.DefaultTo<true>;
     showSocial: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
@@ -2151,6 +2221,10 @@ export interface PluginUsersPermissionsUser
       Schema.Attribute.SetMinMaxLength<{
         minLength: 6;
       }>;
+    phone: Schema.Attribute.String &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 40;
+      }>;
     provider: Schema.Attribute.String;
     publishedAt: Schema.Attribute.DateTime;
     resetPasswordToken: Schema.Attribute.String & Schema.Attribute.Private;
@@ -2188,6 +2262,7 @@ declare module '@strapi/strapi' {
       'admin::transfer-token-permission': AdminTransferTokenPermission;
       'admin::user': AdminUser;
       'api::ad.ad': ApiAdAd;
+      'api::advertiser.advertiser': ApiAdvertiserAdvertiser;
       'api::article.article': ApiArticleArticle;
       'api::author.author': ApiAuthorAuthor;
       'api::category.category': ApiCategoryCategory;

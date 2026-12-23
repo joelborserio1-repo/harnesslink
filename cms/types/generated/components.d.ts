@@ -125,6 +125,51 @@ export interface EventAssociate extends Struct.ComponentSchema {
   };
 }
 
+export interface EventContender extends Struct.ComponentSchema {
+  collectionName: 'components_event_contenders';
+  info: {
+    description: 'A horse still alive for a carnival bonus, with the qualifiers it has won';
+    displayName: 'Bonus contender';
+    icon: 'star';
+  };
+  attributes: {
+    driver: Schema.Attribute.String;
+    horse: Schema.Attribute.String & Schema.Attribute.Required;
+    racesWon: Schema.Attribute.String;
+    status: Schema.Attribute.Enumeration<['alive', 'out', 'won']> &
+      Schema.Attribute.DefaultTo<'alive'>;
+    trainer: Schema.Attribute.String;
+    wins: Schema.Attribute.Integer &
+      Schema.Attribute.SetMinMax<
+        {
+          min: 0;
+        },
+        number
+      > &
+      Schema.Attribute.DefaultTo<0>;
+  };
+}
+
+export interface EventInfoBlock extends Struct.ComponentSchema {
+  collectionName: 'components_event_info_blocks';
+  info: {
+    description: "A titled section of text and an optional image (Regional Showdown, a driver's medal, how to watch)";
+    displayName: 'Extra section';
+    icon: 'layer';
+  };
+  attributes: {
+    heading: Schema.Attribute.String & Schema.Attribute.Required;
+    html: Schema.Attribute.RichText &
+      Schema.Attribute.CustomField<
+        'plugin::ckeditor5.CKEditor',
+        {
+          preset: 'defaultHtml';
+        }
+      >;
+    image: Schema.Attribute.Media<'images'>;
+  };
+}
+
 export interface EventPrice extends Struct.ComponentSchema {
   collectionName: 'components_event_prices';
   info: {
@@ -155,7 +200,7 @@ export interface EventRanking extends Struct.ComponentSchema {
 export interface EventResult extends Struct.ComponentSchema {
   collectionName: 'components_event_results';
   info: {
-    description: "One year's winner in the Previous winners table";
+    description: "One year's winner in the Previous winners table (on a carnival, one race's result, with the race named)";
     displayName: 'Previous winner';
     icon: 'trophy';
   };
@@ -165,6 +210,7 @@ export interface EventResult extends Struct.ComponentSchema {
     mileRate: Schema.Attribute.String;
     odds: Schema.Attribute.String;
     prizeMoney: Schema.Attribute.String;
+    race: Schema.Attribute.String;
     replayUrl: Schema.Attribute.String;
     second: Schema.Attribute.String;
     slotHolder: Schema.Attribute.String;
@@ -176,6 +222,38 @@ export interface EventResult extends Struct.ComponentSchema {
     winnerPhoto: Schema.Attribute.Media<'images'>;
     winnerSilks: Schema.Attribute.Media<'images'>;
     year: Schema.Attribute.String & Schema.Attribute.Required;
+  };
+}
+
+export interface EventRound extends Struct.ComponentSchema {
+  collectionName: 'components_event_rounds';
+  info: {
+    description: 'One race night in a carnival (Summer of Glory: Victoria Cup, Bendigo Pacing Cup\u2026)';
+    displayName: 'Carnival race';
+    icon: 'calendar';
+  };
+  attributes: {
+    date: Schema.Attribute.Date & Schema.Attribute.Required;
+    distance: Schema.Attribute.String;
+    group: Schema.Attribute.Enumeration<
+      ['Group 1', 'Group 2', 'Group 3', 'Listed', 'Final', 'Heat']
+    >;
+    image: Schema.Attribute.Media<'images'>;
+    isFinal: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
+    leadIn: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
+    link: Schema.Attribute.String;
+    note: Schema.Attribute.String;
+    prizeMoney: Schema.Attribute.String;
+    qualifier: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
+    raceName: Schema.Attribute.String & Schema.Attribute.Required;
+    replayUrl: Schema.Attribute.String;
+    sponsor: Schema.Attribute.String;
+    startTime: Schema.Attribute.String;
+    storyUrl: Schema.Attribute.String;
+    venue: Schema.Attribute.String & Schema.Attribute.Required;
+    winner: Schema.Attribute.String;
+    winnerDriver: Schema.Attribute.String;
+    winnerTrainer: Schema.Attribute.String;
   };
 }
 
@@ -293,6 +371,44 @@ export interface StoryMapRunner extends Struct.ComponentSchema {
     silkMain: Schema.Attribute.String;
     silkTrim: Schema.Attribute.String;
     trainer: Schema.Attribute.String;
+  };
+}
+
+export interface StoryPoll extends Struct.ComponentSchema {
+  collectionName: 'components_story_polls';
+  info: {
+    description: 'A reader poll shown at the top of the story';
+    displayName: 'Poll';
+    icon: 'chartPie';
+  };
+  attributes: {
+    headToHead: Schema.Attribute.Text;
+    headToHeadResult: Schema.Attribute.String;
+    headToHeadTitle: Schema.Attribute.String;
+    kicker: Schema.Attribute.String;
+    open: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
+    options: Schema.Attribute.Component<'story.poll-option', true>;
+    question: Schema.Attribute.String;
+  };
+}
+
+export interface StoryPollOption extends Struct.ComponentSchema {
+  collectionName: 'components_story_poll_options';
+  info: {
+    description: 'One choice in a reader poll';
+    displayName: 'Poll choice';
+    icon: 'check';
+  };
+  attributes: {
+    key: Schema.Attribute.String &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 40;
+      }>;
+    label: Schema.Attribute.String;
+    line: Schema.Attribute.String;
+    photo: Schema.Attribute.String;
+    photoPosition: Schema.Attribute.String;
+    stats: Schema.Attribute.Text;
   };
 }
 
@@ -463,13 +579,18 @@ declare module '@strapi/strapi' {
       'directory.pedigree': DirectoryPedigree;
       'directory.progeny': DirectoryProgeny;
       'event.associate': EventAssociate;
+      'event.contender': EventContender;
+      'event.info-block': EventInfoBlock;
       'event.price': EventPrice;
       'event.ranking': EventRanking;
       'event.result': EventResult;
+      'event.round': EventRound;
       'event.slot-holder': EventSlotHolder;
       'shared.legacy-image': SharedLegacyImage;
       'shared.seo': SharedSeo;
       'story.map-runner': StoryMapRunner;
+      'story.poll': StoryPoll;
+      'story.poll-option': StoryPollOption;
       'story.race-map': StoryRaceMap;
       'story.runner-card': StoryRunnerCard;
       'story.runner-guide': StoryRunnerGuide;

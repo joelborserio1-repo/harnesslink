@@ -1,5 +1,5 @@
 import type { StrapiApp } from '@strapi/strapi/admin';
-import { ChartPie, Clock, TrendUp, Lightning, Discuss, Feather, Monitor, PresentationChart, Calendar, Images, Plus } from '@strapi/icons';
+import { ChartPie, Clock, TrendUp, Lightning, Discuss, Feather, Monitor, PresentationChart, Calendar, Images, Plus, Shield } from '@strapi/icons';
 import { lightTheme } from '@strapi/design-system';
 import mark from './extensions/hl-mark.svg';
 import RevisionsPanel from './RevisionsPanel';
@@ -92,6 +92,25 @@ export default {
       permissions: [{ action: 'plugin::content-manager.explorer.read', subject: 'api::article.article' }],
       position: 4,
     });
+    // Paste a story link, let AI write the post, schedule it (./SocialPosts, src/social.ts).
+    app.addMenuLink({
+      to: 'social-posts',
+      icon: Discuss,
+      intlLabel: { id: 'hl.socialposts.menu', defaultMessage: 'Social posts' },
+      Component: () => import('./SocialPosts'),
+      permissions: [{ action: 'plugin::content-manager.explorer.update', subject: 'api::article.article' }],
+      position: 4,
+    });
+    // Attack attempts, bots, bans and whether each layer is up (./Security, src/security.ts).
+    // The permission is one only Super Admins hold; the route checks the role itself.
+    app.addMenuLink({
+      to: 'security',
+      icon: Shield,
+      intlLabel: { id: 'hl.security.menu', defaultMessage: 'Security' },
+      Component: () => import('./Security'),
+      permissions: [{ action: 'admin::roles.update', subject: null }],
+      position: 9,
+    });
     app.widgets.register([
       {
         id: 'hl-newsroom',
@@ -121,6 +140,7 @@ export default {
         id: 'hl-social',
         icon: Discuss,
         title: { id: 'hl.dashboard.social', defaultMessage: 'Social' },
+        link: { label: { id: 'hl.dashboard.social.link', defaultMessage: 'New post' }, href: '/social-posts' },
         component: async () => (await widgets()).SocialWidget,
         roles: EDITORS,
       },

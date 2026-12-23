@@ -2,6 +2,7 @@ import type { Core } from '@strapi/strapi';
 import { buildRoundups, processWaiting } from '../src/email-processor';
 import { sendRecap } from '../src/story-stats';
 import { sendMonthlyReports } from '../src/directory';
+import { sendInvoiceReminder } from '../src/invoice-reminders';
 import { importPartnerNews } from '../src/partner-news';
 
 // Scheduled publishing on Strapi's built-in cron (Strapi's own Releases
@@ -52,6 +53,14 @@ export default {
       await sendMonthlyReports(strapi);
     },
     options: { rule: '0 9 1 * *', tz: 'Australia/Sydney' },
+  },
+  // Advertisers to invoice, emailed to INVOICE_REMINDER_TO on the 1st at 9am
+  // Sydney time. The 2nd and 3rd are retries: it sends once a month.
+  monthlyInvoiceReminder: {
+    task: async ({ strapi }: { strapi: Core.Strapi }) => {
+      await sendInvoiceReminder(strapi);
+    },
+    options: { rule: '0 9 1-3 * *', tz: 'Australia/Sydney' },
   },
   // The daily form guide (src/form-guide.ts): a card for every AU/NZ meeting
   // at 7am NZ, and again at 11am for meetings the TAB adds later in the morning.

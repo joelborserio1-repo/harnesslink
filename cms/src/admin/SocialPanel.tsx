@@ -5,8 +5,8 @@ import { useFetchClient, useNotification } from '@strapi/strapi/admin';
 // "Share to social" in the story editor's side panel (src/social.ts).
 // Prefills headline + link, lets you tick the Postiz accounts, then saves a
 // Postiz draft, schedules it, or posts now (editors, published stories only).
-type Channel = { id: string; name: string; network: string; picture: string | null };
-type Info = {
+export type Channel = { id: string; name: string; network: string; picture: string | null };
+export type Info = {
   configured: boolean;
   postiz: string | null;
   canPublish: boolean;
@@ -19,7 +19,7 @@ type Info = {
   error?: string;
 };
 
-const NETWORK: Record<string, string> = {
+export const NETWORK: Record<string, string> = {
   x: 'X',
   facebook: 'Facebook',
   instagram: 'Instagram',
@@ -33,7 +33,10 @@ const NETWORK: Record<string, string> = {
 };
 
 // <input type="datetime-local"> wants local time without a zone.
-const localInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+export const localInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+
+// X counts every link as 23 characters.
+export const xLength = (text: string) => text.replace(/https?:\/\/\S+/g, 'x'.repeat(23)).length;
 
 function Share({ documentId }: { documentId: string }) {
   const { get, post } = useFetchClient();
@@ -123,8 +126,7 @@ function Share({ documentId }: { documentId: string }) {
         {writing ? 'Writing…' : 'Write with AI'}
       </Button>
       {(() => {
-        // X counts every link as 23 characters.
-        const n = text.replace(/https?:\/\/\S+/g, 'x'.repeat(23)).length;
+        const n = xLength(text);
         return (
           <Typography variant="pi" textColor={n > 280 ? 'danger600' : 'neutral600'}>
             {n} of 280 characters on X{n > 280 ? ', too long' : ''}

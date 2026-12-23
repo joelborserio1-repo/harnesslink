@@ -18,7 +18,7 @@ type Layout = {
   fields: Record<string, FieldMeta>;
 };
 
-export const LAYOUT_VERSION = '2026-12-14.1';
+export const LAYOUT_VERSION = '2026-12-23.1';
 
 const SEO_HELP = 'Search and social-media title/description. Leave blank to use the headline and standfirst.';
 
@@ -88,9 +88,11 @@ export const LAYOUTS: Layout[] = [
     sortOrder: 'ASC',
     edit: [
       [['name', 6], ['zone', 6]],
+      [['startsAt', 6], ['endsAt', 6]],
+      [['advertiser', 12]],
       [['image', 6], ['linkUrl', 6]],
       [['imageWidth', 3], ['imageHeight', 3], ['alt', 6]],
-      [['active', 3], ['weight', 3], ['startsAt', 3], ['endsAt', 3]],
+      [['active', 6], ['weight', 6]],
       [['showAustralia', 3], ['showNewZealand', 3], ['showUSA', 3], ['showCanada', 3]],
       [['showUKIreland', 3], ['showEurope', 3], ['showElsewhere', 3]],
       [['imageUrl', 12]],
@@ -99,6 +101,7 @@ export const LAYOUTS: Layout[] = [
     ],
     fields: {
       name: { label: 'Name', description: 'For your reference, e.g. "Lazarus — box, Oct".' },
+      advertiser: { label: 'Advertiser', description: 'Who to invoice. Contact, amount and billing are kept on the advertiser.' },
       zone: { label: 'Placement', description: 'billboard = full-width 1360×150 · banners = 800×120 · rails = 300×250 boxes (three shown at once).' },
       image: { label: 'Creative', description: 'Upload the artwork, then pick its size in the Size panel on the right.' },
       linkUrl: { label: 'Click-through URL' },
@@ -120,6 +123,31 @@ export const LAYOUTS: Layout[] = [
       html: { label: 'HTML creative (optional)', description: 'Third-party ad code. Replaces the image if filled in.' },
       impressions: { label: 'Impressions', editable: false },
       clicks: { label: 'Clicks', editable: false },
+    },
+  },
+  {
+    uid: 'api::advertiser.advertiser',
+    list: ['name', 'billing', 'amount', 'currency', 'lastInvoicedOn', 'ads'],
+    sortBy: 'name',
+    sortOrder: 'ASC',
+    edit: [
+      [['name', 12]],
+      [['billing', 6], ['lastInvoicedOn', 6]],
+      [['amount', 6], ['currency', 6]],
+      [['contactName', 6], ['contactEmail', 6]],
+      [['invoiceNotes', 12]],
+      [['ads', 12]],
+    ],
+    fields: {
+      name: { label: 'Advertiser' },
+      billing: { label: 'Invoiced', description: 'Every month = on each reminder while their ads run. One-off = on the reminder until you fill in Last invoiced.' },
+      lastInvoicedOn: { label: 'Last invoiced', description: 'Fill this in when the invoice goes out. It clears them from this month\u2019s reminder.' },
+      amount: { label: 'Amount', description: 'Per month, or the full amount for a one-off.' },
+      currency: { label: 'Currency' },
+      contactName: { label: 'Billing contact' },
+      contactEmail: { label: 'Billing email', description: 'For your reference. Harnesslink never emails advertisers from here.' },
+      invoiceNotes: { label: 'Invoice notes', description: 'Purchase order number, GST, who approved it.' },
+      ads: { label: 'Their ads', description: 'Start and finish dates are set on each ad.' },
     },
   },
   {

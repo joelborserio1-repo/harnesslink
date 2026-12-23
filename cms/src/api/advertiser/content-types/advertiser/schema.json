@@ -1,0 +1,23 @@
+{
+  "kind": "collectionType",
+  "collectionName": "advertisers",
+  "info": {
+    "singularName": "advertiser",
+    "pluralName": "advertisers",
+    "displayName": "Advertiser",
+    "description": "Who an ad belongs to and how they are invoiced. Drives the monthly invoice reminder email."
+  },
+  "options": { "draftAndPublish": false },
+  "pluginOptions": {},
+  "attributes": {
+    "name": { "type": "string", "required": true, "unique": true },
+    "contactName": { "type": "string", "private": true },
+    "contactEmail": { "type": "email", "private": true },
+    "billing": { "type": "enumeration", "enum": ["Every month", "One-off", "Not invoiced"] },
+    "amount": { "type": "decimal", "min": 0, "private": true },
+    "currency": { "type": "enumeration", "enum": ["AUD", "NZD", "USD", "CAD"] },
+    "lastInvoicedOn": { "type": "date" },
+    "invoiceNotes": { "type": "text", "private": true },
+    "ads": { "type": "relation", "relation": "oneToMany", "target": "api::ad.ad", "mappedBy": "advertiser" }
+  }
+}

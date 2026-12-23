@@ -108,6 +108,8 @@ services:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       # Story performance recaps (src/story-stats.ts): comma-separated addresses. Unset = no recap emails.
       STATS_RECAP_TO: ${STATS_RECAP_TO:-}
+      # Monthly invoice reminder (src/invoice-reminders.ts): comma-separated addresses. Unset = the office.
+      INVOICE_REMINDER_TO: ${INVOICE_REMINDER_TO:-}
       # Directory (src/directory.ts): "true" sends enquiries, notices and monthly reports to the
       # listed businesses. Anything else sends enquiries to the office instead. Leave off on staging.
       DIRECTORY_EMAIL_LISTERS: ${DIRECTORY_EMAIL_LISTERS:-}
@@ -126,6 +128,8 @@ services:
       SITE_URL: ${SITE_URL:-https://staging.harnesslink.com}
     volumes:
       - cms_uploads:/app/public/uploads
+      # Security page figures, written by migration/edge/security-report.py.
+      - /var/lib/hl-security/public:/app/security:ro
     ports:
       # Local only: nginx proxies the public /cms/ path to it.
       - "127.0.0.1:${CMS_PORT:-1337}:1337"

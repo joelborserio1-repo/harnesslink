@@ -10,6 +10,8 @@ import { registerRevisionCapture, registerRevisionRoutes } from './revisions';
 import { registerDashboardRoutes } from './dashboard';
 import { ensureAdStats, registerAdReportRoutes } from './api/ad/stats';
 import { registerSocialRoutes } from './social';
+import { registerSecurityRoutes } from './security';
+import { linkAdvertisers } from './invoice-reminders';
 import { backfillUploads, ensurePhotoTable, registerPhotoRoutes, registerUploadSync } from './photos';
 import { ensureEmailIntakeTable } from './email-intake';
 import { ensureStoryStats, registerStoryStatsRoutes } from './story-stats';
@@ -239,6 +241,7 @@ export default {
     registerRaceAnalysisRoutes(strapi);
     registerStoryBuilderRoutes(strapi);
     registerPhotoRoutes(strapi);
+    registerSecurityRoutes(strapi);
   },
 
   async bootstrap({ strapi }: { strapi: Core.Strapi }) {
@@ -253,6 +256,7 @@ export default {
     await backfillUploads(strapi);
     await grantPublicRead(strapi);
     await authorsCannotPublish(strapi);
+    await linkAdvertisers(strapi);
     await applyEditorLayouts(strapi);
     await applyPluginSettings(strapi);
     await seedMenus(strapi);
