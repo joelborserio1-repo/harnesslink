@@ -13,7 +13,7 @@ COPY . .
 ARG PUBLIC_URL=
 ARG ADMIN_COOKIE_PATH=/admin
 ENV PUBLIC_URL=$PUBLIC_URL ADMIN_COOKIE_PATH=$ADMIN_COOKIE_PATH NODE_ENV=production
-RUN npm run build && npm prune --omit=dev
+RUN npm run build && npm prune --omit=dev --no-audit --no-fund
 
 FROM node:22-slim AS run
 WORKDIR /app
