@@ -7,11 +7,12 @@ Writes /var/lib/hl-security/public/report.json, which the newsroom mounts
 read-only. Anubis is read a few minutes at a time (it logs a lot) and counted
 into hours kept in state.json for seven days.
 """
-import collections, datetime, fcntl, ipaddress, json, os, re, sqlite3, subprocess, sys, time, urllib.error, urllib.request
+import collections, datetime, fcntl, ipaddress, json, os, re, sqlite3, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
 
 ROOT = os.environ.get("HL_SECURITY_DIR", "/var/lib/hl-security")
 STATE, REPORT = f"{ROOT}/state.json", f"{ROOT}/public/report.json"
 DAY, WEEK = 86400, 7 * 86400
+MOST = 5000  # attempts looked at in detail, so a flood can't slow this down
 now = int(time.time())
 
 
@@ -70,21 +71,78 @@ def part(name, fn, problems):
         return None
 
 
+# What an attempt was after, from the address it asked for; otherwise from the
+# SafeLine rule it set off. The page explains each kind (Security.tsx, KINDS).
+KINDS = [
+    ("devtools", re.compile(r"/@(id|fs|vite)/|__vite|/_next/webpack|/__webpack", re.I)),
+    ("secrets", re.compile(r"/\.(env|git|aws|ssh|svn|htpasswd|ds_store)|/proc/self|/etc/passwd|wp-config|credentials|\.(sql|bak|pem|key)$", re.I)),
+    ("wordpress", re.compile(r"/wp-|/xmlrpc\.php|/wordpress", re.I)),
+]
+RULES = {"m_sqli": "database", "m_xss": "script", "m_file_include": "files", "m_file_upload": "files", "m_cmd_injection": "commands",
+         "m_php_code_injection": "commands", "m_php_unserialize": "commands", "m_java": "commands", "m_java_unserialize": "commands", "m_ssti": "commands"}
+
+
+def kind(path, rule):
+    path = urllib.parse.unquote(path or "")
+    return next((k for k, r in KINDS if r.search(path)), RULES.get(rule, "other"))
+
+
+def result(action, code, bot_test):
+    """How it ended. Only "answered", "error" and "unknown" need a person."""
+    if action == 1:
+        return "blocked"
+    if bot_test:
+        return "bottest"
+    if not code:
+        return "unknown"
+    return "error" if code >= 500 else "refused" if code >= 400 else "redirected" if code >= 300 else "answered"
+
+
+def summarise(rows):
+    """Attempts (newest first) as the page shows them. Never put a visitor's
+    cookies, form contents or search words in here: SafeLine keeps those."""
+    kinds, countries, ips, hours = {}, collections.Counter(), {}, collections.Counter()
+    for r in rows:
+        r["kind"], r["result"] = kind(r["path"], r["rule"]), result(r.pop("action"), r.pop("code"), r.pop("test"))
+        k = kinds.setdefault(r["kind"], {"kind": r["kind"], "n": 0, "day": 0, "last": r["at"], "results": collections.Counter(),
+                                         "check": 0, "ips": set(), "countries": collections.Counter()})
+        k["n"] += 1
+        k["first"] = r["at"]
+        k["results"][r["result"]] += 1
+        k["ips"].add(r["ip"])
+        k["countries"][r["country"] or ""] += 1
+        if r["at"] > now - DAY:
+            k["day"] += 1
+            k["check"] += r["result"] in ("answered", "error", "unknown")
+        countries[r["country"] or ""] += 1
+        a = ips.setdefault(r["ip"], {"ip": r["ip"], "country": r["country"], "owner": r["owner"], "n": 0, "last": r["at"]})
+        a["n"] += 1
+        hours[r["at"] // 3600 * 3600] += 1
+    return {
+        "kinds": sorted(({**k, "ips": len(k["ips"]), "countries": [c for c, _ in k["countries"].most_common(6)]} for k in kinds.values()),
+                        key=lambda k: (-k["check"], -k["n"])),
+        "countries": [{"country": c, "n": n} for c, n in countries.most_common(8)],
+        "addresses": sorted(ips.values(), key=lambda a: -a["n"])[:8],
+        "hours": sorted(hours.items()),
+        "latest": [{**{k: r[k] for k in ("at", "ip", "country", "owner", "rule", "kind", "result")}, "path": (r["path"] or "")[:200]} for r in rows[:50]],
+    }
+
+
 def safeline():
     since = now - WEEK
     mode = safeline_sql("select mode, is_enabled from mgt_website where server_names::text like '%\"harnesslink.com\"%' limit 1")
-    real = "src_ip not like '203.0.113.%'"  # our own test attacks use this never-assigned range
+    real = "b.src_ip not like '203.0.113.%'"  # our own test attacks use this never-assigned range
     rows = safeline_sql(
-        f"select timestamp as at, src_ip as ip, country, url_path as path, rule_id as rule, action, risk_level as risk "
-        f"from mgt_detect_log_basic where timestamp > {since} and {real} order by timestamp desc limit 50")
+        f"select b.timestamp as at, b.src_ip as ip, b.country, b.asn_org as owner, b.url_path as path, b.rule_id as rule, b.action, "
+        f"d.status_code as code, coalesce(d.status_code in (200,403) and d.rsp_body like '%anubis%', false) as test "
+        f"from mgt_detect_log_basic b left join mgt_detect_log_detail d using (event_id) "
+        f"where b.timestamp > {since} and {real} order by b.timestamp desc limit {MOST}")
     counts = safeline_sql(
-        f"select rule_id as rule, count(*) as n, count(*) filter (where timestamp > {now - DAY}) as day "
-        f"from mgt_detect_log_basic where timestamp > {since} and {real} group by 1 order by 2 desc")
+        f"select count(*) as n, count(*) filter (where b.timestamp > {now - DAY}) as day from mgt_detect_log_basic b where b.timestamp > {since} and {real}")[0]
     m = mode[0] if mode else {}
     return {
         "mode": {0: "blocking", 1: "off", 2: "watching"}.get(m.get("mode"), "unknown") if m.get("is_enabled") else "off",
-        "counts": counts,
-        "latest": [{**r, "path": (r["path"] or "")[:200]} for r in rows],
+        "week": counts["n"], "day": counts["day"], "capped": MOST if counts["n"] > MOST else None, **summarise(rows),
     }
 
 
@@ -133,7 +191,8 @@ def anubis_report(state):
     week, _, _ = total(WEEK)
     keys = ("challenged", "passed", "refused")
     return {"from": state.get("from", now), "day": {k: day[k] for k in keys}, "week": {k: week[k] for k in keys},
-            "rules": [{"rule": r, "n": n} for r, n in rules.most_common(8)], "ips": [{"ip": i, "n": n} for i, n in ips.most_common(10)]}
+            "rules": [{"rule": r, "n": n} for r, n in rules.most_common(8)], "ips": [{"ip": i, "n": n} for i, n in ips.most_common(8)],
+            "hours": sorted([int(k) * 3600, h["challenged"] + h["refused"]] for k, h in state.get("hours", {}).items())}
 
 
 def fail2ban():
@@ -208,4 +267,5 @@ def main():
     write(REPORT, report)
 
 
-main()
+if __name__ == "__main__":
+    main()

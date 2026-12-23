@@ -36,6 +36,7 @@ export function invoiceList(advertisers: Advertiser[], today: string) {
   const lastMonth = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`;
   const due: Advertiser[] = [];
   const unset: Advertiser[] = [];
+  const noAd: Advertiser[] = []; // a monthly amount, but nothing on the site to bill for
   const ending: { advertiser: string; ad: string; on: string }[] = [];
   const started: { advertiser: string; ad: string; on: string }[] = [];
   const finished: { advertiser: string; ad: string; on: string }[] = [];
@@ -53,12 +54,14 @@ export function invoiceList(advertisers: Advertiser[], today: string) {
     if (!a.billing) {
       if (now.length || past.length) unset.push(a);
     } else if (a.billing === 'Every month') {
-      if (now.length && a.lastInvoicedOn?.slice(0, 7) !== month) due.push(a);
+      if (a.lastInvoicedOn?.slice(0, 7) === month) continue;
+      if (now.length) due.push(a);
+      else if (Number(a.amount) > 0) noAd.push(a);
     } else if (!a.lastInvoicedOn && ads.some((x) => !x.from || x.from.slice(0, 7) <= month)) {
       due.push(a); // one-off: stays on the list until it is marked as invoiced
     }
   }
-  return { month, due, unset, ending, started, finished };
+  return { month, due, unset, noAd, ending, started, finished };
 }
 
 export function reminderEmail(list: ReturnType<typeof invoiceList>, admin: string) {
@@ -72,21 +75,22 @@ export function reminderEmail(list: ReturnType<typeof invoiceList>, admin: strin
   const dates = (rows: { advertiser: string; ad: string; on: string }[]) =>
     `<ul style="margin:0;padding-left:20px">${rows.map((r) => `<li>${esc(r.ad)}: ${esc(nice(r.on))}</li>`).join('')}</ul>`;
 
-  const due = list.due.length
-    ? `<table style="border-collapse:collapse;width:100%">${list.due
+  const table = (rows: Advertiser[]) =>
+    `<table style="border-collapse:collapse;width:100%">${rows
         .map(
           (a) =>
             `<tr><td style="${td}">${link(a)}${small(who(a))}${a.invoiceNotes ? small(esc(a.invoiceNotes)) : ''}</td><td style="${td}text-align:right;white-space:nowrap">${esc(money(a))}${small(
               `${esc(a.billing)}${a.lastInvoicedOn ? `, last invoiced ${esc(nice(a.lastInvoicedOn))}` : ''}`,
             )}</td></tr>`,
         )
-        .join('')}</table>`
-    : '<p>No advertisers are marked for invoicing this month.</p>';
+        .join('')}</table>`;
+  const due = list.due.length ? table(list.due) : '<p>No advertisers are marked for invoicing this month.</p>';
 
   const html = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#222;max-width:640px">
 <p style="font-family:Georgia,serif;font-size:22px;color:#00205E;margin:0 0 12px">Harnesslink</p>
 <p>Advertisers to invoice for <b>${esc(monthName)}</b>. When an invoice goes out, open the advertiser and fill in <b>Last invoiced</b>.</p>
 ${h('To invoice')}${due}
+${list.noAd.length ? `${h('Billed monthly, but no ad running')}<p style="margin:0 0 6px">Check these before invoicing: nothing of theirs is showing on the site.</p>${table(list.noAd)}` : ''}
 ${list.unset.length ? `${h('Billing not set up')}<p style="margin:0 0 6px">These have ads running but no billing choice, so check them by hand:</p><p style="margin:0">${list.unset.map(link).join('<br>')}</p>` : ''}
 ${list.ending.length ? h('Ads finishing this month') + dates(list.ending) : ''}
 ${list.started.length ? h('Ads starting this month') + dates(list.started) : ''}

@@ -1,51 +1,133 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Badge, Box, Button, Flex, Main, Typography } from '@strapi/design-system';
+import { CheckCircle, Cloud, Code, Database, Earth, Eye, File, Key, Lock, Monitor, Question, Shield, User, WarningCircle } from '@strapi/icons';
 import { Layouts, useFetchClient } from '@strapi/strapi/admin';
+import { styled } from 'styled-components';
 
-// "Security" in the newsroom menu, Super Admins only (src/security.ts).
+// "Security" in the newsroom menu, Super Admins only (src/security.ts). The
+// figures and the kind and result of each attempt are worked out by
+// migration/edge/security-report.py; this page puts them into words.
 
 type Counts = { challenged: number; passed: number; refused: number };
+type Result = 'blocked' | 'bottest' | 'refused' | 'redirected' | 'answered' | 'error' | 'unknown';
+type Kind = { kind: string; n: number; day: number; check: number; first: number; last: number; ips: number; countries: string[]; results: Partial<Record<Result, number>> };
 type Report = {
   at: number;
   layers: { id: string; ok: boolean; mode?: string }[];
   safeline: null | {
     mode: string;
-    counts: { rule: string; n: number; day: number }[];
-    latest: { at: number; ip: string; country: string; path: string; rule: string; action: number; risk: number }[];
+    week: number;
+    day: number;
+    capped: number | null;
+    kinds: Kind[];
+    countries: { country: string; n: number }[];
+    addresses: { ip: string; country: string; owner: string; n: number; last: number }[];
+    hours: [number, number][];
+    latest: { at: number; ip: string; country: string; owner: string; path: string; rule: string; kind: string; result: Result }[];
   };
-  anubis: { from: number; day: Counts; week: Counts; rules: { rule: string; n: number }[]; ips: { ip: string; n: number }[] };
+  anubis: { from: number; day: Counts; week: Counts; rules: { rule: string; n: number }[]; ips: { ip: string; n: number }[]; hours: [number, number][] };
   fail2ban: null | { jails: { name: string; failed: number; banned: number; total: number }[]; day: number; latest: { jail: string; ip: string; at: number }[] };
   failedLogins: number;
   backupAt: number | null;
   problems: string[];
 };
+type Icon = typeof Shield;
 
-const LAYERS: Record<string, [string, string]> = {
-  cloudflare: ['Cloudflare', 'Takes every visit first and absorbs floods of traffic'],
-  safeline: ['SafeLine', 'Checks each request for hacking attempts'],
-  anubis: ['Anubis', 'Tests visitors that look like bots'],
-  fail2ban: ['Fail2ban', 'Shuts out addresses that keep guessing passwords'],
-  wall: ['Staff login', 'Keeps the public out of analytics and social'],
-  site: ['Website', 'Answering normally'],
+const LAYERS: Record<string, [string, string, Icon]> = {
+  cloudflare: ['Cloudflare', 'Takes every visit first and absorbs floods of traffic', Cloud],
+  safeline: ['SafeLine', 'Checks each request for hacking attempts', Shield],
+  anubis: ['Anubis', 'Tests visitors that look like bots', Eye],
+  fail2ban: ['Fail2ban', 'Shuts out addresses that keep guessing passwords', Key],
+  wall: ['Staff login', 'Keeps the public out of analytics and social', Lock],
+  site: ['Website', 'Answering normally', Monitor],
 };
-const ATTACKS: Record<string, string> = { m_sqli: 'Database attack (SQL injection)', m_xss: 'Script injection (XSS)', m_file_include: 'Reaching for server files', m_cmd_injection: 'Running server commands' };
-const attack = (rule: string) => ATTACKS[rule] || (rule || 'Other').replace(/^m_/, '').replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+
+// What each kind of attempt is, in plain words. Keys come from the collector.
+const KINDS: Record<string, { title: string; about: string; icon: Icon }> = {
+  devtools: { title: 'Scan for developer tools', about: 'An automated scan looking for a tool that programmers use while building a site, which has a known weakness. The live site doesn’t run it.', icon: Code },
+  secrets: { title: 'Search for passwords and settings files', about: 'An automated scan asking for files that sometimes hold passwords, in case they were left where anyone can open them.', icon: Lock },
+  wordpress: { title: 'Scan for WordPress weak spots', about: 'Bots try these on every site they find. The main site no longer runs on WordPress, though some older pages still do.', icon: Earth },
+  database: { title: 'Attempt to reach the database', about: 'Someone put database commands in an address or a form, hoping the site would run them.', icon: Database },
+  script: { title: 'Attempt to plant a script', about: 'Someone put program code in an address or a form, hoping it would run in another visitor’s browser.', icon: Code },
+  files: { title: 'Attempt to read or add server files', about: 'Someone tried to reach files on the server that aren’t part of the site.', icon: File },
+  commands: { title: 'Attempt to run commands', about: 'Someone tried to make the server run their own instructions.', icon: Monitor },
+  other: { title: 'Unusual request', about: 'SafeLine didn’t like something about these. They can be ordinary readers.', icon: Question },
+};
+const RESULTS: Record<Result, { label: string; ended: string; tone: Tone }> = {
+  blocked: { label: 'Blocked', ended: 'blocked by SafeLine', tone: 'success' },
+  bottest: { label: 'Stopped by bot check', ended: 'stopped by the bot check', tone: 'success' },
+  refused: { label: 'Refused', ended: 'refused', tone: 'success' },
+  redirected: { label: 'Sent elsewhere', ended: 'sent to another page', tone: 'success' },
+  answered: { label: 'Got a page', ended: 'given a page', tone: 'warning' },
+  error: { label: 'Caused an error', ended: 'ended in a site error', tone: 'danger' },
+  unknown: { label: 'Not known', ended: 'with no result recorded', tone: 'warning' },
+};
 const JAILS: Record<string, string> = { sshd: 'Server sign-in', 'wordpress-hard': 'Old site sign-in', 'wordpress-soft': 'Old site sign-in (repeat tries)' };
+
 const n = (v: number) => v.toLocaleString('en-AU');
+const count = (v: number, one: string, many = `${one}s`) => `${n(v)} ${v === 1 ? one : many}`;
 const when = (t: number) => new Date(t * 1000).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+const isCountry = (code: string) => /^[A-Z]{2}$/.test(code || '');
 const place = (code: string) => {
   try {
-    return /^[A-Z]{2}$/.test(code) ? new Intl.DisplayNames(['en'], { type: 'region' }).of(code) || code : 'Unknown';
+    return isCountry(code) ? new Intl.DisplayNames(['en'], { type: 'region' }).of(code) || code : 'Unknown';
   } catch {
     return 'Unknown';
   }
 };
+// Flag from the two-letter code. Windows has no flag pictures and shows the letters.
+const flag = (code: string) => (isCountry(code) ? String.fromCodePoint(...[...code].map((c) => 0x1f1a5 + c.charCodeAt(0))) : '🌐');
+const readable = (path: string) => {
+  try {
+    return decodeURIComponent(path.replace(/%[0-9a-f]?$/i, '')); // long ones are cut off mid-code
+  } catch {
+    return path;
+  }
+};
 
-const Card = ({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) => (
-  <Box background="neutral0" padding={5} hasRadius shadow="tableShadow">
-    <Typography variant="delta" tag="h2">
-      {title}
-    </Typography>
+type Tone = 'success' | 'warning' | 'danger';
+const Pill = ({ tone, children }: { tone: Tone; children: React.ReactNode }) => (
+  <Badge backgroundColor={`${tone}100`} textColor={`${tone}700`}>
+    {children}
+  </Badge>
+);
+
+const Grid = styled.div<{ $min: number }>`
+  display: grid;
+  gap: 20px;
+  grid-template-columns: repeat(auto-fit, minmax(min(${({ $min }) => $min}px, 100%), 1fr));
+`;
+const Tile = styled.div`
+  border: 1px solid ${({ theme }) => theme.colors.neutral150};
+  border-radius: 8px;
+  padding: 16px;
+  min-width: 0;
+`;
+const Round = styled.span`
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: ${({ theme }) => theme.colors.primary100};
+  color: ${({ theme }) => theme.colors.primary600};
+`;
+const IconRound = ({ icon: I }: { icon: Icon }) => (
+  <Round aria-hidden>
+    <I width="18px" height="18px" fill="currentColor" />
+  </Round>
+);
+
+const Card = ({ title, note, side, children }: { title: string; note?: string; side?: React.ReactNode; children: React.ReactNode }) => (
+  <Box background="neutral0" padding={5} hasRadius shadow="tableShadow" style={{ minWidth: 0 }}>
+    <Flex justifyContent="space-between" alignItems="flex-start" gap={4} wrap="wrap">
+      <Typography variant="delta" tag="h2">
+        {title}
+      </Typography>
+      {side}
+    </Flex>
     {note && (
       <Typography tag="p" textColor="neutral600">
         {note}
@@ -55,13 +137,207 @@ const Card = ({ title, note, children }: { title: string; note?: string; childre
   </Box>
 );
 
-const Figure = ({ value, label }: { value: string; label: string }) => (
-  <Box style={{ minWidth: 150 }}>
-    <Typography tag="p" variant="alpha">
-      {value}
-    </Typography>
-    <Typography textColor="neutral600">{label}</Typography>
+const Figure = ({ icon, value, label }: { icon: Icon; value: string; label: string }) => (
+  <Box background="neutral0" padding={4} hasRadius shadow="tableShadow">
+    <Flex gap={3} alignItems="center">
+      <IconRound icon={icon} />
+      <Box style={{ minWidth: 0 }}>
+        <Typography tag="p" variant="alpha">
+          {value}
+        </Typography>
+        <Typography textColor="neutral600">{label}</Typography>
+      </Box>
+    </Flex>
   </Box>
+);
+
+// ---- Charts: one colour, because each shows one thing.
+
+const Plot = styled.div`
+  position: relative;
+  height: 160px;
+  margin-left: 44px;
+  border-bottom: 1px solid ${({ theme }) => theme.colors.neutral300};
+`;
+const Line = styled.div`
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid ${({ theme }) => theme.colors.neutral150};
+  span {
+    position: absolute;
+    right: 100%;
+    top: -9px;
+    padding-right: 8px;
+    font-size: 12px;
+    line-height: 18px;
+    color: ${({ theme }) => theme.colors.neutral600};
+  }
+`;
+const Slots = styled.div`
+  position: absolute;
+  inset: 0;
+  display: flex;
+`;
+const Slot = styled.div`
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  i {
+    display: block;
+    width: calc(100% - 2px);
+    max-width: 24px;
+    border-radius: 4px 4px 0 0;
+    background: ${({ theme }) => theme.colors.primary600};
+  }
+  > div {
+    display: none;
+    position: absolute;
+    bottom: calc(100% + 4px);
+    z-index: 2;
+    white-space: nowrap;
+    padding: 6px 10px;
+    border-radius: 4px;
+    font-size: 12px;
+    pointer-events: none;
+    background: ${({ theme }) => theme.colors.neutral800};
+    color: ${({ theme }) => theme.colors.neutral0};
+  }
+  &:hover {
+    background: ${({ theme }) => theme.colors.neutral100};
+  }
+  &:hover i {
+    background: ${({ theme }) => theme.colors.primary500};
+  }
+  &:hover > div {
+    display: block;
+  }
+`;
+const Ticks = styled.div`
+  position: relative;
+  height: 24px;
+  margin-left: 44px;
+  font-size: 12px;
+  color: ${({ theme }) => theme.colors.neutral600};
+  span {
+    position: absolute;
+    top: 6px;
+    transform: translateX(-50%);
+    white-space: nowrap;
+  }
+`;
+
+type Range = 'day' | 'week';
+type Bar = { label: string; full: string; n: number };
+const HOUR = 3600;
+function bars(hours: [number, number][], range: Range, at: number): Bar[] {
+  const seen = new Map(hours);
+  if (range === 'day') {
+    const last = Math.floor(at / HOUR) * HOUR;
+    return Array.from({ length: 24 }, (_, i) => {
+      const t = last - (23 - i) * HOUR;
+      const d = new Date(t * 1000);
+      return { label: d.toLocaleTimeString('en-AU', { hour: 'numeric' }), full: `${d.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' })}, from ${d.toLocaleTimeString('en-AU', { hour: 'numeric' })}`, n: seen.get(t) || 0 };
+    });
+  }
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(at * 1000);
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() - (6 - i));
+    return d;
+  });
+  return days.map((d) => ({
+    label: d.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric' }),
+    full: d.toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'short' }),
+    n: hours.reduce((s, [t, v]) => s + (new Date(t * 1000).toDateString() === d.toDateString() ? v : 0), 0),
+  }));
+}
+// A round number at or above the tallest bar that halves cleanly.
+const ceiling = (max: number) => {
+  const p = 10 ** Math.floor(Math.log10(Math.max(max, 1)));
+  return Math.max(4, [1, 2, 4, 6, 8, 10].map((m) => m * p).find((v) => v >= max)!);
+};
+
+const Columns = ({ data, what }: { data: Bar[]; what: string }) => {
+  const top = ceiling(Math.max(...data.map((d) => d.n)));
+  const every = data.length > 7 ? 4 : 1;
+  return (
+    <>
+      <div role="img" aria-label={`${what}: ${count(data.reduce((s, d) => s + d.n, 0), 'in total', 'in total')}. The numbers are in the table below the chart.`}>
+        <Plot>
+          {[top, top / 2].map((v) => (
+            <Line key={v} style={{ bottom: `${(v / top) * 100}%` }}>
+              <span>{n(v)}</span>
+            </Line>
+          ))}
+          <Slots>
+            {data.map((d) => (
+              <Slot key={d.full}>
+                {d.n > 0 && <i style={{ height: `max(3px, ${(d.n / top) * 100}%)` }} />}
+                <div>
+                  <strong>{n(d.n)}</strong> · {d.full}
+                </div>
+              </Slot>
+            ))}
+          </Slots>
+        </Plot>
+        <Ticks>{data.map((d, i) => (data.length - 1 - i) % every === 0 && <span key={d.full} style={{ left: `${((i + 0.5) / data.length) * 100}%` }}>{d.label}</span>)}</Ticks>
+      </div>
+      <details style={{ marginTop: 8, fontSize: 13 }}>
+        <summary style={{ cursor: 'pointer', color: '#666687' }}>Show the numbers</summary>
+        <Table head={['When', what]} empty="Nothing recorded." rows={data.filter((d) => d.n).map((d) => [d.full, n(d.n)])} />
+      </details>
+    </>
+  );
+};
+
+const Track = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  i {
+    display: block;
+    height: 12px;
+    border-radius: 0 4px 4px 0;
+    background: ${({ theme }) => theme.colors.primary600};
+  }
+`;
+const Rows = ({ rows, empty }: { rows: { key: string; label: React.ReactNode; note?: string; n: number }[]; empty: string }) => {
+  const top = Math.max(1, ...rows.map((r) => r.n));
+  if (!rows.length) return <Typography textColor="neutral600">{empty}</Typography>;
+  return (
+    <Flex tag="ul" direction="column" alignItems="stretch" gap={3} style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+      {rows.map((r) => (
+        <li key={r.key}>
+          <Flex justifyContent="space-between" gap={3}>
+            <Typography style={{ overflowWrap: 'anywhere' }}>{r.label}</Typography>
+            {r.note && (
+              <Typography variant="pi" textColor="neutral600" style={{ textAlign: 'right' }}>
+                {r.note}
+              </Typography>
+            )}
+          </Flex>
+          <Track>
+            <i style={{ width: `calc((100% - 64px) * ${r.n / top})`, minWidth: 3 }} />
+            <Typography variant="pi" fontWeight="bold">
+              {n(r.n)}
+            </Typography>
+          </Track>
+        </li>
+      ))}
+    </Flex>
+  );
+};
+const Country = ({ code }: { code: string }) => (
+  <>
+    <span aria-hidden style={{ fontSize: 18, marginRight: 8, verticalAlign: '-2px' }}>
+      {flag(code)}
+    </span>
+    {place(code)}
+  </>
 );
 
 const Table = ({ head, rows, empty }: { head: string[]; rows: React.ReactNode[][]; empty: string }) =>
@@ -71,7 +347,7 @@ const Table = ({ head, rows, empty }: { head: string[]; rows: React.ReactNode[][
         <thead>
           <tr>
             {head.map((h) => (
-              <th key={h} style={{ textAlign: 'left', padding: '8px 12px 8px 0', borderBottom: '1px solid #dcdce4', color: '#666687', fontWeight: 600 }}>
+              <th key={h} style={{ textAlign: 'left', padding: '8px 16px 8px 0', borderBottom: '1px solid #dcdce4', color: '#666687', fontWeight: 600, whiteSpace: 'nowrap' }}>
                 {h}
               </th>
             ))}
@@ -81,7 +357,7 @@ const Table = ({ head, rows, empty }: { head: string[]; rows: React.ReactNode[][
           {rows.map((r, i) => (
             <tr key={i}>
               {r.map((c, j) => (
-                <td key={j} style={{ padding: '8px 12px 8px 0', borderBottom: '1px solid #f0f0f5', overflowWrap: 'anywhere', verticalAlign: 'top' }}>
+                <td key={j} style={{ padding: '10px 16px 10px 0', borderBottom: '1px solid #f0f0f5', verticalAlign: 'top' }}>
                   {c}
                 </td>
               ))}
@@ -94,16 +370,58 @@ const Table = ({ head, rows, empty }: { head: string[]; rows: React.ReactNode[][
     <Typography textColor="neutral600">{empty}</Typography>
   );
 
+// ---- Diagnosis: what happened, how it ended, and whether anyone needs to act.
+
+function verdict(k: Kind): { tone: Tone; label: string; advice: string } {
+  if (k.check && k.results.error) return { tone: 'danger', label: 'Look into this', advice: 'At least one made the site show an error. Ask your developer to check it.' };
+  if (k.check) return { tone: 'warning', label: 'Worth a check', advice: `In the last 24 hours, ${count(k.check, 'attempt')} got a page back or had no clear result. That is usually an ordinary page, or a real reader flagged by mistake, but have it looked at.` };
+  return { tone: 'success', label: 'No action needed', advice: k.results.answered || k.results.error || k.results.unknown ? 'Nothing new in the last 24 hours.' : 'None of these got through.' };
+}
+const Diagnosis = ({ k }: { k: Kind }) => {
+  const info = KINDS[k.kind] || KINDS.other;
+  const v = verdict(k);
+  const ended = (Object.entries(k.results) as [Result, number][]).sort((a, b) => b[1] - a[1]).map(([r, c]) => `${n(c)} ${RESULTS[r]?.ended || r}`);
+  return (
+    <Tile>
+      <Flex gap={3} alignItems="flex-start">
+        <IconRound icon={info.icon} />
+        <Box flex="1" style={{ minWidth: 0 }}>
+          <Flex justifyContent="space-between" gap={3} wrap="wrap">
+            <Typography variant="omega" fontWeight="bold" tag="h3">
+              {info.title}
+            </Typography>
+            <Pill tone={v.tone}>{v.label}</Pill>
+          </Flex>
+          <Typography tag="p" style={{ paddingTop: 4 }}>
+            {info.about}
+          </Typography>
+          <Typography tag="p" style={{ paddingTop: 8 }}>
+            <strong>How it ended:</strong> {ended.join(', ')}. {v.advice}
+          </Typography>
+          <Typography tag="p" variant="pi" textColor="neutral600" style={{ paddingTop: 8 }}>
+            {count(k.n, 'attempt')} from {count(k.ips, 'address', 'addresses')} · {k.countries.map((c) => `${flag(c)} ${place(c)}`).join('  ')} · last seen {when(k.last)}
+          </Typography>
+        </Box>
+      </Flex>
+    </Tile>
+  );
+};
+
+const FIRST = 10;
+
 const Security = () => {
   const { get } = useFetchClient();
   const [report, setReport] = useState<Report | null>(null);
   const [state, setState] = useState<'loading' | 'ok' | 'none' | 'forbidden' | 'failed'>('loading');
+  const [range, setRange] = useState<Range>('day');
+  const [all, setAll] = useState(false);
 
   const load = useCallback(() => {
     get<{ report: Report | null }>('/hl-security')
       .then(({ data }) => {
-        setReport(data.report);
-        setState(data.report ? 'ok' : 'none');
+        const ready = !!data.report && !!data.report.anubis?.hours; // an older report has no charts
+        setReport(ready ? data.report : null);
+        setState(ready ? 'ok' : 'none');
       })
       .catch((e: any) => setState(e?.response?.status === 403 || e?.status === 403 ? 'forbidden' : 'failed'));
   }, [get]);
@@ -114,18 +432,26 @@ const Security = () => {
   }, [load]);
 
   const r = report;
+  const sl = r?.safeline;
   const stale = !!r && Date.now() / 1000 - r.at > 15 * 60;
   const down = r ? r.layers.filter((l) => !l.ok) : [];
-  const watching = r?.safeline?.mode === 'watching';
-  const daySafeline = r?.safeline ? r.safeline.counts.reduce((s, c) => s + c.day, 0) : null;
+  const watching = sl?.mode === 'watching';
+  const check = sl ? sl.kinds.reduce((s, k) => s + k.check, 0) : 0;
+  const off = !!sl && !['watching', 'blocking'].includes(sl.mode);
 
-  const headline = !r
-    ? ''
+  const [tone, headline]: [Tone, string] = !r
+    ? ['success', '']
     : stale
-      ? `These figures stopped updating at ${when(r.at)}. Protection may still be running, but it needs checking.`
+      ? ['danger', `These figures stopped updating at ${when(r.at)}. Protection may still be running, but it needs checking.`]
       : down.length
-        ? `Needs attention: ${down.map((l) => LAYERS[l.id]?.[0] || l.id).join(', ')} not responding.`
-        : 'All protection is running.';
+        ? ['danger', `Needs attention: ${down.map((l) => LAYERS[l.id]?.[0] || l.id).join(', ')} not responding.`]
+        : r.problems.length
+          ? ['warning', `Protection is running, but some records could not be read: ${r.problems.join(', ')}.`]
+          : off
+            ? ['warning', 'SafeLine isn’t checking the site right now. The other layers are running.']
+            : check
+              ? ['warning', `All protection is running. ${count(check, 'attempt')} in the last 24 hours ${check === 1 ? 'is' : 'are'} worth a check: see the diagnosis below.`]
+              : ['success', 'All protection is running. Nothing needs your attention.'];
 
   return (
     <Main>
@@ -144,92 +470,161 @@ const Security = () => {
             {{ loading: 'Loading…', none: 'No security figures yet. They appear a few minutes after the server starts collecting them.', forbidden: 'Only Super Admins can see this page.', failed: 'Could not load the security figures. Try Refresh.', ok: '' }[state]}
           </Typography>
         ) : (
-          <Flex direction="column" alignItems="stretch" gap={5} style={{ maxWidth: 1100 }}>
-            <Box padding={4} hasRadius background={stale || down.length ? 'danger100' : 'success100'}>
-              <Typography fontWeight="bold" textColor={stale || down.length ? 'danger700' : 'success700'}>
+          <Flex direction="column" alignItems="stretch" gap={5} style={{ maxWidth: 1280 }}>
+            <Flex padding={4} gap={3} hasRadius background={`${tone}100`} color={`${tone}700`} role="status">
+              {tone === 'success' ? <CheckCircle width="20px" height="20px" fill="currentColor" aria-hidden /> : <WarningCircle width="20px" height="20px" fill="currentColor" aria-hidden />}
+              <Typography fontWeight="bold" textColor={`${tone}700`}>
                 {headline}
               </Typography>
-              {r.problems.length > 0 && (
-                <Typography tag="p" textColor="danger700">
-                  Could not read: {r.problems.join(', ')}.
-                </Typography>
-              )}
-            </Box>
+            </Flex>
 
-            <Card title="Last 24 hours">
-              <Flex gap={6} wrap="wrap" alignItems="flex-start">
-                <Figure value={daySafeline === null ? '–' : n(daySafeline)} label={watching ? 'Attack attempts recorded' : 'Attack attempts caught'} />
-                <Figure value={n(r.anubis.day.challenged)} label="Bot tests shown" />
-                <Figure value={n(r.anubis.day.refused)} label="Known bots refused" />
-                <Figure value={r.fail2ban ? n(r.fail2ban.day) : '–'} label="Password-guessing bans" />
-                <Figure value={n(r.failedLogins)} label="Failed newsroom sign-ins" />
-              </Flex>
-              {Date.now() / 1000 - r.anubis.from < 86400 && (
-                <Box paddingTop={3}>
-                  <Typography variant="pi" textColor="neutral600">
-                    Bot and sign-in counts began {when(r.anubis.from)}.
-                  </Typography>
-                </Box>
-              )}
-            </Card>
+            <section aria-label="Last 24 hours">
+              <Typography variant="sigma" textColor="neutral600" tag="h2" style={{ display: 'block', paddingBottom: 8 }}>
+                Last 24 hours
+              </Typography>
+              <Grid $min={180}>
+                <Figure icon={Shield} value={sl ? n(sl.day) : '–'} label="Attack attempts" />
+                <Figure icon={Eye} value={n(r.anubis.day.challenged)} label="Bot tests shown" />
+                <Figure icon={Lock} value={n(r.anubis.day.refused)} label="Known bots refused" />
+                <Figure icon={Key} value={r.fail2ban ? n(r.fail2ban.day) : '–'} label="Password-guessing bans" />
+                <Figure icon={User} value={n(r.failedLogins)} label="Failed newsroom sign-ins" />
+              </Grid>
+            </section>
 
-            <Card title="Protection">
-              <Table
-                head={['Layer', 'What it does', 'Status']}
-                empty=""
-                rows={r.layers.map((l) => [
-                  <strong key="n">{LAYERS[l.id]?.[0] || l.id}</strong>,
-                  LAYERS[l.id]?.[1] || '',
-                  <Badge key="s" backgroundColor={l.ok ? (l.mode && l.mode !== 'blocking' ? 'warning100' : 'success100') : 'danger100'} textColor={l.ok ? (l.mode && l.mode !== 'blocking' ? 'warning700' : 'success700') : 'danger700'}>
-                    {!l.ok ? 'Not responding' : l.mode === 'watching' ? 'Watching only' : l.mode === 'off' ? 'Switched off' : l.mode === 'unknown' ? 'Mode unknown' : 'Running'}
-                  </Badge>,
-                ])}
-              />
-              <Box paddingTop={3}>
-                <Typography variant="pi" textColor="neutral600">
-                  {r.backupAt ? `Last backup finished ${when(r.backupAt)}.` : 'No finished backup found.'}
-                </Typography>
-              </Box>
-            </Card>
-
-            <Card title="Attack attempts, last 7 days" note={watching ? 'SafeLine is only watching for now: it records these but does not stop them.' : undefined}>
-              {!r.safeline ? (
+            <Card
+              title="Diagnosis: attack attempts in the last 7 days"
+              note={
+                watching
+                  ? 'SafeLine is only watching for now, so it records these without stopping them itself. It covers the public site; the newsroom and the old WordPress pages have their own protection and aren’t listed here.'
+                  : 'SafeLine covers the public site. The newsroom and the old WordPress pages have their own protection and aren’t listed here.'
+              }
+            >
+              {!sl ? (
                 <Typography textColor="danger600">SafeLine’s records could not be read.</Typography>
+              ) : !sl.kinds.length ? (
+                <Typography textColor="neutral600">No attack attempts recorded.</Typography>
               ) : (
-                <Table
-                  head={['When', 'Attempt', 'From', 'Address', 'Aimed at', 'Result']}
-                  empty="Nothing recorded."
-                  rows={r.safeline.latest.map((e) => [when(e.at), attack(e.rule), place(e.country), e.ip, e.path, e.action === 1 ? 'Blocked' : 'Recorded only'])}
-                />
+                <Flex direction="column" alignItems="stretch" gap={3}>
+                  {sl.kinds.map((k) => (
+                    <Diagnosis key={k.kind} k={k} />
+                  ))}
+                  {sl.capped && (
+                    <Typography variant="pi" textColor="neutral600">
+                      There were {n(sl.week)} attempts in total. This covers the latest {n(sl.capped)}.
+                    </Typography>
+                  )}
+                </Flex>
               )}
             </Card>
 
-            <Card title="Bots, last 24 hours" note="Real readers with an up-to-date browser rarely see the test. Most automated visitors never finish it.">
-              <Flex gap={6} wrap="wrap" paddingBottom={4}>
-                <Figure value={n(r.anubis.day.challenged)} label="Tests shown" />
-                <Figure value={n(r.anubis.day.passed)} label="Tests passed" />
-                <Figure value={n(r.anubis.day.refused)} label="Refused outright" />
-              </Flex>
-              <Table head={['Refused because', 'Times']} empty="No bots refused outright." rows={r.anubis.rules.map((x) => [x.rule.replace(/^bot\//, '').replace(/[-_]/g, ' '), n(x.n)])} />
-              <Box paddingTop={4}>
-                <Table head={['Busiest addresses', 'Times tested or refused']} empty="None." rows={r.anubis.ips.map((x) => [x.ip, n(x.n)])} />
-              </Box>
+            <Card
+              title="Activity over time"
+              note={Date.now() / 1000 - r.anubis.from < 7 * 86400 ? `Counting began ${when(r.anubis.from)}.` : undefined}
+              side={
+                <Flex gap={2} role="group" aria-label="Time range">
+                  {(['day', 'week'] as Range[]).map((x) => (
+                    <Button key={x} size="S" variant={range === x ? 'default' : 'tertiary'} aria-pressed={range === x} onClick={() => setRange(x)}>
+                      {x === 'day' ? '24 hours' : '7 days'}
+                    </Button>
+                  ))}
+                </Flex>
+              }
+            >
+              <Grid $min={360}>
+                <div style={{ minWidth: 0 }}>
+                  <Typography fontWeight="bold" tag="h3" style={{ paddingBottom: 16 }}>
+                    Attack attempts
+                  </Typography>
+                  {sl ? <Columns data={bars(sl.hours, range, r.at)} what="Attack attempts" /> : <Typography textColor="danger600">Could not be read.</Typography>}
+                </div>
+                <div style={{ minWidth: 0 }}>
+                  <Typography fontWeight="bold" tag="h3" style={{ paddingBottom: 16 }}>
+                    Bots tested or refused
+                  </Typography>
+                  <Columns data={bars(r.anubis.hours, range, r.at)} what="Bots tested or refused" />
+                </div>
+              </Grid>
             </Card>
 
-            <Card title="Password guessing">
-              {!r.fail2ban ? (
-                <Typography textColor="danger600">Fail2ban’s records could not be read.</Typography>
+            <Grid $min={360}>
+              <Card title="Where attempts come from" note="Last 7 days. Attackers often hide behind other people’s servers, so the country is a guide only.">
+                <Rows empty="No attack attempts recorded." rows={(sl?.countries || []).map((c) => ({ key: c.country, label: <Country code={c.country} />, n: c.n }))} />
+              </Card>
+              <Card title="Addresses that tried most" note="Last 7 days, with the network each one belongs to.">
+                <Rows empty="No attack attempts recorded." rows={(sl?.addresses || []).map((a) => ({ key: a.ip, label: <><span aria-hidden>{flag(a.country)}</span> {a.ip}</>, note: a.owner || undefined, n: a.n }))} />
+              </Card>
+            </Grid>
+
+            <Card title="Latest attempts">
+              {!sl ? (
+                <Typography textColor="danger600">SafeLine’s records could not be read.</Typography>
               ) : (
                 <>
                   <Table
-                    head={['Watching', 'Wrong tries', 'Banned now', 'Bans in total']}
-                    empty="Nothing being watched."
-                    rows={r.fail2ban.jails.map((j) => [JAILS[j.name] || j.name, n(j.failed), n(j.banned), n(j.total)])}
+                    head={['When', 'What it was', 'From', 'Aimed at', 'Result']}
+                    empty="No attack attempts recorded."
+                    rows={sl.latest.slice(0, all ? undefined : FIRST).map((e) => {
+                      const path = readable(e.path);
+                      return [
+                        <span key="w" style={{ whiteSpace: 'nowrap' }}>{when(e.at)}</span>,
+                        (KINDS[e.kind] || KINDS.other).title,
+                        <span key="f"><Country code={e.country} /><br /><span style={{ color: '#666687', fontSize: 13 }}>{e.ip}</span></span>,
+                        <code key="p" title={path} style={{ fontSize: 13, overflowWrap: 'anywhere' }}>{path.length > 60 ? `${path.slice(0, 60)}…` : path}</code>,
+                        <Pill key="r" tone={RESULTS[e.result]?.tone || 'warning'}>{RESULTS[e.result]?.label || e.result}</Pill>,
+                      ];
+                    })}
                   />
-                  <Box paddingTop={4}>
-                    <Table head={['Banned in the last 24 hours', 'Address', 'When']} empty="No bans in the last 24 hours." rows={r.fail2ban.latest.map((b) => [JAILS[b.jail] || b.jail, b.ip, when(b.at)])} />
-                  </Box>
+                  {sl.latest.length > FIRST && (
+                    <Box paddingTop={4}>
+                      <Button variant="tertiary" onClick={() => setAll(!all)}>
+                        {all ? 'Show fewer' : `Show the latest ${sl.latest.length}`}
+                      </Button>
+                    </Box>
+                  )}
                 </>
+              )}
+            </Card>
+
+            <Card title="Protection layers" note={`Every visit to the public site passes through Cloudflare, SafeLine and Anubis, in that order. ${r.backupAt ? `Last backup finished ${when(r.backupAt)}.` : 'No finished backup found.'}`}>
+              <Grid $min={280}>
+                {r.layers.map((l) => {
+                  const [name, does, icon] = LAYERS[l.id] || [l.id, '', Shield];
+                  const t: Tone = !l.ok ? 'danger' : l.mode && l.mode !== 'blocking' ? 'warning' : 'success';
+                  return (
+                    <Tile key={l.id}>
+                      <Flex gap={3} alignItems="flex-start">
+                        <IconRound icon={icon} />
+                        <Box style={{ minWidth: 0 }}>
+                          <Flex gap={2} wrap="wrap">
+                            <Typography fontWeight="bold">{name}</Typography>
+                            <Pill tone={t}>{!l.ok ? 'Not responding' : l.mode === 'watching' ? 'Watching only' : l.mode === 'off' ? 'Switched off' : l.mode === 'unknown' ? 'Mode unknown' : 'Running'}</Pill>
+                          </Flex>
+                          <Typography textColor="neutral600">{does}</Typography>
+                        </Box>
+                      </Flex>
+                    </Tile>
+                  );
+                })}
+              </Grid>
+            </Card>
+
+            <Grid $min={360}>
+              <Card title="Bots refused outright" note={`Last 24 hours. Of ${count(r.anubis.day.challenged, 'bot test')} shown, ${n(r.anubis.day.passed)} ${r.anubis.day.passed === 1 ? 'was' : 'were'} passed.`}>
+                <Rows empty="No bots refused outright." rows={r.anubis.rules.map((x) => ({ key: x.rule, label: x.rule.replace(/^bot\//, '').replace(/[-_]/g, ' ').replace(/^./, (c) => c.toUpperCase()), n: x.n }))} />
+              </Card>
+              <Card title="Busiest bot addresses" note="Last 24 hours: times tested or refused.">
+                <Rows empty="None." rows={r.anubis.ips.map((x) => ({ key: x.ip, label: x.ip, n: x.n }))} />
+              </Card>
+            </Grid>
+
+            <Card title="Password guessing" note="These bans cover the server and the old WordPress sign-in only. Readers signing in to the site are never banned: 8 wrong passwords pauses that email for 15 minutes, and they can reset it straight away.">
+              {!r.fail2ban ? (
+                <Typography textColor="danger600">Fail2ban’s records could not be read.</Typography>
+              ) : (
+                <Grid $min={360}>
+                  <Table head={['Watching', 'Wrong tries', 'Banned now', 'Bans in total']} empty="Nothing being watched." rows={r.fail2ban.jails.map((j) => [JAILS[j.name] || j.name, n(j.failed), n(j.banned), n(j.total)])} />
+                  <Table head={['Latest bans', 'Address', 'When']} empty="No bans in the last 24 hours." rows={r.fail2ban.latest.slice(0, 8).map((b) => [JAILS[b.jail] || b.jail, b.ip, when(b.at)])} />
+                </Grid>
               )}
             </Card>
           </Flex>
