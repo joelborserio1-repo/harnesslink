@@ -1,5 +1,38 @@
 # Harnesslink Cutover Runbook
 
+> **Use this section (updated 23 Dec 2026).** Both sites run on the same
+> server, so the switch is a web-server change: no DNS, and undo takes about a
+> minute. Everything below "Original plan" is the earlier Rails/DNS plan, kept
+> for reference only.
+>
+> All commands run on the server, as root, in `/root/harnesslink`.
+>
+> **Before**
+> 1. `git pull --ff-only`
+> 2. `migration/cutover/switch.sh rehearse`: private copy on 127.0.0.1:8449.
+>    Test it with `curl --connect-to harnesslink.com:443:127.0.0.1:8449 https://harnesslink.com/...`
+> 3. `migration/cutover/switch.sh rehearse-stop`
+> 4. Everyone stops publishing in WordPress. Joel makes the go/no-go call.
+>
+> **Switch:** `migration/cutover/switch.sh go`. It saves the way back, takes a
+> last copy from WordPress (and stops if that fails), pauses the sync, turns on
+> production settings, then switches nginx.
+>
+> **Check:** `migration/route_checks.sh https://harnesslink.com`, no
+> `x-robots-tag` header, `/robots.txt` and `/sitemap_index.xml`, a story with a
+> photo, the newsroom login. Then resubmit the sitemap in Search Console.
+>
+> **Undo:** `migration/cutover/switch.sh back`. Stories published in the
+> newsroom after the switch are NOT copied into WordPress.
+>
+> **After the switch:** the newsroom stays at staging.harnesslink.com/cms/.
+> WordPress keeps running behind the site for old photos, /wp-admin,
+> /2026-wrapped and the old racing pages, so don't turn it off.
+
+---
+
+## Original plan (superseded)
+
 **Purpose:** move `harnesslink.com` from WordPress to the Rails + Next.js stack
 **without losing SEO.** This is the operational checklist for the DNS cutover.
 BUILD_V1 Step 10. Precedence rules in `docs/README.md` still apply.
