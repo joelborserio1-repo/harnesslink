@@ -59,6 +59,7 @@ export function PhotoSearch({ compact, actions }: { compact?: boolean; actions?:
         onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
           setQ(e.target.value);
           setPage(1);
+          setOpen(null);
         }}
       />
       <Typography variant="pi" textColor="neutral600">
@@ -67,12 +68,12 @@ export function PhotoSearch({ compact, actions }: { compact?: boolean; actions?:
 
       {open && (
         <Box background="neutral0" padding={compact ? 0 : 4} hasRadius shadow={compact ? undefined : 'tableShadow'}>
-          <Flex gap={4} alignItems="flex-start" wrap="wrap">
+          <Flex gap={compact ? 2 : 4} direction={compact ? 'column' : 'row'} alignItems={compact ? 'stretch' : 'flex-start'} wrap={compact ? 'nowrap' : 'wrap'}>
             <a href={open.url} target="_blank" rel="noreferrer" style={{ maxWidth: '100%' }}>
               <img src={open.thumb} alt={open.alt} style={{ maxWidth: compact ? '100%' : 360, maxHeight: 260, display: 'block' }} />
             </a>
             <Flex direction="column" alignItems="flex-start" gap={2} style={{ flex: 1, minWidth: compact ? 0 : 240 }}>
-              <Typography variant="delta">{label(open)}</Typography>
+              <Typography variant={compact ? 'omega' : 'delta'}>{label(open)}</Typography>
               <Typography variant="pi" textColor="neutral600">
                 {[open.width && open.height ? `${open.width} × ${open.height}` : '', date(open.uploadedAt)].filter(Boolean).join(' · ')}
               </Typography>

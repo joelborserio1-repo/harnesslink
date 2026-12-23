@@ -18,7 +18,7 @@ const absolute = (url: string) => (/^https?:\/\//.test(url) ? url : `${(window a
 // The archive search box in the Photos panel, if it's on the page.
 function focusArchiveSearch() {
   const input = Array.from(document.querySelectorAll('input')).find((el) =>
-    /search|horse|driver/i.test(el.getAttribute('placeholder') || el.getAttribute('aria-label') || '')
+    /search photos|horse, driver/i.test(el.getAttribute('placeholder') || el.getAttribute('aria-label') || '')
   ) as HTMLInputElement | undefined;
   if (input) {
     input.scrollIntoView({ behavior: 'smooth', block: 'center' });
