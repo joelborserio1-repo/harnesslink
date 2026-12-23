@@ -28,8 +28,8 @@ const LATEST = 6; // stories in the Latest News list
 export default async function HomePage() {
   const [{ articles }, slider, top4, h] = await Promise.all([
     listArticles(1, 48),
-    getTag("slider"), // as on the live site: the lead slider is the newest four stories tagged "Slider"
-    getCategory("top4"), // fallback if nothing is tagged
+    getTag("slider").catch(() => null), // as on the live site: the lead slider is the newest four stories tagged "Slider"
+    getCategory("top4").catch(() => null), // fallback if nothing is tagged
     headers(),
   ]);
 

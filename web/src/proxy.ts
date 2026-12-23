@@ -11,6 +11,18 @@ function withRobots(res: NextResponse): NextResponse {
   return res;
 }
 
+// Top-level story and page addresses, and everything under a section folder in
+// src/app. A new folder there needs adding here.
+const HAS_PAGE =
+  /^\/(?:[^/]*\/?|(?:ad|archive|category|contact-us|country|directory|driver|edition|fields|form-guide|horse|login|my-account|news|password-reset|podcasts|racing|register|results|runner-index|scratchings|search|subscribe|tag|the-insider|track|tracks|trainer|writers)\/.*|\d{4}\/.*)$/;
+
+function tryAgain(): NextResponse {
+  return new NextResponse(
+    `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="refresh" content="10"><title>One moment - Harnesslink</title><body style="font:18px/1.5 system-ui,sans-serif;text-align:center;padding:20vh 24px;color:#00205E"><h1>One moment</h1><p>We're having trouble loading this page. It will try again in a few seconds.</p></body></html>`,
+    { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "Retry-After": "30", "Cache-Control": "no-store" } }
+  );
+}
+
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
@@ -32,13 +44,17 @@ export async function proxy(req: NextRequest) {
   }
 
   // Enforce legacy → new 301s from the CMS's Redirect collection.
-  // Fails open: if the API is unreachable, the request proceeds.
+  // Fails open for addresses the site has a page for. Any other address can
+  // only be an old link to forward, so without an answer it gets "try again"
+  // (503), never a false "not found" that Google would act on.
+  let answered = false;
   try {
     const res = await fetch(
       `${STRAPI_URL}/api/redirects/resolve?path=${encodeURIComponent(pathname)}`,
       { cache: "no-store", signal: AbortSignal.timeout(1500) }
     );
     if (res.ok) {
+      answered = true;
       const data = (await res.json()) as { redirect: boolean; status?: number; location?: string };
       if (data.redirect && data.location) {
         const dest = data.location.startsWith("http")
@@ -48,8 +64,9 @@ export async function proxy(req: NextRequest) {
       }
     }
   } catch {
-    // fail open
+    // handled below
   }
+  if (!answered && !HAS_PAGE.test(pathname)) return withRobots(tryAgain());
 
   const headers = new Headers(req.headers);
   headers.set("x-invoked-path", pathname);

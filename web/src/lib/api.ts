@@ -323,6 +323,19 @@ async function strapi<T>(path: string, query: Query = {}, init?: RequestInit): P
   return fetchJson<T>(`${STRAPI_URL}/api${path}${qs ? `?${qs}` : ""}`, { headers, ...init });
 }
 
+// Looking up one page's own record. "The CMS answered: no such record" is null
+// (a real 404). "The CMS did not answer" throws, so the visitor and Google get
+// a temporary error (500, src/app/error.tsx) and never a false "not found".
+async function lookup<T>(path: string, query: Query = {}, init?: RequestInit): Promise<T | null> {
+  const qs = encode(query).join("&");
+  const headers: Record<string, string> = STRAPI_TOKEN ? { Authorization: `Bearer ${STRAPI_TOKEN}` } : {};
+  if (process.env.NEXT_PHASE === "phase-production-build") return null; // no CMS while building
+  const res = await fetch(`${STRAPI_URL}/api${path}${qs ? `?${qs}` : ""}`, { next: { revalidate: REVALIDATE }, headers, ...init });
+  if (res.ok) return (await res.json()) as T;
+  if (res.status >= 500 || res.status === 429) throw new Error(`CMS unavailable (${res.status}) for ${path}`);
+  return null;
+}
+
 type List<T> = { data: T[]; meta?: { pagination?: { total: number; page: number; pageSize: number } } };
 
 // Raw Strapi shapes (only the fields we read).
@@ -573,7 +586,7 @@ const draftInit = (draft: boolean): RequestInit | undefined =>
   draft ? { headers: previewHeaders(), cache: "no-store", next: undefined } : undefined;
 
 export async function getArticle(slug: string, { draft = false } = {}): Promise<ArticleFull | null> {
-  const data = await strapi<List<SArticle>>(draft ? "/preview/articles" : "/articles", {
+  const data = await lookup<List<SArticle>>(draft ? "/preview/articles" : "/articles", {
     filters: { slug: { $eq: slug } },
     populate: {
       featuredImage: { fields: IMAGE_FIELDS },
@@ -707,7 +720,7 @@ export async function listTracks(): Promise<TrackPage[]> {
 }
 
 export async function getTrack(slug: string): Promise<TrackPage | null> {
-  const data = await strapi<List<TrackPage>>("/tracks", {
+  const data = await lookup<List<TrackPage>>("/tracks", {
     filters: { slug: { $eq: slug } },
     populate: { starts: true, records: true, mainEvents: true },
     pagination: { pageSize: 1 },
@@ -745,7 +758,7 @@ export async function listCategories(): Promise<Category[]> {
 export const ARCHIVE_PAGE = 24;
 
 export async function getCategory(slug: string, page = 1) {
-  const data = await strapi<List<SCategory>>("/categories", {
+  const data = await lookup<List<SCategory>>("/categories", {
     fields: ["name", "slug", "kind"],
     filters: { slug: { $eq: slug } },
     pagination: { pageSize: 1 },
@@ -827,7 +840,7 @@ export async function searchArticles(q: string, page = 1) {
 }
 
 export async function getAuthor(slug: string, page = 1) {
-  const data = await strapi<List<SAuthor>>("/authors", {
+  const data = await lookup<List<SAuthor>>("/authors", {
     fields: ["name", "slug", "bio", "roleTitle"],
     filters: { slug: { $eq: slug } },
     pagination: { pageSize: 1 },
@@ -844,7 +857,7 @@ export async function getAuthor(slug: string, page = 1) {
 }
 
 export async function getTag(slug: string, page = 1) {
-  const data = await strapi<List<SRef>>("/tags", {
+  const data = await lookup<List<SRef>>("/tags", {
     fields: ["name", "slug"],
     filters: { slug: { $eq: slug } },
     pagination: { pageSize: 1 },
@@ -870,7 +883,7 @@ type SPage = {
 
 export async function getPage(path: string, { draft = false } = {}): Promise<StaticPage | null> {
   const clean = path.split("/").filter(Boolean).join("/");
-  const data = await strapi<List<SPage>>(draft ? "/preview/pages" : "/pages", {
+  const data = await lookup<List<SPage>>(draft ? "/preview/pages" : "/pages", {
     filters: { path: { $eq: clean } },
     populate: { seo: "*" },
     pagination: { pageSize: 1 },
@@ -1188,7 +1201,7 @@ const eventImage = (m: SEventMedia | undefined, alt = ""): EventImage =>
 export async function getEventPage(key: string, { byPath = false } = {}) {
   if (byPath ? !/^[a-z0-9][a-z0-9/-]*$/.test(key) : !/^[a-z0-9][a-z0-9-]*$/.test(key)) return null;
   const img = { fields: ["url", "width", "height", "alternativeText"] };
-  const data = await strapi<List<SEventPage>>("/event-pages", {
+  const data = await lookup<List<SEventPage>>("/event-pages", {
     filters: byPath ? { path: { $eq: key } } : { slug: { $eq: key } },
     populate: {
       logo: img,
@@ -1437,7 +1450,7 @@ export async function listInsiderEditions(): Promise<InsiderEditionSummary[]> {
 
 export async function getInsiderEdition(slug: string) {
   if (!/^[a-z0-9][a-z0-9-]*$/.test(slug)) return null;
-  const data = await strapi<List<SInsiderEdition>>("/insider-editions", {
+  const data = await lookup<List<SInsiderEdition>>("/insider-editions", {
     fields: ["slug", "title", "editionDate", "summary", "html", "updatedAt"],
     filters: { slug: { $eq: slug } },
     populate: { seo: "*" },
