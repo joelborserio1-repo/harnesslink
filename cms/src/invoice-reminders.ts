@@ -39,7 +39,6 @@ export function invoiceList(advertisers: Advertiser[], today: string) {
   const ending: { advertiser: string; ad: string; on: string }[] = [];
   const started: { advertiser: string; ad: string; on: string }[] = [];
   const finished: { advertiser: string; ad: string; on: string }[] = [];
-  const noFinish: string[] = [];
 
   for (const a of advertisers) {
     const ads = (a.ads || []).filter((x) => x.active).map((x) => ({ name: x.name, from: x.startsAt ? day(x.startsAt) : null, to: x.endsAt ? day(x.endsAt) : null }));
@@ -49,7 +48,6 @@ export function invoiceList(advertisers: Advertiser[], today: string) {
     for (const x of now) if (x.to?.slice(0, 7) === month) ending.push({ advertiser: a.name, ad: x.name, on: x.to });
     for (const x of ads) if (x.from?.slice(0, 7) === month) started.push({ advertiser: a.name, ad: x.name, on: x.from });
     for (const x of past) finished.push({ advertiser: a.name, ad: x.name, on: x.to! });
-    if (now.some((x) => !x.to)) noFinish.push(a.name);
 
     if (a.billing === 'Not invoiced') continue;
     if (!a.billing) {
@@ -60,7 +58,7 @@ export function invoiceList(advertisers: Advertiser[], today: string) {
       due.push(a); // one-off: stays on the list until it is marked as invoiced
     }
   }
-  return { month, due, unset, ending, started, finished, noFinish };
+  return { month, due, unset, ending, started, finished };
 }
 
 export function reminderEmail(list: ReturnType<typeof invoiceList>, admin: string) {
@@ -93,7 +91,6 @@ ${list.unset.length ? `${h('Billing not set up')}<p style="margin:0 0 6px">These
 ${list.ending.length ? h('Ads finishing this month') + dates(list.ending) : ''}
 ${list.started.length ? h('Ads starting this month') + dates(list.started) : ''}
 ${list.finished.length ? h('Ads that finished last month') + dates(list.finished) : ''}
-${list.noFinish.length ? `${h('Running with no finish date')}<p style="margin:0">${list.noFinish.map(esc).join(', ')}</p>` : ''}
 <p style="margin:28px 0 0;color:#777;font-size:13px">Sent to staff only on the 1st of each month. Advertisers are not emailed.</p></div>`;
   return { subject: `Invoices to send: ${monthName} (${list.due.length})`, html };
 }
