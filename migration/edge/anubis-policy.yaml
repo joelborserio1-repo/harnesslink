@@ -19,6 +19,15 @@ bots:
   - import: (data)/crawlers/huawei-cloud.yaml
   - import: (data)/crawlers/alibaba-cloud.yaml
   - import: (data)/bots/aggressive-brazilian-scrapers.yaml
+  # 23 Dec 2026: a scraper on ~1,600 addresses, all sending this one old browser
+  # version, asked for over 900 pages a minute and slowed the site for everyone.
+  # A real reader on it passes the check in about a second.
+  - name: chrome-142-scraper
+    action: CHALLENGE
+    expression: 'userAgent.contains("Intel Mac OS X 10_15_7") && userAgent.contains("Chrome/142.0.0.0")'
+    challenge:
+      algorithm: fast
+      difficulty: 4
   # Says it is Chrome but leaves out what every real Chrome sends. Anything that
   # openly says what it is (link previews, Google tools, monitors) is let past.
   - name: pretend-chrome

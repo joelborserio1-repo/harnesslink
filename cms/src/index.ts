@@ -87,6 +87,7 @@ const INDEXES: Array<[name: string, table: string, columns: string]> = [
   ['hl_up_users_reset_token', 'up_users', 'reset_password_token'],
   ['hl_articles_updated_at', 'articles', 'updated_at DESC'], // the dashboard's "waiting" and "last edited" lists
   ['hl_redirects_from_path', 'redirects', 'from_path'],
+  ['hl_missed_paths_path', 'missed_paths', 'path'], // looked up on every page not found; without it bots asking for missing pages stall the site
   ['hl_authors_slug', 'authors', 'slug'],
   ['hl_categories_slug', 'categories', 'slug'],
   ['hl_tags_slug', 'tags', 'slug'],
