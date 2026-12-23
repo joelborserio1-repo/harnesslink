@@ -25,7 +25,7 @@
 > **Undo:** `migration/cutover/switch.sh back`. Stories published in the
 > newsroom after the switch are NOT copied into WordPress.
 >
-> **After the switch:** the newsroom stays at staging.harnesslink.com/cms/.
+> **After the switch:** the newsroom is at harnesslink.com/cms/admin/ (already there before the switch; config: migration/cutover/hl-newsroom.inc).
 > WordPress keeps running behind the site for old photos, /wp-admin,
 > /2026-wrapped and the old racing pages, so don't turn it off.
 

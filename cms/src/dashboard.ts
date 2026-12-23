@@ -201,7 +201,6 @@ async function advertising(strapi: Core.Strapi) {
 
 const SITES = [
   ['Live site', 'https://harnesslink.com/'],
-  ['Staging site', 'https://staging.harnesslink.com/'],
   ['Racing admin', 'https://admin.harnesslink.com/login'],
   ['Social (Postiz)', 'https://social.harnesslink.com/auth/login'],
   ['Analytics (Matomo)', 'https://analytics.harnesslink.com/matomo.js'],

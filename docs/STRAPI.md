@@ -125,6 +125,6 @@ cd ../web && STRAPI_URL=http://127.0.0.1:1337 npm run dev
 
 ## Staging
 
-`https://staging.harnesslink.com/cms/admin` — Strapi in Docker (`cms` service),
+`https://harnesslink.com/cms/admin` — Strapi in Docker (`cms` service),
 proxied by nginx at `/cms/`. Its secrets are in `cms/.env` on the server (not in
 git). See `DEPLOY.md`.

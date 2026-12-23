@@ -111,9 +111,10 @@ go() {
   say "switching harnesslink.com"
   touch "$STATE/active"
   cp "$HERE/hl-wordpress-php.inc" /etc/nginx/hl-wordpress-php.inc
+  cp "$HERE/hl-newsroom.inc" /etc/nginx/hl-newsroom.inc
   cat "$HERE/harnesslink.com.conf" > "$AVAIL/harnesslink.com"
-  # Staging's public pages now send readers to the real site; the newsroom
-  # stays at staging.harnesslink.com/cms/.
+  # Staging's public pages now send readers to the real site. The newsroom is
+  # already at harnesslink.com/cms/; staging keeps only /cms/ media and API.
   python3 - "$AVAIL/staging.harnesslink.com" <<'PY'
 import re,sys
 p=sys.argv[1]; s=open(p).read()
