@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/HoverLink";
 import Flag, { type FlagCode } from "@/components/Flag";
 import type { MenuItem } from "@/lib/menu";
 

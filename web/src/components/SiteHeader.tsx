@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/HoverLink";
 import { cookies } from "next/headers";
 import HeaderNav, { HeaderSearch, MobileNav } from "@/components/header/HeaderNav";
 import { getMenu, headerMenu, type MenuItem } from "@/lib/menu";

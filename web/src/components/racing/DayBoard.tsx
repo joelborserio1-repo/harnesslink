@@ -1,5 +1,5 @@
 import MeetingIndex from "@/components/racing/MeetingIndex";
-import Link from "next/link";
+import Link from "@/components/HoverLink";
 import RacingBar from "@/components/racing/RacingBar";
 import { SkyIcon } from "@/components/analysis/RaceWeather";
 import { listTracks } from "@/lib/api";

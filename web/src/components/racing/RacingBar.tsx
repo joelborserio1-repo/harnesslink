@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/HoverLink";
 import Icon from "@/components/racing/icons";
 import { RACING_COUNTRIES } from "@/lib/countryPref";
 import { dayHref, dayLabel, type DayView } from "@/lib/racingLinks";

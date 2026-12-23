@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/HoverLink";
 import { searchArticles, searchDirectory } from "@/lib/api";
 import { searchRacing, type SearchTally } from "@/lib/harnesslink";
 import { dayLabel, horseHref, personHref, raceHref } from "@/lib/racingLinks";

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/HoverLink";
 import Icon from "@/components/racing/icons";
 import { getExpats, isRecent, isThisWeek } from "@/lib/expats";
 import { getSires, sireHref } from "@/lib/sires";

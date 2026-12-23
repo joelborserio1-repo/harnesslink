@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/HoverLink";
 import { useMemo, useState } from "react";
 import { Chevron, useDropdown } from "@/components/NavDropdown";
 

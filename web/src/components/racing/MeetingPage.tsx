@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/components/HoverLink";
 import FormToggle from "@/components/racing/FormToggle";
 import Silk from "@/components/racing/Silk";
 import RaceTabs, { type RaceTab } from "@/components/racing/RaceTabs";

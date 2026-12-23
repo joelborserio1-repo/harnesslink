@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/HoverLink";
 import Icon from "@/components/racing/icons";
 import type { TrackPage } from "@/lib/api";
 import { countdown, upcomingFeatures } from "@/lib/featureRaces";

@@ -74,26 +74,42 @@ async function authorsCannotPublish(strapi: Core.Strapi) {
   });
 }
 
-// Strapi gives a new field to Super Admins only. Editors also set "Insider only"
-// (Joel, 24 Dec 2026). Done once, so it can still be unticked under Settings > Roles.
-async function editorsSetInsiderOnly(strapi: Core.Strapi) {
+// Strapi gives a new story field to Super Admins only; these are for editors too
+// (Joel, 24 Dec 2026). Add a new field here to give it to them. Each is granted
+// once, so it can still be unticked under Settings > Roles.
+const EDITOR_FIELDS = ['insiderOnly', 'priority', 'poll', 'raceAnalysis', 'raceMap', 'runnerGuide', 'gallery', 'embed'];
+
+async function grantEditorFields(strapi: Core.Strapi) {
   const store = strapi.store({ type: 'plugin', name: 'harnesslink' });
-  if (await store.get({ key: 'editors_insider_only' })) return;
-  const editor = await strapi.db.query('admin::role').findOne({ where: { code: 'strapi-editor' } });
-  if (!editor) return;
-  const permissions = await strapi.db.query('admin::permission').findMany({
-    where: {
-      role: editor.id,
-      subject: 'api::article.article',
-      action: { $in: ['create', 'read', 'update'].map((a) => `plugin::content-manager.explorer.${a}`) },
-    },
-  });
-  for (const p of permissions) {
-    const fields: string[] | undefined = p.properties?.fields;
-    if (!fields || fields.includes('insiderOnly')) continue;
-    await strapi.db.query('admin::permission').update({ where: { id: p.id }, data: { properties: { ...p.properties, fields: [...fields, 'insiderOnly'] } } });
+  const granted = ((await store.get({ key: 'editor_fields' })) as string[] | null) ?? ((await store.get({ key: 'editors_insider_only' })) ? ['insiderOnly'] : []);
+  const wanted = EDITOR_FIELDS.filter((f) => !granted.includes(f));
+  if (!wanted.length) return;
+  const fieldsOf = async (code: string) => {
+    const role = await strapi.db.query('admin::role').findOne({ where: { code } });
+    return role
+      ? strapi.db.query('admin::permission').findMany({
+          where: {
+            role: role.id,
+            subject: 'api::article.article',
+            action: { $in: ['create', 'read', 'update'].map((a) => `plugin::content-manager.explorer.${a}`) },
+          },
+        })
+      : [];
+  };
+  const [admin, editor] = await Promise.all([fieldsOf('strapi-super-admin'), fieldsOf('strapi-editor')]);
+  let done = 0;
+  for (const p of editor) {
+    // Super Admins hold every field, with a component's parts spelled out ("poll.question").
+    const all: string[] = admin.find((a: any) => a.action === p.action)?.properties?.fields ?? [];
+    const add = all.filter((f) => wanted.includes(f.split('.')[0]));
+    if (!add.length || !p.properties?.fields) continue;
+    await strapi.db.query('admin::permission').update({
+      where: { id: p.id },
+      data: { properties: { ...p.properties, fields: [...new Set([...p.properties.fields, ...add])] } },
+    });
+    done++;
   }
-  await store.set({ key: 'editors_insider_only', value: true });
+  if (done) await store.set({ key: 'editor_fields', value: [...granted, ...wanted] });
 }
 
 // Indexes Strapi doesn't create on its own. With 64,000+ stories, lookups by
@@ -281,7 +297,7 @@ export default {
     await backfillUploads(strapi);
     await grantPublicRead(strapi);
     await authorsCannotPublish(strapi);
-    await editorsSetInsiderOnly(strapi);
+    await grantEditorFields(strapi);
     await linkAdvertisers(strapi);
     await applyEditorLayouts(strapi);
     await applyPluginSettings(strapi);

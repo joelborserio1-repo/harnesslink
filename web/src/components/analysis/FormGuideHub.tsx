@@ -1,7 +1,7 @@
 "use client";
 
 import { racingLive } from "@/lib/racing";
-import Link from "next/link";
+import Link from "@/components/HoverLink";
 import { useEffect, useMemo, useState } from "react";
 import type { FormGuideBest, FormGuideCard, FormGuidePick, FormGuideRace } from "@/lib/api";
 import { money, ordinal, raceTitle, type Live } from "@/lib/analysis";

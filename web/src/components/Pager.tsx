@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/HoverLink";
 import { pageCount, pagePath } from "@/lib/paging";
 
 // Newer / older links under a story list, at WordPress's /page/N/ addresses.

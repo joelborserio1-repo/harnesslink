@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/HoverLink";
 import RacingBar from "@/components/racing/RacingBar";
 import Icon from "@/components/racing/icons";
 import { byNumber, meetingHref, nameCase, stateOf } from "@/components/racing/board";

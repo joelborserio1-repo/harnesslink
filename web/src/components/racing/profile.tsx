@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/HoverLink";
 import type { ReactNode } from "react";
 import type { RunLine } from "@/lib/harnesslink";
 

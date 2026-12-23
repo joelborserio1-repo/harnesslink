@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/HoverLink";
 import { meetingHref, nameCase } from "@/components/racing/board";
 import { horseHref, ordinal, personHref, type RacingView } from "@/lib/racingLinks";
 import type { Meeting, RaceDetail } from "@/lib/harnesslink";

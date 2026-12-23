@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/HoverLink";
 import { FOOTER_COUNTRIES, countryHref } from "@/lib/countries";
 import SocialLinks from "@/components/SocialLinks";
 import { getMenu } from "@/lib/menu";

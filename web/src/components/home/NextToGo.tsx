@@ -1,7 +1,7 @@
 "use client";
 
 import { racingLive } from "@/lib/racing";
-import Link from "next/link";
+import Link from "@/components/HoverLink";
 import { useEffect, useState, type ReactNode } from "react";
 import { raceHref } from "@/lib/racingLinks";
 import type { BoardRace, RaceBoard } from "@/lib/harnesslink";
