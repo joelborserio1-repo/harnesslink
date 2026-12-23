@@ -81,7 +81,11 @@ go() {
   docker compose exec -T db pg_dump -U harnesslink -Fc harnesslink_cms </dev/null > "$STATE/cms-before-$(date +%Y%m%d-%H%M).dump"
 
   say "last copy of stories, photos and readers from WordPress"
+  # The 10-minute sync may be mid-run (it holds this lock, and ours would skip).
+  flock -w 600 /root/harnesslink-backups/sync/lock true
+  before=$(cat /root/harnesslink-backups/sync/last-sync 2>/dev/null || true)
   migration/sync_from_wordpress.sh nightly
+  [ "$(cat /root/harnesslink-backups/sync/last-sync)" != "$before" ] || { say "the last copy did not finish; nothing switched, run this again"; exit 1; }
   for c in ltf cm; do
     n=$(wp_ post meta get 2407748 "hl_poll_count_$c")
     [[ "$n" =~ ^[0-9]+$ ]] && psql_ -qc "update hl_poll_votes set votes = greatest(votes, $n) where document_id = 'a6fz90qh6km8nc5q5plni22e' and choice = '$c'"
