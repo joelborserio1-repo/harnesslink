@@ -35,12 +35,14 @@ const SocialPosts = () => {
   const [results, setResults] = useState<{ ok: boolean; text: string }[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
   const [posts, setPosts] = useState<Post[] | null>(null);
+  const [postiz, setPostiz] = useState<string | null>(null);
   const [postsNote, setPostsNote] = useState<string | null>(null);
 
   const loadPosts = useCallback(() => {
-    get<{ posts: Post[] }>('/hl-social-posts')
+    get<{ posts: Post[]; postiz: string | null }>('/hl-social-posts')
       .then(({ data }) => {
         setPosts(data.posts);
+        setPostiz(data.postiz);
         setPostsNote(null);
       })
       .catch((e: any) => setPostsNote(e?.response?.status === 403 || e?.status === 403 ? 'Editors can see scheduled posts here.' : errorOf(e, 'Could not load the scheduled posts.')));
@@ -257,6 +259,11 @@ const SocialPosts = () => {
               Coming up
             </Typography>
             {postsNote ? <Typography>{postsNote}</Typography> : !posts ? <Typography>Loading…</Typography> : upcoming.length ? <Box>{rows(upcoming)}</Box> : <Typography textColor="neutral600">Nothing scheduled.</Typography>}
+            {postiz && (
+              <Link href={`${postiz}/launches`} isExternal>
+                Connect accounts, or change a scheduled post, in Postiz
+              </Link>
+            )}
             {recent.length > 0 && (
               <>
                 <Typography variant="delta" tag="h2">

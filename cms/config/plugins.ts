@@ -118,13 +118,17 @@ const config = ({ env }: Core.Config.Shared.ConfigParams): Core.Config.Plugin =>
         entriesQuery: {
           limit: 1000,
           status: 'published',
-          fields: ['title', 'slug', 'subtitle', 'excerpt', 'publishDate', 'publishedAt'],
+          fields: ['title', 'slug', 'subtitle', 'excerpt', 'publishDate', 'publishedAt', 'insiderOnly'],
           populate: {
             authors: { fields: ['name', 'slug'] },
             primaryCategory: { fields: ['name', 'slug'] },
             featuredImage: { fields: ['url', 'formats'] },
             legacyImage: true,
           },
+        },
+        // "Insider only" stories stay out of search (switching it on removes them).
+        filterEntry({ entry }: { entry: Record<string, any> }) {
+          return entry.insiderOnly !== true;
         },
         transformEntry({ entry }: { entry: Record<string, any> }) {
           const img = entry.featuredImage;

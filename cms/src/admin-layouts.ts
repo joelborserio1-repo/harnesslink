@@ -18,14 +18,14 @@ type Layout = {
   fields: Record<string, FieldMeta>;
 };
 
-export const LAYOUT_VERSION = '2026-12-23.1';
+export const LAYOUT_VERSION = '2026-12-23.2';
 
 const SEO_HELP = 'Search and social-media title/description. Leave blank to use the headline and standfirst.';
 
 export const LAYOUTS: Layout[] = [
   {
     uid: 'api::article.article',
-    list: ['title', 'priority', 'primaryCategory', 'authors', 'publishDate'],
+    list: ['title', 'priority', 'insiderOnly', 'primaryCategory', 'authors', 'publishDate'],
     sortBy: 'publishDate',
     sortOrder: 'DESC',
     pageSize: 20,
@@ -42,7 +42,7 @@ export const LAYOUTS: Layout[] = [
       [['featuredImage', 6], ['authors', 6]],
       [['legacyImage', 12]],
       [['primaryCategory', 6], ['categories', 6]],
-      [['priority', 6]],
+      [['priority', 6], ['insiderOnly', 6]],
       [['tags', 12]],
       [['publishDate', 6], ['modifiedDate', 6]],
       [['seo', 12]],
@@ -53,6 +53,7 @@ export const LAYOUTS: Layout[] = [
     ],
     fields: {
       title: { label: 'Headline' },
+      insiderOnly: { label: 'Insider only', description: 'On = published, but only people with the link can open it. Kept off the home page, sections, writer pages, search, feeds and Google.' },
       subtitle: { label: 'Subheading', description: 'Optional line under the headline.' },
       excerpt: { label: 'Standfirst / summary', description: 'One or two sentences for story cards, search and social shares. Leave empty to use the start of the story.' },
       slug: { label: 'URL', description: 'The story lives at harnesslink.com/<this>/. Never change it after publishing.' },

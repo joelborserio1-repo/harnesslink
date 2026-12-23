@@ -231,12 +231,13 @@ export function registerSocialRoutes(strapi: Core.Strapi) {
         config: { policies },
         handler: async (ctx: any) => {
           if (!canPublish(ctx)) return ctx.forbidden();
-          if (!configured()) return (ctx.body = { posts: [] });
+          if (!configured()) return (ctx.body = { posts: [], postiz: null });
           const now = Date.now();
           try {
             const res = await postiz(`/posts?${new URLSearchParams({ startDate: new Date(now - 7 * 86400_000).toISOString(), endDate: new Date(now + 60 * 86400_000).toISOString() })}`);
             const list: any[] = (Array.isArray(res) ? res : res?.posts || []).filter((p: any) => !p.deletedAt);
             ctx.body = {
+              postiz: base(),
               posts: list.map((p) => ({
                 id: p.id,
                 at: p.publishDate,

@@ -611,6 +611,7 @@ export interface ApiArticleArticle extends Struct.CollectionTypeSchema {
     featuredImage: Schema.Attribute.Media<'images'>;
     gallery: Schema.Attribute.Media<'images', true>;
     importFlags: Schema.Attribute.JSON;
+    insiderOnly: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     legacyImage: Schema.Attribute.Component<'shared.legacy-image', false>;
     legacyUrl: Schema.Attribute.String & Schema.Attribute.Unique;
     legacyWpId: Schema.Attribute.BigInteger & Schema.Attribute.Unique;

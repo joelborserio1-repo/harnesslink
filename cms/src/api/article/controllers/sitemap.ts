@@ -3,6 +3,9 @@ import type { Context } from 'koa';
 
 const MAX_PER_PAGE = 10_000;
 
+// Stories marked "Insider only" open by link but are never listed anywhere.
+const listed = (column: string) => (q: any) => q.whereNull(column).orWhere(column, false);
+
 export default ({ strapi }: { strapi: Core.Strapi }) => ({
   // GET /api/sitemap/articles?page=1&perPage=10000[&since=ISO]
   // → { total, articles: [{ slug, title, publishDate, lastmod }] }, oldest first
@@ -14,7 +17,7 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
     const since = ctx.query.since ? new Date(String(ctx.query.since)) : null;
 
     // Republished partner stories canonicalise to the partner, so they stay out.
-    const live = db('articles').whereNotNull('published_at').whereNull('syndication_url');
+    const live = db('articles').whereNotNull('published_at').whereNull('syndication_url').where(listed('insider_only'));
     if (since && !Number.isNaN(since.getTime())) live.where('publish_date', '>=', since.toISOString());
 
     const [{ count }] = await live.clone().count({ count: '*' });
@@ -52,12 +55,14 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
       .join('articles_authors_lnk as l', 'l.author_id', 'a.id')
       .join('articles as ar', 'ar.id', 'l.article_id')
       .whereNotNull('ar.published_at')
+      .where(listed('ar.insider_only'))
       .distinct('a.slug')
       .orderBy('a.slug');
     const tags = await db('tags as t')
       .join('articles_tags_lnk as l', 'l.tag_id', 't.id')
       .join('articles as ar', 'ar.id', 'l.article_id')
       .whereNotNull('ar.published_at')
+      .where(listed('ar.insider_only'))
       .distinct('t.slug')
       .orderBy('t.slug');
 

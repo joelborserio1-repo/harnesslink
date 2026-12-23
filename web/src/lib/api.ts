@@ -385,6 +385,7 @@ type SArticle = {
   seo?: SSeo;
   embed?: string | { oembed?: { html?: string } } | null;
   syndicationUrl?: string | null;
+  insiderOnly?: boolean | null;
   raceAnalysis?: RaceAnalysis | null;
   runnerGuide?: SRunnerGuide | null;
   raceMap?: SRaceMap | null;
@@ -489,13 +490,16 @@ export const articlePath = (slug: string) =>
   isFormGuide(slug) ? `/form-guide/${slug.slice(FORM_GUIDE_PREFIX.length)}/` : `/${slug}/`;
 // Five to ten cards a day would bury the news, so story lists leave them out;
 // they are listed on /form-guide/.
-const NOT_FORM_GUIDE = { $not: { slug: { $startsWith: FORM_GUIDE_PREFIX } } };
+// Stories marked "Insider only" in the CMS open by link but are never listed.
+const LISTED: Query = {
+  $and: [{ $not: { slug: { $startsWith: FORM_GUIDE_PREFIX } } }, { $or: [{ insiderOnly: { $null: true } }, { insiderOnly: { $eq: false } }] }],
+};
 
 async function articleList(filters: Query | undefined, page: number, perPage: number) {
   const data = await strapi<List<SArticle>>("/articles", {
     ...SUMMARY_QUERY,
     ...NEWEST,
-    filters: filters ? { $and: [filters, NOT_FORM_GUIDE] } : NOT_FORM_GUIDE,
+    filters: filters ? { $and: [filters, LISTED] } : LISTED,
     pagination: { page, pageSize: perPage },
   });
   return {
@@ -650,7 +654,7 @@ export async function getArticle(slug: string, { draft = false } = {}): Promise<
       title: seo.metaTitle || `${a.title} - Harnesslink`,
       description: seo.metaDescription ?? a.excerpt ?? null,
       canonical_url: canonical,
-      robots: seo.robots || "index,follow",
+      robots: a.insiderOnly ? "noindex,nofollow" : seo.robots || "index,follow",
       og_title: seo.ogTitle || seo.metaTitle || a.title,
       og_description: seo.ogDescription || seo.metaDescription || null,
       twitter_title: seo.twitterTitle ?? null,
@@ -733,7 +737,7 @@ export async function getTrack(slug: string): Promise<TrackPage | null> {
 async function neighbour(slug: string, published: string, direction: "older" | "newer") {
   const data = await strapi<List<SArticle>>("/articles", {
     fields: ["title", "slug"],
-    filters: { $and: [{ slug: { $ne: slug }, publishDate: direction === "older" ? { $lt: published } : { $gt: published } }, NOT_FORM_GUIDE] },
+    filters: { $and: [{ slug: { $ne: slug }, publishDate: direction === "older" ? { $lt: published } : { $gt: published } }, LISTED] },
     sort: [direction === "older" ? "publishDate:desc" : "publishDate:asc"],
     pagination: { pageSize: 1 },
   });
