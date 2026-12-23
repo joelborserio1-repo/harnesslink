@@ -1,4 +1,5 @@
 import type { Core } from '@strapi/strapi';
+import { registerStorySearchRoutes } from './story-search';
 import { LAYOUTS, LAYOUT_VERSION } from './admin-layouts';
 import { fillRunnerGuide } from './runner-guide';
 import { draftRaceMap, fillRaceMap, mapDrafterSaving } from './race-map';
@@ -71,6 +72,28 @@ async function authorsCannotPublish(strapi: Core.Strapi) {
       subject: { $in: ['api::article.article', 'api::page.page'] },
     },
   });
+}
+
+// Strapi gives a new field to Super Admins only. Editors also set "Insider only"
+// (Joel, 24 Dec 2026). Done once, so it can still be unticked under Settings > Roles.
+async function editorsSetInsiderOnly(strapi: Core.Strapi) {
+  const store = strapi.store({ type: 'plugin', name: 'harnesslink' });
+  if (await store.get({ key: 'editors_insider_only' })) return;
+  const editor = await strapi.db.query('admin::role').findOne({ where: { code: 'strapi-editor' } });
+  if (!editor) return;
+  const permissions = await strapi.db.query('admin::permission').findMany({
+    where: {
+      role: editor.id,
+      subject: 'api::article.article',
+      action: { $in: ['create', 'read', 'update'].map((a) => `plugin::content-manager.explorer.${a}`) },
+    },
+  });
+  for (const p of permissions) {
+    const fields: string[] | undefined = p.properties?.fields;
+    if (!fields || fields.includes('insiderOnly')) continue;
+    await strapi.db.query('admin::permission').update({ where: { id: p.id }, data: { properties: { ...p.properties, fields: [...fields, 'insiderOnly'] } } });
+  }
+  await store.set({ key: 'editors_insider_only', value: true });
 }
 
 // Indexes Strapi doesn't create on its own. With 64,000+ stories, lookups by
@@ -242,6 +265,7 @@ export default {
     registerRaceAnalysisRoutes(strapi);
     registerStoryBuilderRoutes(strapi);
     registerPhotoRoutes(strapi);
+    registerStorySearchRoutes(strapi);
     registerSecurityRoutes(strapi);
   },
 
@@ -257,6 +281,7 @@ export default {
     await backfillUploads(strapi);
     await grantPublicRead(strapi);
     await authorsCannotPublish(strapi);
+    await editorsSetInsiderOnly(strapi);
     await linkAdvertisers(strapi);
     await applyEditorLayouts(strapi);
     await applyPluginSettings(strapi);

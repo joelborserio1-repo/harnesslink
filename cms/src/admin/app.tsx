@@ -1,5 +1,5 @@
 import type { StrapiApp } from '@strapi/strapi/admin';
-import { ChartPie, Clock, TrendUp, Lightning, Discuss, Feather, Monitor, PresentationChart, Calendar, Images, Plus, Shield } from '@strapi/icons';
+import { ChartPie, Clock, TrendUp, Lightning, Discuss, Feather, Monitor, PresentationChart, Calendar, Images, Plus, Search, Shield } from '@strapi/icons';
 import { lightTheme } from '@strapi/design-system';
 import mark from './extensions/hl-mark.svg';
 import RevisionsPanel from './RevisionsPanel';
@@ -65,6 +65,16 @@ export default {
       permissions: [{ action: 'plugin::content-manager.explorer.create', subject: 'api::article.article' }],
       position: 0,
     });
+    // Any story, drafts included, by headline, writer or link; one click to edit
+    // (./FindStory, src/story-search.ts).
+    app.addMenuLink({
+      to: 'find-story',
+      icon: Search,
+      intlLabel: { id: 'hl.findstory.menu', defaultMessage: 'Find a story' },
+      Component: () => import('./FindStory'),
+      permissions: [{ action: 'plugin::content-manager.explorer.read', subject: 'api::article.article' }],
+      position: 1,
+    });
     // Every photo from the old site, searchable (src/photos.ts).
     app.addMenuLink({
       to: 'photo-archive',
@@ -112,6 +122,13 @@ export default {
       position: 9,
     });
     app.widgets.register([
+      {
+        id: 'hl-find-story',
+        icon: Search,
+        title: { id: 'hl.dashboard.findstory', defaultMessage: 'Find a story' },
+        component: async () => (await import('./FindStory')).FindStoryWidget,
+        permissions: [{ action: 'plugin::content-manager.explorer.read', subject: 'api::article.article' }],
+      },
       {
         id: 'hl-newsroom',
         icon: Feather,
@@ -166,6 +183,8 @@ export default {
         roles: EDITORS,
       },
     ]);
+    // The home screen lists boxes in this order; "Find a story" goes above Strapi's own.
+    app.widgets.register((all) => [...all].sort((a, b) => Number(b.id === 'hl-find-story') - Number(a.id === 'hl-find-story')));
   },
   bootstrap(app: StrapiApp) {
     // Edit-view side panels: on stories, "Photos" (archive search and upload),
