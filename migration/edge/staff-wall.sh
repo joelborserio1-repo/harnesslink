@@ -17,7 +17,7 @@ restore() { for h in $hosts; do cp -p "$keep/$h.before-wall" "/etc/nginx/sites-a
 case "${1:-}" in
   add)
     name="${2:-}"
-    [[ "$name" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "Give a name with no spaces, e.g. staff-wall.sh add joel"; exit 1; }
+    [[ "$name" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "Give a name with no spaces, e.g. staff-wall.sh add admin"; exit 1; }
     read -rsp "Password for $name (12 or more characters): " p1; echo
     read -rsp "Same again: " p2; echo
     [ "$p1" = "$p2" ] || { echo "Those didn't match. Nothing changed."; exit 1; }
