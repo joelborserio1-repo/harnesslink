@@ -541,6 +541,11 @@ export async function listArticles(page = 1, perPage = 12) {
   return { articles, total, page };
 }
 
+// Stories published between two moments (the /2026/12/22/ date archives).
+export async function listArticlesBetween(from: string, to: string, page = 1) {
+  return articleList({ publishDate: { $gte: from, $lt: to } }, page, ARCHIVE_PAGE);
+}
+
 // The Story editor saves pasted videos as <oembed url="…">, which browsers
 // ignore: YouTube and Vimeo become players, anything else a plain link.
 function videoPlayer(url: string): string {
@@ -736,7 +741,10 @@ export async function listCategories(): Promise<Category[]> {
   return (data?.data || []).map((c) => ({ name: c.name, slug: c.slug, kind: c.kind, url: `/category/${c.slug}/` }));
 }
 
-export async function getCategory(slug: string) {
+// Stories per page on section, country, writer, tag, news and date archives.
+export const ARCHIVE_PAGE = 24;
+
+export async function getCategory(slug: string, page = 1) {
   const data = await strapi<List<SCategory>>("/categories", {
     fields: ["name", "slug", "kind"],
     filters: { slug: { $eq: slug } },
@@ -744,8 +752,8 @@ export async function getCategory(slug: string) {
   });
   const c = data?.data?.[0];
   if (!c) return null;
-  const { articles } = await articleList({ categories: { slug: { $eq: slug } } }, 1, 24);
-  return { category: { name: c.name, slug: c.slug, kind: c.kind, url: `/category/${c.slug}/` }, articles };
+  const { articles, total } = await articleList({ categories: { slug: { $eq: slug } } }, page, ARCHIVE_PAGE);
+  return { category: { name: c.name, slug: c.slug, kind: c.kind, url: `/category/${c.slug}/` }, articles, total };
 }
 
 // Site search runs on Meilisearch (typo-tolerant, ranked, newest first among
@@ -818,7 +826,7 @@ export async function searchArticles(q: string, page = 1) {
   return { query: q, articles, total, page };
 }
 
-export async function getAuthor(slug: string) {
+export async function getAuthor(slug: string, page = 1) {
   const data = await strapi<List<SAuthor>>("/authors", {
     fields: ["name", "slug", "bio", "roleTitle"],
     filters: { slug: { $eq: slug } },
@@ -826,15 +834,16 @@ export async function getAuthor(slug: string) {
   });
   const a = data?.data?.[0];
   if (!a) return null;
-  const { articles } = await articleList({ authors: { slug: { $eq: slug } } }, 1, 24);
+  const { articles, total } = await articleList({ authors: { slug: { $eq: slug } } }, page, ARCHIVE_PAGE);
   return {
     author: { name: a.name, slug: a.slug, bio: a.bio ?? null, role_title: a.roleTitle ?? null, url: `/writers/${a.slug}/` },
     articles,
+    total,
     redirect_to: undefined as string | undefined,
   };
 }
 
-export async function getTag(slug: string) {
+export async function getTag(slug: string, page = 1) {
   const data = await strapi<List<SRef>>("/tags", {
     fields: ["name", "slug"],
     filters: { slug: { $eq: slug } },
@@ -842,8 +851,8 @@ export async function getTag(slug: string) {
   });
   const t = data?.data?.[0];
   if (!t) return null;
-  const { articles } = await articleList({ tags: { slug: { $eq: slug } } }, 1, 24);
-  return { tag: { name: t.name, slug: t.slug, url: `/tag/${t.slug}/` }, articles };
+  const { articles, total } = await articleList({ tags: { slug: { $eq: slug } } }, page, ARCHIVE_PAGE);
+  return { tag: { name: t.name, slug: t.slug, url: `/tag/${t.slug}/` }, articles, total };
 }
 
 // ---- Static pages ----

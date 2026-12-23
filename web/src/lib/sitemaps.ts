@@ -3,7 +3,8 @@
 // article sitemap, a Google News sitemap of the last 48 hours, and an archive
 // sitemap of section, country, page, writer and tag URLs, event pages (The
 // Eureka) and The Insider's past editions (/edition/<slug>/, as on WordPress).
-import { articlePath, isFormGuide, sitemapArchives, sitemapArticles, listArticles, listEventPageSlugs, listInsiderEditions, listTracks } from "@/lib/api";
+import { type ArticleSummary, articlePath, getAuthor, getCategory, getTag, isFormGuide, searchArticles, sitemapArchives, sitemapArticles, listArticles, listEventPageSlugs, listInsiderEditions, listTracks } from "@/lib/api";
+import { isCountrySlug } from "@/lib/countries";
 
 export const PER_PAGE = 10_000;
 const NEWS_WINDOW_MS = 48 * 60 * 60 * 1000;
@@ -94,8 +95,42 @@ ${urls.join("\n")}
 `;
 }
 
+export function feedResponse(body: string) {
+  return new Response(body, {
+    headers: { "Content-Type": "application/rss+xml; charset=utf-8", "Cache-Control": "public, max-age=300" },
+  });
+}
+
 export async function feedXml() {
   const { articles } = await listArticles(1, FEED_MAX);
+  return rss(articles, "Harnesslink", "/");
+}
+
+// WordPress also has a feed for each section, country, writer, tag and search.
+// Null when there is no such list, so the address is a 404.
+export async function archiveFeedXml(kind: string, slug: string): Promise<string | null> {
+  if (kind === "category" || kind === "country") {
+    if (kind === "country" && !isCountrySlug(slug)) return null;
+    const d = await getCategory(slug);
+    return d && rss(d.articles, `${d.category.name} - Harnesslink`, `/${kind}/${slug}/`);
+  }
+  if (kind === "writers") {
+    const d = await getAuthor(slug);
+    return d && rss(d.articles, `${d.author.name} - Harnesslink`, `/writers/${slug}/`);
+  }
+  if (kind === "tag") {
+    const d = await getTag(slug);
+    return d && rss(d.articles, `${d.tag.name} - Harnesslink`, `/tag/${slug}/`);
+  }
+  if (kind === "search") {
+    const q = slug.replace(/\+/g, " ");
+    const d = await searchArticles(q);
+    return rss(d.articles, `${q} - Harnesslink`, `/search/?q=${encodeURIComponent(q)}`);
+  }
+  return null;
+}
+
+function rss(articles: ArticleSummary[], title: string, path: string) {
   const items = articles.map(
     (a) => `<item>
 <title>${esc(a.title)}</title>
@@ -110,8 +145,8 @@ ${a.category ? `<category>${esc(a.category.name)}</category>` : ""}
   return `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/">
 <channel>
-<title>Harnesslink</title>
-<link>${SITE}/</link>
+<title>${esc(title)}</title>
+<link>${SITE}${esc(path)}</link>
 <description>Harness racing's global news source.</description>
 <language>en</language>
 ${items.join("\n")}

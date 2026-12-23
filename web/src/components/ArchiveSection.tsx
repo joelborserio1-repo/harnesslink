@@ -7,11 +7,13 @@ export default function ArchiveSection({
   title,
   subtitle,
   articles,
+  pager,
 }: {
   eyebrow?: string;
   title: string;
   subtitle?: string | null;
   articles: ArticleSummary[];
+  pager?: React.ReactNode;
 }) {
   return (
     <div className="wrap py-7">
@@ -34,6 +36,7 @@ export default function ArchiveSection({
               ))}
             </div>
           )}
+          {pager}
         </div>
         {/* Three stacked 300 × 250 boxes, as on the live archive pages; below
             the stories on phones. */}

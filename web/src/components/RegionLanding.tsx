@@ -17,6 +17,8 @@ export default function RegionLanding({
   kicker = "Explore by country",
   nav,
   intro,
+  pager,
+  page = 1,
 }: {
   name: string;
   slug: string;
@@ -24,6 +26,8 @@ export default function RegionLanding({
   kicker?: string;
   nav?: React.ReactNode; // the News page's country filter, in place of the links to each country's page
   intro?: string;
+  pager?: React.ReactNode;
+  page?: number;
 }) {
   const [lead, ...rest] = articles;
 
@@ -64,7 +68,7 @@ export default function RegionLanding({
                   />
                 </Link>
                 <div className="flex flex-col justify-center p-6">
-                  <p className="text-[13px] font-bold uppercase tracking-[0.08em] text-blue">Latest</p>
+                  <p className="text-[13px] font-bold uppercase tracking-[0.08em] text-blue">{page > 1 ? `Page ${page}` : "Latest"}</p>
                   <h2 className="font-headline mt-2 text-[28px] font-bold leading-[1.15] text-navy [text-wrap:balance]">
                     <Link href={lead.url} className="hl-link">
                       {lead.title}
@@ -87,6 +91,7 @@ export default function RegionLanding({
               )}
             </div>
           )}
+          {pager}
         </div>
 
         {/* Three stacked 300 × 250 boxes, as on the live archive pages; below

@@ -18,6 +18,20 @@ const nextConfig: NextConfig = {
     const moved = (source: string, destination: string) => ({ source, destination, statusCode: 301 as const });
     return [
       moved("/author/:slug", "/writers/:slug/"), // live: /author/x/ → /writers/x/
+      moved("/author/:slug/page/:n", "/writers/:slug/page/:n/"),
+      moved("/author/:slug/feed", "/writers/:slug/feed/"),
+      // Story lists: page 1 is the list itself; the front page's older pages are the news list's.
+      moved("/:list(category|country|tag|writers)/:slug/page/1", "/:list/:slug/"),
+      moved("/page/1", "/"),
+      moved("/news/page/1", "/news/"),
+      moved("/page/:n(\\d+)", "/news/page/:n/"),
+      // Other names WordPress gives the main feed.
+      moved("/rss", "/feed/"),
+      moved("/feed/:kind(atom|rss|rss2|rdf)", "/feed/"),
+      moved("/comments/feed", "/feed/"),
+      moved("/:list(category|country|tag|writers)/:slug/feed/:kind(atom|rss|rss2|rdf)", "/:list/:slug/feed/"),
+      // Rank Math's part sitemaps → the new index, which lists everything they did.
+      moved("/:kind(post|page|category|edition|podcast)-sitemap:n(\\d*).xml", "/sitemap.xml"),
       moved("/contact", "/contact-us/"), // live does the same
       moved("/subscribe-2", "/subscribe/"), // live does the same
       moved("/privacy-policy-2", "/privacy-policy/"), // live does the same
@@ -36,11 +50,18 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return [
       { source: "/sitemap.xml", destination: "/sitemaps/index" },
+      // The address Google Search Console and the old robots.txt know.
+      { source: "/sitemap_index.xml", destination: "/sitemaps/index" },
       { source: "/sitemap-articles-:page.xml", destination: "/sitemaps/articles/:page" },
       { source: "/news-sitemap.xml", destination: "/sitemaps/news" },
       { source: "/archives-sitemap.xml", destination: "/sitemaps/archives" },
       // /feed needs the trailing slash because trailingSlash:true is on.
       { source: "/feed/", destination: "/sitemaps/feed" },
+      { source: "/:kind(category|country|tag|writers)/:slug/feed/", destination: "/sitemaps/feed/:kind/:slug" },
+      { source: "/search/:q/feed/", destination: "/sitemaps/feed/search/:q" },
+      { source: "/search/:q/feed/:format(rss2|atom)/", destination: "/sitemaps/feed/search/:q" },
+      // Date archives: /2026/, /2026/12/, /2026/12/22/, each with /page/N/.
+      { source: "/:y(\\d{4})/:rest*/", destination: "/archive/:y/:rest*" },
       // Ad click tracking — counts then redirects to the advertiser.
       { source: "/ad/:id/click", destination: `${STRAPI_URL}/api/ads/:id/click` },
       // Ad viewable-impression beacon. Callers use the trailing-slash form (trailingSlash is on).
