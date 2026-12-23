@@ -2,12 +2,13 @@
 """Security figures for the newsroom's Security page (cms/src/security.ts).
 
 Run every 5 minutes by cron. Only reads: SafeLine's log, Anubis's and the
-newsroom's container logs, Fail2ban's bans, and one request to each layer.
+newsroom's container logs, Fail2ban's bans, Wazuh's alerts, the nightly
+software check (software-check.py), and one request to each layer.
 Writes /var/lib/hl-security/public/report.json, which the newsroom mounts
 read-only. Anubis is read a few minutes at a time (it logs a lot) and counted
-into hours kept in state.json for seven days.
+into hours kept in state.json for seven days; so are Wazuh's alerts.
 """
-import collections, datetime, fcntl, ipaddress, json, os, re, sqlite3, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
+import collections, datetime, fcntl, gzip, ipaddress, json, os, re, sqlite3, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
 
 ROOT = os.environ.get("HL_SECURITY_DIR", "/var/lib/hl-security")
 STATE, REPORT = f"{ROOT}/state.json", f"{ROOT}/public/report.json"
@@ -220,7 +221,96 @@ def newsroom(state):
         del hours[old]
 
 
-def layers(sl, f2b):
+ALERTS = os.environ.get("HL_WAZUH_ALERTS", "/var/ossec/logs/alerts")
+# Kinds of alert worth a person's look; the others are only counted.
+LOOK = {"sitefiles", "access", "malware", "other"}
+
+
+def alert_kind(a):
+    """Which of the page's groups a Wazuh alert belongs to, or None for the everyday ones."""
+    rule, groups = a["rule"], set(a["rule"].get("groups", []))
+    if "sca" in groups or "ossec" in groups and not groups & {"syscheck", "rootcheck"}:
+        return None  # its settings checklist, and its own starts and stops
+    if "syscheck" in groups:
+        path = a.get("syscheck", {}).get("path", "")
+        if path.startswith("/var/www/"):
+            return "sitefiles"
+        if re.match(r"/root/\.ssh|/etc/(passwd|shadow|group|gshadow|sudoers|ssh/)", path):
+            return "access"
+        return "system"
+    if "rootcheck" in groups:
+        return "malware" if rule["level"] >= 7 else None
+    if groups & {"authentication_failed", "authentication_failures", "invalid_login"} or "sshd" in groups and rule["level"] >= 5:
+        return "guessing"
+    if "sshd" in groups and "authentication_success" in groups:
+        return "signin"
+    if groups & {"web", "accesslog", "attack"}:
+        return "web" if rule["level"] >= 6 else None
+    return "other" if rule["level"] >= 10 else None
+
+
+def alert_note(kind_, a):
+    """One short line on the page. Never the log line itself, which can hold anything."""
+    if kind_ in ("sitefiles", "access", "system"):
+        return f"{a['syscheck'].get('path', '')[:160]} ({a['syscheck'].get('event', 'changed')})"
+    data = a.get("data") if isinstance(a.get("data"), dict) else {}
+    if kind_ == "signin":
+        return f"{data.get('dstuser') or data.get('srcuser') or 'unknown'} from {data.get('srcip', 'unknown')}"
+    return a["rule"].get("description", "")[:160]
+
+
+def wazuh(state):
+    """Reads what Wazuh has added since last time from its daily files."""
+    keep = state.setdefault("wazuh", {"from": now, "day": time.strftime("%Y-%m-%d", time.localtime(now)), "pos": 0, "hours": {}, "notes": {}})
+    day, today = (datetime.date.fromisoformat(d) for d in (keep["day"], time.strftime("%Y-%m-%d", time.localtime(now))))
+    day = max(day, today - datetime.timedelta(days=7))
+    while day <= today:
+        path = day.strftime(f"{ALERTS}/%Y/%b/ossec-alerts-%d.json")
+        opener = open if os.path.exists(path) else gzip.open
+        pos = keep["pos"] if day.isoformat() == keep["day"] else 0
+        try:
+            with opener(path if opener is open else path + ".gz", "rb") as f:
+                f.seek(pos)
+                for line in f:
+                    if not line.endswith(b"\n"):
+                        break  # still being written
+                    pos += len(line)
+                    try:
+                        a = json.loads(line)
+                        k = alert_kind(a)
+                        at = int(datetime.datetime.strptime(a["timestamp"], "%Y-%m-%dT%H:%M:%S.%f%z").timestamp())
+                    except (ValueError, KeyError, TypeError):
+                        continue
+                    if not k:
+                        continue
+                    hour = keep["hours"].setdefault(str(at // 3600), {})
+                    hour[k] = hour.get(k, 0) + 1
+                    notes, text = keep["notes"].setdefault(k, {}), alert_note(k, a)
+                    was = notes.pop(text, [0, 0])
+                    notes[text] = [was[0] + 1, at]
+                    if len(notes) > 50:
+                        notes.pop(next(iter(notes)))
+        except FileNotFoundError:
+            pass
+        keep["day"], keep["pos"] = day.isoformat(), pos
+        day += datetime.timedelta(days=1)
+    keep["hours"] = {h: v for h, v in keep["hours"].items() if int(h) >= (now - WEEK) // 3600}
+    keep["notes"] = {k: {t: v for t, v in notes.items() if v[1] >= now - WEEK} for k, notes in keep["notes"].items()}
+    kinds = []
+    for k in sorted({k for v in keep["hours"].values() for k in v}):
+        day_n = sum(v.get(k, 0) for h, v in keep["hours"].items() if int(h) >= (now - DAY) // 3600)
+        latest = sorted(keep["notes"].get(k, {}).items(), key=lambda x: -x[1][1])[:5]
+        kinds.append({"kind": k, "n": sum(v.get(k, 0) for v in keep["hours"].values()), "day": day_n, "look": k in LOOK and day_n > 0,
+                      "latest": [{"text": t, "n": n, "at": at} for t, (n, at) in latest]})
+    return {"from": keep["from"], "kinds": kinds}
+
+
+def software():
+    with open(f"{ROOT}/software.json") as f:
+        return json.load(f)
+
+
+def layers(sl, f2b, soft):
     inside = {"Host": "harnesslink.com", "X-Real-IP": "127.0.0.1", "X-Forwarded-For": "127.0.0.1", "X-Forwarded-Proto": "https"}
     ok = lambda port: status(f"http://127.0.0.1:{port}/robots.txt", inside)[0] == 200
     code, head = status("https://harnesslink.com/robots.txt")
@@ -231,6 +321,8 @@ def layers(sl, f2b):
         {"id": "anubis", "ok": ok(8923)},
         {"id": "fail2ban", "ok": bool(f2b and f2b["jails"])},
         {"id": "wall", "ok": all(wall)},
+        {"id": "wazuh", "ok": run("systemctl", "is-active", "wazuh-manager").stdout.strip() == "active" and not run("pgrep", "-x", "wazuh-analysisd").returncode},
+        {"id": "trivy", "ok": bool(soft and now - soft["at"] < 2 * DAY)},
         {"id": "site", "ok": ok(8080)},
     ]
 
@@ -258,9 +350,11 @@ def main():
     f2b = part("Fail2ban", fail2ban, problems)
     part("Anubis", lambda: anubis(state), problems)
     part("Newsroom sign-ins", lambda: newsroom(state), problems)
+    server = part("Wazuh", lambda: wazuh(state), problems)
+    soft = part("Software check", software, problems)
     logins = sum(n for k, n in state.get("logins", {}).items() if int(k) >= (now - DAY) // 3600)
     report = {
-        "at": now, "layers": layers(sl, f2b), "safeline": sl, "anubis": anubis_report(state), "fail2ban": f2b,
+        "at": now, "layers": layers(sl, f2b, soft), "server": server, "software": soft, "safeline": sl, "anubis": anubis_report(state), "fail2ban": f2b,
         "failedLogins": logins, "backupAt": part("Backup", backup, problems), "problems": problems,
     }
     write(STATE, state)

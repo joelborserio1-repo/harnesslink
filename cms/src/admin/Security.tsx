@@ -11,6 +11,9 @@ import { styled } from 'styled-components';
 type Counts = { challenged: number; passed: number; refused: number };
 type Result = 'blocked' | 'bottest' | 'refused' | 'redirected' | 'answered' | 'error' | 'unknown';
 type Kind = { kind: string; n: number; day: number; check: number; first: number; last: number; ips: number; countries: string[]; results: Partial<Record<Result, number>> };
+type Weakness = { id: string; package: string; severity: string; installed: string; fixed: string; title: string };
+type Part = { name: string; ok: boolean; critical: number; high: number; criticalFixable: number; highFixable: number; top: Weakness[] };
+type ServerKind = { kind: string; n: number; day: number; look: boolean; latest: { text: string; n: number; at: number }[] };
 type Report = {
   at: number;
   layers: { id: string; ok: boolean; mode?: string }[];
@@ -27,6 +30,8 @@ type Report = {
   };
   anubis: { from: number; day: Counts; week: Counts; rules: { rule: string; n: number }[]; ips: { ip: string; n: number }[]; hours: [number, number][] };
   fail2ban: null | { jails: { name: string; failed: number; banned: number; total: number }[]; day: number; latest: { jail: string; ip: string; at: number }[] };
+  server?: null | { from: number; kinds: ServerKind[] };
+  software?: null | { at: number; fresh: boolean; parts: Part[] };
   failedLogins: number;
   backupAt: number | null;
   problems: string[];
@@ -39,7 +44,9 @@ const LAYERS: Record<string, [string, string, Icon]> = {
   anubis: ['Anubis', 'Tests visitors that look like bots', Eye],
   fail2ban: ['Fail2ban', 'Shuts out addresses that keep guessing passwords', Key],
   wall: ['Staff login', 'Keeps the public out of analytics and social', Lock],
-  site: ['Website', 'Answering normally', Monitor],
+  wazuh: ['Wazuh', 'Watches the server for changed files, malware and sign-ins', Monitor],
+  trivy: ['Trivy', 'Checks our software every night for known weaknesses', File],
+  site: ['Website', 'Answering normally', Earth],
 };
 
 // What each kind of attempt is, in plain words. Keys come from the collector.
@@ -62,6 +69,40 @@ const RESULTS: Record<Result, { label: string; ended: string; tone: Tone }> = {
   error: { label: 'Caused an error', ended: 'ended in a site error', tone: 'danger' },
   unknown: { label: 'Not known', ended: 'with no result recorded', tone: 'warning' },
 };
+// What Wazuh saw on the server. The kinds come from the collector.
+const SERVER: Record<string, { title: string; about: string; icon: Icon }> = {
+  malware: { title: 'Signs of malware', about: 'Something on the server looks like hidden or harmful software. False alarms happen, but always have it checked.', icon: WarningCircle },
+  access: { title: 'Server access changed', about: 'The list of people or keys that can sign in to the server changed. Fine if someone on the team did it.', icon: Key },
+  sitefiles: { title: 'Old site’s code changed', about: 'Program files in the old WordPress site changed. Expected after a plugin or WordPress update, and a warning sign otherwise.', icon: Code },
+  other: { title: 'Serious server warnings', about: 'Wazuh rated these as serious.', icon: WarningCircle },
+  signin: { title: 'Sign-ins to the server', about: 'Successful sign-ins to the server itself, not the newsroom. Each address should be someone you know.', icon: User },
+  system: { title: 'System files changed', about: 'Normal after software updates.', icon: File },
+  guessing: { title: 'Wrong server passwords', about: 'Bots guessing. Fail2ban shuts them out.', icon: Lock },
+  web: { title: 'Suspicious page requests', about: 'Requests in the web server’s records that look like scans. The attack list above has the detail.', icon: Earth },
+};
+// Friendly names for what Trivy checks, and what is part of the public site.
+const PARTS: [RegExp, string, boolean][] = [
+  [/^server$/, 'The server itself', true],
+  [/^harnesslink-web/, 'Website', true],
+  [/^harnesslink-cms/, 'Newsroom', true],
+  [/^harnesslink-api/, 'Directory', true],
+  [/imgproxy/, 'Photo resizing', true],
+  [/meilisearch/, 'Site search', true],
+  [/anubis/, 'Anubis', true],
+  [/safeline-postgres/, 'SafeLine database', false],
+  [/safeline-(\w+)/, 'SafeLine', false],
+  [/postiz/, 'Social posting', false],
+  [/temporalio/, 'Social posting scheduler', false],
+  [/elasticsearch/, 'Social posting search', false],
+  [/matomo/, 'Analytics', false],
+  [/mariadb/, 'Analytics database', false],
+  [/checkmate/, 'Uptime monitor', false],
+  [/mongo/, 'Uptime monitor database', false],
+  [/transcriber/, 'Transcriber', false],
+  [/hl-admin-staging/, 'Racing admin (staging)', false],
+  [/postgres/, 'Database', false],
+  [/redis/, 'Short-term storage', false],
+];
 const JAILS: Record<string, string> = { sshd: 'Server sign-in', 'wordpress-hard': 'Old site sign-in', 'wordpress-soft': 'Old site sign-in (repeat tries)' };
 
 const n = (v: number) => v.toLocaleString('en-AU');
@@ -407,6 +448,122 @@ const Diagnosis = ({ k }: { k: Kind }) => {
   );
 };
 
+const ServerCard = ({ server }: { server: Report['server'] }) => (
+  <Card title="On the server itself" note={`Wazuh, last 7 days.${server && Date.now() / 1000 - server.from < 7 * 86400 ? ` Watching began ${when(server.from)}.` : ''} It reports what it sees and never changes anything.`}>
+    {!server ? (
+      <Typography textColor="danger600">Wazuh’s records could not be read.</Typography>
+    ) : (
+      <Flex direction="column" alignItems="stretch" gap={3}>
+        {!server.kinds.some((k) => ['malware', 'access', 'sitefiles', 'other'].includes(k.kind)) && (
+          <Flex gap={2}>
+            <Pill tone="success">All clear</Pill>
+            <Typography>No signs of malware, and no unexpected changes to server access or the old site’s code.</Typography>
+          </Flex>
+        )}
+        <Grid $min={360}>
+          {Object.keys(SERVER)
+            .map((id) => server.kinds.find((k) => k.kind === id))
+            .filter((k): k is ServerKind => !!k)
+            .map((k) => {
+              const info = SERVER[k.kind];
+              return (
+                <Tile key={k.kind}>
+                  <Flex gap={3} alignItems="flex-start">
+                    <IconRound icon={info.icon} />
+                    <Box flex="1" style={{ minWidth: 0 }}>
+                      <Flex justifyContent="space-between" gap={3} wrap="wrap">
+                        <Typography fontWeight="bold" tag="h3">
+                          {info.title}: {n(k.n)}
+                        </Typography>
+                        {k.look && <Pill tone="warning">Worth a check</Pill>}
+                      </Flex>
+                      <Typography tag="p" textColor="neutral600" style={{ paddingTop: 4 }}>
+                        {info.about}
+                      </Typography>
+                      {!['guessing', 'web'].includes(k.kind) && (
+                        <ul style={{ margin: '8px 0 0', padding: 0, listStyle: 'none', fontSize: 13 }}>
+                          {k.latest.map((l) => (
+                            <li key={l.text} style={{ overflowWrap: 'anywhere', paddingTop: 4 }}>
+                              {l.text}
+                              <span style={{ color: '#666687' }}>
+                                {' '}
+                                · {l.n > 1 ? `${n(l.n)} times, last ` : ''}
+                                {when(l.at)}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </Box>
+                  </Flex>
+                </Tile>
+              );
+            })}
+        </Grid>
+      </Flex>
+    )}
+  </Card>
+);
+
+const SoftwareCard = ({ software }: { software: Report['software'] }) => {
+  if (!software)
+    return (
+      <Card title="Software check">
+        <Typography textColor="neutral600">Trivy hasn’t finished a check yet. It runs every night.</Typography>
+      </Card>
+    );
+  const parts = software.parts.map((p) => {
+    const known = PARTS.find(([re]) => re.test(p.name));
+    return { ...p, label: known?.[1] || p.name, site: known?.[2] ?? false };
+  });
+  const group = (site: boolean) =>
+    parts
+      .filter((p) => p.site === site)
+      .sort((a, b) => (b.criticalFixable || 0) - (a.criticalFixable || 0) || (b.highFixable || 0) - (a.highFixable || 0))
+      .map((p) => [
+        <span key="n">
+          <strong style={{ fontWeight: 600 }}>{p.label}</strong>
+          <br />
+          <span style={{ color: '#666687', fontSize: 12, overflowWrap: 'anywhere' }}>{p.name === 'server' ? 'Ubuntu packages' : p.name}</span>
+        </span>,
+        p.ok ? n(p.critical) : '–',
+        p.ok ? n(p.high) : '–',
+        p.ok ? n(p.criticalFixable + p.highFixable) : '–',
+        !p.ok ? <Pill tone="warning">Could not be checked</Pill> : p.criticalFixable ? <Pill tone="warning">Update soon</Pill> : p.highFixable ? <Pill tone="warning">Update when convenient</Pill> : <Pill tone="success">{p.critical + p.high ? 'No fix released yet' : 'Up to date'}</Pill>,
+        p.ok && p.top.length ? (
+          <details key="d" style={{ fontSize: 13 }}>
+            <summary style={{ cursor: 'pointer', color: '#666687', whiteSpace: 'nowrap' }}>Show the main ones</summary>
+            <ul style={{ margin: '8px 0 0', padding: 0, listStyle: 'none' }}>
+              {p.top.map((w) => (
+                <li key={w.id + w.package} style={{ paddingBottom: 8 }}>
+                  <strong>{w.package}</strong> ({w.severity}): {w.title || w.id}
+                  <br />
+                  <span style={{ color: '#666687' }}>
+                    {w.id} · {w.installed} · {w.fixed ? `fixed in ${w.fixed}` : 'no fix released yet'}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        ) : (
+          ''
+        ),
+      ]);
+  const head = ['Part', 'Critical', 'High', 'Have a fix', 'What to do', ''];
+  return (
+    <Card title="Software check" note={`Trivy, checked ${when(software.at)}. These are publicly known weaknesses in software we use. Being listed doesn’t mean anyone has got in, or could reach it from outside.${software.fresh ? '' : ' The list of known weaknesses could not be refreshed this time.'}`}>
+      <Typography variant="omega" fontWeight="bold" tag="h3">
+        The public site
+      </Typography>
+      <Table head={head} rows={group(true)} empty="Nothing checked." />
+      <Typography variant="omega" fontWeight="bold" tag="h3" style={{ paddingTop: 24 }}>
+        Behind-the-scenes tools
+      </Typography>
+      <Table head={head} rows={group(false)} empty="Nothing checked." />
+    </Card>
+  );
+};
+
 const FIRST = 10;
 
 const Security = () => {
@@ -437,6 +594,8 @@ const Security = () => {
   const down = r ? r.layers.filter((l) => !l.ok) : [];
   const watching = sl?.mode === 'watching';
   const check = sl ? sl.kinds.reduce((s, k) => s + k.check, 0) : 0;
+  const look = r?.server ? r.server.kinds.filter((k) => k.look) : [];
+  const updates = r?.software ? r.software.parts.filter((p) => p.criticalFixable > 0).length : 0;
   const off = !!sl && !['watching', 'blocking'].includes(sl.mode);
 
   const [tone, headline]: [Tone, string] = !r
@@ -451,7 +610,11 @@ const Security = () => {
             ? ['warning', 'SafeLine isn’t checking the site right now. The other layers are running.']
             : check
               ? ['warning', `All protection is running. ${count(check, 'attempt')} in the last 24 hours ${check === 1 ? 'is' : 'are'} worth a check: see the diagnosis below.`]
-              : ['success', 'All protection is running. Nothing needs your attention.'];
+              : look.length
+                ? ['warning', `All protection is running. Worth a check on the server: ${look.map((k) => (SERVER[k.kind]?.title || k.kind).toLowerCase()).join(', ')}.`]
+                : updates
+                  ? ['warning', `All protection is running. ${count(updates, 'part')} of our software ${updates === 1 ? 'needs' : 'need'} an update: see the software check below.`]
+                  : ['success', 'All protection is running. Nothing needs your attention.'];
 
   return (
     <Main>
@@ -470,7 +633,7 @@ const Security = () => {
             {{ loading: 'Loading…', none: 'No security figures yet. They appear a few minutes after the server starts collecting them.', forbidden: 'Only Super Admins can see this page.', failed: 'Could not load the security figures. Try Refresh.', ok: '' }[state]}
           </Typography>
         ) : (
-          <Flex direction="column" alignItems="stretch" gap={5} style={{ maxWidth: 1280 }}>
+          <Flex direction="column" alignItems="stretch" gap={5} style={{ maxWidth: 1600 }}>
             <Flex padding={4} gap={3} hasRadius background={`${tone}100`} color={`${tone}700`} role="status">
               {tone === 'success' ? <CheckCircle width="20px" height="20px" fill="currentColor" aria-hidden /> : <WarningCircle width="20px" height="20px" fill="currentColor" aria-hidden />}
               <Typography fontWeight="bold" textColor={`${tone}700`}>
@@ -516,6 +679,8 @@ const Security = () => {
                 </Flex>
               )}
             </Card>
+
+            <ServerCard server={r.server} />
 
             <Card
               title="Activity over time"
@@ -584,6 +749,8 @@ const Security = () => {
                 </>
               )}
             </Card>
+
+            <SoftwareCard software={r.software} />
 
             <Card title="Protection layers" note={`Every visit to the public site passes through Cloudflare, SafeLine and Anubis, in that order. ${r.backupAt ? `Last backup finished ${when(r.backupAt)}.` : 'No finished backup found.'}`}>
               <Grid $min={280}>
