@@ -5,7 +5,8 @@ FROM node:22-slim AS build
 WORKDIR /app
 ENV STRAPI_TELEMETRY_DISABLED=true
 COPY package.json package-lock.json ./
-RUN npm ci
+# No audit: it looped for 10+ minutes on 24 Dec 2026, and Trivy checks every package nightly.
+RUN npm ci --no-audit --no-fund
 COPY . .
 # The admin panel is compiled for its public address (incl. any sub-folder,
 # e.g. https://staging.harnesslink.com/cms), so it is a build argument.

@@ -4,7 +4,8 @@
 FROM node:22-slim AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci
+# No audit: it looped for 10+ minutes on 24 Dec 2026, and Trivy checks every package nightly.
+RUN npm ci --no-audit --no-fund
 
 FROM node:22-slim AS build
 WORKDIR /app
