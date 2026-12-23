@@ -621,6 +621,7 @@ export interface ApiArticleArticle extends Struct.CollectionTypeSchema {
       'api::article.article'
     > &
       Schema.Attribute.Private;
+    mainSlider: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     modifiedDate: Schema.Attribute.DateTime;
     needsReview: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     poll: Schema.Attribute.Component<'story.poll', false>;
@@ -636,6 +637,7 @@ export interface ApiArticleArticle extends Struct.CollectionTypeSchema {
     runnerGuide: Schema.Attribute.Component<'story.runner-guide', false>;
     scheduledFor: Schema.Attribute.DateTime;
     seo: Schema.Attribute.Component<'shared.seo', false>;
+    sliderUntil: Schema.Attribute.DateTime;
     slug: Schema.Attribute.UID<'title'> & Schema.Attribute.Required;
     subtitle: Schema.Attribute.Text;
     syndicationSource: Schema.Attribute.String;
