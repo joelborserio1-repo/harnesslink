@@ -161,20 +161,89 @@ const IconRound = ({ icon: I }: { icon: Icon }) => (
   </Round>
 );
 
-const Card = ({ title, note, side, children }: { title: string; note?: string; side?: React.ReactNode; children: React.ReactNode }) => (
-  <Box background="neutral0" padding={5} hasRadius shadow="tableShadow" style={{ minWidth: 0 }}>
-    <Flex justifyContent="space-between" alignItems="flex-start" gap={4} wrap="wrap">
-      <Typography variant="delta" tag="h2">
-        {title}
-      </Typography>
-      {side}
-    </Flex>
+// One section: closed, it gives the short answer; open, the detail. A native
+// <details>, so it works from the keyboard and keeps its place on refresh.
+const Folds = styled.div`
+  background: ${({ theme }) => theme.colors.neutral0};
+  border-radius: 8px;
+  box-shadow: ${({ theme }) => theme.shadows.tableShadow};
+  overflow: hidden;
+`;
+const FoldBox = styled.details`
+  & + & {
+    border-top: 1px solid ${({ theme }) => theme.colors.neutral150};
+  }
+  & > summary {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 20px;
+    cursor: pointer;
+    list-style: none;
+  }
+  & > summary::-webkit-details-marker {
+    display: none;
+  }
+  & > summary:hover {
+    background: ${({ theme }) => theme.colors.neutral100};
+  }
+  & > summary:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.colors.primary600};
+    outline-offset: -2px;
+  }
+  & > summary > .chevron {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    margin: 0 4px;
+    border-right: 2px solid ${({ theme }) => theme.colors.neutral500};
+    border-bottom: 2px solid ${({ theme }) => theme.colors.neutral500};
+    transform: rotate(45deg) translate(-2px, -2px);
+    transition: transform 0.15s;
+  }
+  &[open] > summary > .chevron {
+    transform: rotate(-135deg) translate(-2px, -2px);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    & > summary > .chevron {
+      transition: none;
+    }
+  }
+`;
+const Fold = ({ icon, title, answer, tone, status, open, children }: { icon: Icon; title: string; answer: string; tone?: Tone; status?: string; open?: boolean; children: React.ReactNode }) => {
+  const [start] = useState(!!open); // only how it starts: a refresh never moves it
+  return (
+    <FoldBox open={start}>
+      <summary>
+        <IconRound icon={icon} />
+        <span style={{ flex: 1, minWidth: 0 }}>
+          <Typography variant="delta" tag="h2" style={{ display: 'block' }}>
+            {title}
+          </Typography>
+          <Typography textColor="neutral600" tag="span" style={{ display: 'block', paddingTop: 2 }}>
+            {answer}
+          </Typography>
+        </span>
+        {status && <Pill tone={tone || 'success'}>{status}</Pill>}
+        <span className="chevron" aria-hidden />
+      </summary>
+      <Box paddingLeft={5} paddingRight={5} paddingTop={2} paddingBottom={6}>
+        {children}
+      </Box>
+    </FoldBox>
+  );
+};
+const Sub = ({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) => (
+  <Box paddingTop={5} style={{ minWidth: 0 }}>
+    <Typography fontWeight="bold" tag="h3" style={{ display: 'block' }}>
+      {title}
+    </Typography>
     {note && (
-      <Typography tag="p" textColor="neutral600">
+      <Typography tag="p" variant="pi" textColor="neutral600" style={{ paddingTop: 2 }}>
         {note}
       </Typography>
     )}
-    <Box paddingTop={4}>{children}</Box>
+    <Box paddingTop={3}>{children}</Box>
   </Box>
 );
 
@@ -454,8 +523,8 @@ const About = ({ children }: { children: React.ReactNode }) => (
   </Typography>
 );
 
-const ServerCard = ({ server }: { server: Report['server'] }) => (
-  <Card title="Wazuh: watching the server" note={`Last 7 days.${server && Date.now() / 1000 - server.from < 7 * 86400 ? ` Watching began ${when(server.from)}.` : ''}`}>
+const ServerDetail = ({ server }: { server: Report['server'] }) => (
+  <>
     <About>
       Wazuh is a security camera for the server the website runs on. The other layers check visitors on their way in; Wazuh looks for signs that someone has got past them. It watches for changed system files, changes to the old WordPress code, new
       sign-in keys, signs of malware, and every sign-in to the server. It only reports what it sees: it never blocks anyone or changes anything.
@@ -512,15 +581,18 @@ const ServerCard = ({ server }: { server: Report['server'] }) => (
         </Grid>
       </Flex>
     )}
-  </Card>
+    {server && Date.now() / 1000 - server.from < 7 * 86400 && (
+      <Typography tag="p" variant="pi" textColor="neutral600" style={{ paddingTop: 12 }}>
+        Covers the last 7 days. Watching began {when(server.from)}.
+      </Typography>
+    )}
+  </>
 );
 
-const SoftwareCard = ({ software }: { software: Report['software'] }) => {
+const SoftwareDetail = ({ software }: { software: Report['software'] }) => {
   if (!software)
     return (
-      <Card title="Trivy: software check">
-        <Typography textColor="neutral600">Trivy hasn’t finished a check yet. It runs every night.</Typography>
-      </Card>
+      <Typography textColor="neutral600">Trivy hasn’t finished a check yet. It runs every night.</Typography>
     );
   const parts = software.parts.map((p) => {
     const known = PARTS.find(([re]) => re.test(p.name));
@@ -561,7 +633,7 @@ const SoftwareCard = ({ software }: { software: Report['software'] }) => {
       ]);
   const head = ['Part', 'Critical', 'High', 'Have a fix', 'What to do', ''];
   return (
-    <Card title="Trivy: software check" note={`Last checked ${when(software.at)}.${software.fresh ? '' : ' The list of known weaknesses could not be refreshed this time.'}`}>
+    <>
       <About>
         Every night Trivy compares the software we use with the public lists of known weaknesses, so we know what needs updating. Being listed doesn’t mean anyone has got in, or that it can be reached from outside. It only checks: updates are still done by hand.
       </About>
@@ -573,7 +645,10 @@ const SoftwareCard = ({ software }: { software: Report['software'] }) => {
         Behind-the-scenes tools
       </Typography>
       <Table head={head} rows={group(false)} empty="Nothing checked." />
-    </Card>
+      <Typography tag="p" variant="pi" textColor="neutral600" style={{ paddingTop: 12 }}>
+        Last checked {when(software.at)}.{software.fresh ? '' : ' The list of known weaknesses could not be refreshed this time.'}
+      </Typography>
+    </>
   );
 };
 
@@ -622,11 +697,11 @@ const Security = () => {
           : off
             ? ['warning', 'SafeLine isn’t checking the site right now. The other layers are running.']
             : check
-              ? ['warning', `All protection is running. ${count(check, 'attempt')} in the last 24 hours ${check === 1 ? 'is' : 'are'} worth a check: see the diagnosis below.`]
+              ? ['warning', `All protection is running. ${count(check, 'attempt')} in the last 24 hours ${check === 1 ? 'is' : 'are'} worth a check: open Attack attempts below.`]
               : look.length
                 ? ['warning', `All protection is running. Worth a check on the server: ${look.map((k) => (SERVER[k.kind]?.title || k.kind).toLowerCase()).join(', ')}.`]
                 : updates
-                  ? ['warning', `All protection is running. ${count(updates, 'part')} of our software ${updates === 1 ? 'needs' : 'need'} an update: see the software check below.`]
+                  ? ['warning', `All protection is running. ${count(updates, 'part')} of our software ${updates === 1 ? 'needs' : 'need'} an update: open Software updates below.`]
                   : ['success', 'All protection is running. Nothing needs your attention.'];
 
   return (
@@ -646,7 +721,7 @@ const Security = () => {
             {{ loading: 'Loading…', none: 'No security figures yet. They appear a few minutes after the server starts collecting them.', forbidden: 'Only Super Admins can see this page.', failed: 'Could not load the security figures. Try Refresh.', ok: '' }[state]}
           </Typography>
         ) : (
-          <Flex direction="column" alignItems="stretch" gap={5} style={{ maxWidth: 1600 }}>
+          <Flex direction="column" alignItems="stretch" gap={5} style={{ maxWidth: 1200 }}>
             <Flex padding={4} gap={3} hasRadius background={`${tone}100`} color={`${tone}700`} role="status">
               {tone === 'success' ? <CheckCircle width="20px" height="20px" fill="currentColor" aria-hidden /> : <WarningCircle width="20px" height="20px" fill="currentColor" aria-hidden />}
               <Typography fontWeight="bold" textColor={`${tone}700`}>
@@ -667,14 +742,19 @@ const Security = () => {
               </Grid>
             </section>
 
-            <Card
-              title="Diagnosis: attack attempts in the last 7 days"
-              note={
-                watching
-                  ? 'SafeLine is only watching for now, so it records these without stopping them itself. It covers the public site; the newsroom and the old WordPress pages have their own protection and aren’t listed here.'
-                  : 'SafeLine covers the public site. The newsroom and the old WordPress pages have their own protection and aren’t listed here.'
-              }
-            >
+            <Folds>
+              <Fold
+                icon={Shield}
+                title="Attack attempts"
+                answer={!sl ? 'The records could not be read.' : !sl.kinds.length ? 'None in the last 7 days.' : `${count(sl.week, 'attempt')} in the last 7 days${check ? `, ${n(check)} worth a check` : ', none that need action'}.`}
+                tone={!sl || check ? 'warning' : 'success'}
+                status={!sl ? 'Not readable' : check ? 'Worth a check' : 'All clear'}
+                open={check > 0}
+              >
+                <About>
+                  {watching ? 'SafeLine checks every visit for known attack tricks. For now it only records them and stops nothing itself. ' : 'SafeLine checks every visit for known attack tricks. '}
+                  It covers the public site. The newsroom and the old WordPress pages have their own protection and aren’t listed here.
+                </About>
               {!sl ? (
                 <Typography textColor="danger600">SafeLine’s records could not be read.</Typography>
               ) : !sl.kinds.length ? (
@@ -691,49 +771,17 @@ const Security = () => {
                   )}
                 </Flex>
               )}
-            </Card>
 
-            <ServerCard server={r.server} />
-
-            <Card
-              title="Activity over time"
-              note={Date.now() / 1000 - r.anubis.from < 7 * 86400 ? `Counting began ${when(r.anubis.from)}.` : undefined}
-              side={
-                <Flex gap={2} role="group" aria-label="Time range">
-                  {(['day', 'week'] as Range[]).map((x) => (
-                    <Button key={x} size="S" variant={range === x ? 'default' : 'tertiary'} aria-pressed={range === x} onClick={() => setRange(x)}>
-                      {x === 'day' ? '24 hours' : '7 days'}
-                    </Button>
-                  ))}
-                </Flex>
-              }
-            >
               <Grid $min={360}>
-                <div style={{ minWidth: 0 }}>
-                  <Typography fontWeight="bold" tag="h3" style={{ paddingBottom: 16 }}>
-                    Attack attempts
-                  </Typography>
-                  {sl ? <Columns data={bars(sl.hours, range, r.at)} what="Attack attempts" /> : <Typography textColor="danger600">Could not be read.</Typography>}
-                </div>
-                <div style={{ minWidth: 0 }}>
-                  <Typography fontWeight="bold" tag="h3" style={{ paddingBottom: 16 }}>
-                    Bots tested or refused
-                  </Typography>
-                  <Columns data={bars(r.anubis.hours, range, r.at)} what="Bots tested or refused" />
-                </div>
-              </Grid>
-            </Card>
-
-            <Grid $min={360}>
-              <Card title="Where attempts come from" note="Last 7 days. Attackers often hide behind other people’s servers, so the country is a guide only.">
+                <Sub title="Where attempts come from" note="Last 7 days. Attackers often hide behind other people’s servers, so the country is a guide only.">
                 <Rows empty="No attack attempts recorded." rows={(sl?.countries || []).map((c) => ({ key: c.country, label: <Country code={c.country} />, n: c.n }))} />
-              </Card>
-              <Card title="Addresses that tried most" note="Last 7 days, with the network each one belongs to.">
+              </Sub>
+                <Sub title="Addresses that tried most" note="Last 7 days, with the network each one belongs to.">
                 <Rows empty="No attack attempts recorded." rows={(sl?.addresses || []).map((a) => ({ key: a.ip, label: <><span aria-hidden>{flag(a.country)}</span> {a.ip}</>, note: a.owner || undefined, n: a.n }))} />
-              </Card>
-            </Grid>
+              </Sub>
+              </Grid>
 
-            <Card title="Latest attempts">
+                <Sub title="Latest attempts">
               {!sl ? (
                 <Typography textColor="danger600">SafeLine’s records could not be read.</Typography>
               ) : (
@@ -761,11 +809,103 @@ const Security = () => {
                   )}
                 </>
               )}
-            </Card>
+                </Sub>
+              </Fold>
 
-            <SoftwareCard software={r.software} />
+              <Fold
+                icon={Monitor}
+                title="Server: Wazuh"
+                answer={!r.server ? 'The records could not be read.' : look.length ? `Worth a check: ${look.map((k) => (SERVER[k.kind]?.title || k.kind).toLowerCase()).join(', ')}.` : 'No signs of malware and no unexpected changes.'}
+                tone={!r.server || look.length ? 'warning' : 'success'}
+                status={!r.server ? 'Not readable' : look.length ? 'Worth a check' : 'All clear'}
+                open={look.length > 0}
+              >
+                <ServerDetail server={r.server} />
+              </Fold>
 
-            <Card title="Protection layers" note={`Every visit to the public site passes through Cloudflare, SafeLine and Anubis, in that order. ${r.backupAt ? `Last backup finished ${when(r.backupAt)}.` : 'No finished backup found.'}`}>
+              <Fold
+                icon={File}
+                title="Software updates: Trivy"
+                answer={!r.software ? 'No finished check yet. It runs every night.' : updates ? `${count(updates, 'part')} of our software ${updates === 1 ? 'has a critical update' : 'have critical updates'} waiting.` : 'No critical updates waiting.'}
+                tone={!r.software || updates ? 'warning' : 'success'}
+                status={!r.software ? 'Waiting' : updates ? 'Updates waiting' : 'All clear'}
+              >
+                <SoftwareDetail software={r.software} />
+              </Fold>
+
+              <Fold icon={Eye} title="Bots: Anubis" answer={`${n(r.anubis.day.challenged)} tested and ${n(r.anubis.day.refused)} refused in the last 24 hours.`} status="Working" tone="success">
+                <About>Anubis gives suspicious visitors a quick test that a normal browser passes by itself. Known bad bots are refused outright.</About>
+              <Grid $min={360}>
+                <Sub title="Bots refused outright" note={`Last 24 hours. Of ${count(r.anubis.day.challenged, 'bot test')} shown, ${n(r.anubis.day.passed)} ${r.anubis.day.passed === 1 ? 'was' : 'were'} passed.`}>
+                <Rows empty="No bots refused outright." rows={r.anubis.rules.map((x) => ({ key: x.rule, label: x.rule.replace(/^bot\//, '').replace(/[-_]/g, ' ').replace(/^./, (c) => c.toUpperCase()), n: x.n }))} />
+              </Sub>
+                <Sub title="Busiest bot addresses" note="Last 24 hours: times tested or refused.">
+                <Rows empty="None." rows={r.anubis.ips.map((x) => ({ key: x.ip, label: x.ip, n: x.n }))} />
+              </Sub>
+              </Grid>
+
+              </Fold>
+
+              <Fold
+                icon={Key}
+                title="Password guessing: Fail2ban"
+                answer={r.fail2ban ? `${count(r.fail2ban.day, 'ban')} in the last 24 hours.` : 'The records could not be read.'}
+                tone={r.fail2ban ? 'success' : 'warning'}
+                status={r.fail2ban ? 'Working' : 'Not readable'}
+              >
+                <About>
+                  Fail2ban shuts out addresses that keep guessing passwords for the server or the old WordPress sign-in. Readers signing in to the site are never banned: 8 wrong passwords pauses that email for 15 minutes, and they can reset it straight away.
+                </About>
+              {!r.fail2ban ? (
+                <Typography textColor="danger600">Fail2ban’s records could not be read.</Typography>
+              ) : (
+                <Grid $min={360}>
+                  <Table head={['Watching', 'Wrong tries', 'Banned now', 'Bans in total']} empty="Nothing being watched." rows={r.fail2ban.jails.map((j) => [JAILS[j.name] || j.name, n(j.failed), n(j.banned), n(j.total)])} />
+                  <Table head={['Latest bans', 'Address', 'When']} empty="No bans in the last 24 hours." rows={r.fail2ban.latest.slice(0, 8).map((b) => [JAILS[b.jail] || b.jail, b.ip, when(b.at)])} />
+                </Grid>
+              )}
+              </Fold>
+
+              <Fold icon={Cloud} title="Activity over time" answer="Attacks and bots, hour by hour or day by day.">
+                <Flex gap={2} role="group" aria-label="Time range">
+                  {(['day', 'week'] as Range[]).map((x) => (
+                    <Button key={x} size="S" variant={range === x ? 'default' : 'tertiary'} aria-pressed={range === x} onClick={() => setRange(x)}>
+                      {x === 'day' ? '24 hours' : '7 days'}
+                    </Button>
+                  ))}
+                </Flex>
+                <Box paddingTop={5}>
+              <Grid $min={360}>
+                <div style={{ minWidth: 0 }}>
+                  <Typography fontWeight="bold" tag="h3" style={{ paddingBottom: 16 }}>
+                    Attack attempts
+                  </Typography>
+                  {sl ? <Columns data={bars(sl.hours, range, r.at)} what="Attack attempts" /> : <Typography textColor="danger600">Could not be read.</Typography>}
+                </div>
+                <div style={{ minWidth: 0 }}>
+                  <Typography fontWeight="bold" tag="h3" style={{ paddingBottom: 16 }}>
+                    Bots tested or refused
+                  </Typography>
+                  <Columns data={bars(r.anubis.hours, range, r.at)} what="Bots tested or refused" />
+                </div>
+              </Grid>
+                </Box>
+                {Date.now() / 1000 - r.anubis.from < 7 * 86400 && (
+                  <Typography tag="p" variant="pi" textColor="neutral600" style={{ paddingTop: 12 }}>
+                    Counting began {when(r.anubis.from)}.
+                  </Typography>
+                )}
+              </Fold>
+
+              <Fold
+                icon={Lock}
+                title="Protection layers and backup"
+                answer={`${down.length ? `${down.length} of ${r.layers.length} not responding.` : `All ${r.layers.length} running.`} ${r.backupAt ? `Last backup ${when(r.backupAt)}.` : 'No finished backup found.'}`}
+                tone={down.length ? 'danger' : r.backupAt ? 'success' : 'warning'}
+                status={down.length ? 'Needs attention' : r.backupAt ? 'Running' : 'Check the backup'}
+                open={down.length > 0}
+              >
+                <About>Every visit to the public site passes through Cloudflare, SafeLine and Anubis, in that order. The rest watch the server and the software.</About>
               <Grid $min={280}>
                 {r.layers.map((l) => {
                   const [name, does, icon] = LAYERS[l.id] || [l.id, '', Shield];
@@ -786,27 +926,8 @@ const Security = () => {
                   );
                 })}
               </Grid>
-            </Card>
-
-            <Grid $min={360}>
-              <Card title="Bots refused outright" note={`Last 24 hours. Of ${count(r.anubis.day.challenged, 'bot test')} shown, ${n(r.anubis.day.passed)} ${r.anubis.day.passed === 1 ? 'was' : 'were'} passed.`}>
-                <Rows empty="No bots refused outright." rows={r.anubis.rules.map((x) => ({ key: x.rule, label: x.rule.replace(/^bot\//, '').replace(/[-_]/g, ' ').replace(/^./, (c) => c.toUpperCase()), n: x.n }))} />
-              </Card>
-              <Card title="Busiest bot addresses" note="Last 24 hours: times tested or refused.">
-                <Rows empty="None." rows={r.anubis.ips.map((x) => ({ key: x.ip, label: x.ip, n: x.n }))} />
-              </Card>
-            </Grid>
-
-            <Card title="Password guessing" note="These bans cover the server and the old WordPress sign-in only. Readers signing in to the site are never banned: 8 wrong passwords pauses that email for 15 minutes, and they can reset it straight away.">
-              {!r.fail2ban ? (
-                <Typography textColor="danger600">Fail2ban’s records could not be read.</Typography>
-              ) : (
-                <Grid $min={360}>
-                  <Table head={['Watching', 'Wrong tries', 'Banned now', 'Bans in total']} empty="Nothing being watched." rows={r.fail2ban.jails.map((j) => [JAILS[j.name] || j.name, n(j.failed), n(j.banned), n(j.total)])} />
-                  <Table head={['Latest bans', 'Address', 'When']} empty="No bans in the last 24 hours." rows={r.fail2ban.latest.slice(0, 8).map((b) => [JAILS[b.jail] || b.jail, b.ip, when(b.at)])} />
-                </Grid>
-              )}
-            </Card>
+              </Fold>
+            </Folds>
           </Flex>
         )}
       </Layouts.Content>
