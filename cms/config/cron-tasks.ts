@@ -4,6 +4,7 @@ import { sendRecap } from '../src/story-stats';
 import { sendMonthlyReports } from '../src/directory';
 import { sendInvoiceReminder } from '../src/invoice-reminders';
 import { importPartnerNews } from '../src/partner-news';
+import { fillFeatureResults } from '../src/feature-results';
 
 // Scheduled publishing on Strapi's built-in cron (Strapi's own Releases
 // scheduler is a paid feature). An editor fills in "Scheduled for" on a draft;
@@ -89,6 +90,15 @@ export default {
       }
     },
     options: { rule: '* * * * *' },
+  },
+  // Feature race pages fill in their own results (winner, placings, times,
+  // replay, our report) once the race is official: at :11 and :41.
+  // src/feature-results.ts.
+  fillFeatureResults: {
+    task: async ({ strapi }: { strapi: Core.Strapi }) => {
+      await fillFeatureResults(strapi);
+    },
+    options: { rule: '11,41 * * * *' },
   },
   // TAB prices on event pages (The Eureka…): 8am and 4pm Sydney time, as the
   // old WordPress plugin did. See src/api/event-page/services/odds.ts.

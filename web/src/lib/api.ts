@@ -4,6 +4,7 @@
 import { styleQuotes } from "@/lib/quotes";
 import { canResize, resizeBodyImages, resizedSrcset } from "@/lib/img";
 import type { RaceAnalysis } from "@/lib/analysis";
+import type { RaceResults } from "@/lib/featureHub";
 import type { Track } from "@/components/analysis/TrackGuide";
 import { blocksToHtml } from "@/lib/blocks";
 import { previewHeaders } from "@/lib/preview";
@@ -1445,6 +1446,26 @@ export async function getEventPage(key: string, { byPath = false } = {}) {
 }
 
 export type EventPage = NonNullable<Awaited<ReturnType<typeof getEventPage>>>;
+
+// Each single race page's winners, for the Feature Races pages. Empty if the CMS
+// is busy: the page then shows without placings rather than failing.
+export async function getRaceResults(): Promise<RaceResults> {
+  const data = await lookup<List<SEventPage>>("/event-pages", {
+    fields: ["slug", "path", "format"],
+    populate: { results: { fields: ["year", "race", "winner", "second", "third", "mileRate", "storyUrl"] } },
+    pagination: { pageSize: 100 },
+  }).catch(() => null);
+  return Object.fromEntries(
+    (data?.data ?? [])
+      .filter((e) => e.format !== "carnival")
+      .map((e) => [
+        e.path ? `/${e.path}/` : `/${e.slug}/`,
+        (e.results || []).map((r) => ({
+          year: r.year || "", winner: r.winner || "", second: r.second || "", third: r.third || "", mileRate: r.mileRate || "", storyUrl: r.storyUrl || null,
+        })),
+      ]),
+  );
+}
 
 export async function getEventOdds(slug: string): Promise<EventOdds | null> {
   return strapi<EventOdds>(`/event-pages/${encodeURIComponent(slug)}/odds`, {}, { next: { revalidate: 300 } });

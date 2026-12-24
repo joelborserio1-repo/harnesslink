@@ -392,10 +392,15 @@ async function archivePhoto(strapi: Core.Strapi, terms: string[]) {
   return null;
 }
 
+// Stories our own team sends in are always bylined Harnesslink Media.
+const TEAM = new Set(['ben astill', 'bevan greig', 'joel borserio']);
+
 export async function findOrCreateAuthor(strapi: Core.Strapi, name: string) {
-  const clean = name.replace(/^by\s+/i, '').trim().slice(0, 120);
+  let clean = name.replace(/^by\s+/i, '').trim().slice(0, 120);
   if (!clean) return null;
-  const existing = await strapi.db.connection('authors').whereRaw('lower(name) = lower(?)', [clean]).first('document_id');
+  if (TEAM.has(clean.toLowerCase().replace(/\s+/g, ' '))) clean = 'Harnesslink Media';
+  // The oldest profile: a few names have a stray duplicate.
+  const existing = await strapi.db.connection('authors').whereRaw('lower(name) = lower(?)', [clean]).orderBy('id').first('document_id');
   if (existing) return existing.document_id as string;
   const slug = await freeSlug(strapi, slugify(clean), 'authors');
   const created = await strapi.documents('api::author.author').create({
