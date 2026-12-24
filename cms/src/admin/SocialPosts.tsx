@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Box, Button, Checkbox, Flex, Link, Main, Textarea, TextInput, Typography } from '@strapi/design-system';
 import { Layouts, useFetchClient, useNotification } from '@strapi/strapi/admin';
-import { NETWORK, localInput, xLength, type Channel, type Info } from './SocialPanel';
+import { X_LIMIT, xLength } from '../x-length';
+import { NETWORK, localInput, type Channel, type Info } from './SocialPanel';
 
 // "Social posts" in the newsroom menu: paste a story link, AI writes a post for
 // each connected account, then schedule it or post it (src/social.ts, Postiz).
@@ -115,6 +116,7 @@ const SocialPosts = () => {
   };
 
   const ready = picked.length > 0 && picked.every((id) => texts[id]?.trim()) && !writing.some((id) => picked.includes(id));
+  const tooLong = !!story?.channels.some((c) => c.network === 'x' && picked.includes(c.id) && xLength(texts[c.id] || '') > X_LIMIT);
   const future = !!at && new Date(at).getTime() > Date.now();
   const upcoming = (posts || []).filter((p) => p.state !== 'PUBLISHED').sort((a, b) => a.at.localeCompare(b.at));
   const recent = (posts || []).filter((p) => p.state === 'PUBLISHED').sort((a, b) => b.at.localeCompare(a.at));
@@ -206,11 +208,11 @@ const SocialPosts = () => {
                       aria-label={`Post for ${label(c)}`}
                       value={text}
                       disabled={writing.includes(c.id)}
-                      style={{ minHeight: isX ? 170 : 280 }}
+                      style={{ minHeight: isX ? 240 : 280 }}
                       onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setTexts((t) => ({ ...t, [c.id]: e.target.value }))}
                     />
-                    <Typography variant="pi" textColor={isX && n > 280 ? 'danger600' : 'neutral600'}>
-                      {isX ? `${n} of 280 characters${n > 280 ? ', too long for a standard X account' : ''}` : `${n} characters`}
+                    <Typography variant="pi" textColor={isX && n > X_LIMIT ? 'danger600' : 'neutral600'}>
+                      {isX ? `${n} of ${X_LIMIT} characters${n > X_LIMIT ? `: remove ${n - X_LIMIT} before posting, or click Write again` : ''}` : `${n} characters`}
                     </Typography>
                   </Box>
                 );
@@ -232,10 +234,10 @@ const SocialPosts = () => {
                         <Typography variant="pi" textColor="neutral600">
                           {zone} time
                         </Typography>
-                        <Button size="L" disabled={!ready || !future || !!busy} loading={busy === 'schedule'} onClick={() => send('schedule')}>
+                        <Button size="L" disabled={!ready || tooLong || !future || !!busy} loading={busy === 'schedule'} onClick={() => send('schedule')}>
                           Schedule
                         </Button>
-                        <Button size="L" variant="secondary" disabled={!ready || !!busy} loading={busy === 'now'} onClick={() => send('now')}>
+                        <Button size="L" variant="secondary" disabled={!ready || tooLong || !!busy} loading={busy === 'now'} onClick={() => send('now')}>
                           Post now
                         </Button>
                       </>

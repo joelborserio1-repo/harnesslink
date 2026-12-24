@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Box, Button, Checkbox, Flex, Link, Textarea, TextInput, Typography } from '@strapi/design-system';
 import { useFetchClient, useNotification } from '@strapi/strapi/admin';
+import { X_LIMIT, xLength } from '../x-length';
 
 // "Share to social" in the story editor's side panel (src/social.ts).
 // Prefills headline + link, lets you tick the Postiz accounts, then saves a
@@ -34,9 +35,6 @@ export const NETWORK: Record<string, string> = {
 
 // <input type="datetime-local"> wants local time without a zone.
 export const localInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
-
-// X counts every link as 23 characters.
-export const xLength = (text: string) => text.replace(/https?:\/\/\S+/g, 'x'.repeat(23)).length;
 
 function Share({ documentId }: { documentId: string }) {
   const { get, post } = useFetchClient();
@@ -81,6 +79,8 @@ function Share({ documentId }: { documentId: string }) {
 
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   const ready = picked.length > 0 && text.trim().length > 0;
+  const n = xLength(text);
+  const tooLong = n > X_LIMIT && info.channels.some((c) => c.network === 'x' && picked.includes(c.id));
 
   // Claude writes the post from the story; the link goes on the end.
   const writeWithAi = async () => {
@@ -125,14 +125,9 @@ function Share({ documentId }: { documentId: string }) {
       <Button variant="tertiary" loading={writing} onClick={writeWithAi}>
         {writing ? 'Writing…' : 'Write with AI'}
       </Button>
-      {(() => {
-        const n = xLength(text);
-        return (
-          <Typography variant="pi" textColor={n > 280 ? 'danger600' : 'neutral600'}>
-            {n} of 280 characters on X{n > 280 ? ', too long' : ''}
-          </Typography>
-        );
-      })()}
+      <Typography variant="pi" textColor={n > X_LIMIT ? 'danger600' : 'neutral600'}>
+        {n} of {X_LIMIT} characters on X{n > X_LIMIT ? `: ${n - X_LIMIT} too many to post there` : ''}
+      </Typography>
 
       <Box>
         {info.channels.map((c) => (
@@ -157,10 +152,10 @@ function Share({ documentId }: { documentId: string }) {
       {info.canPublish && info.published && (
         <>
           <TextInput type="datetime-local" aria-label="Post at" value={at} onChange={(e: any) => setAt(e.target.value)} />
-          <Button variant="secondary" disabled={!ready} loading={busy === 'schedule'} onClick={() => send('schedule')}>
+          <Button variant="secondary" disabled={!ready || tooLong} loading={busy === 'schedule'} onClick={() => send('schedule')}>
             Schedule
           </Button>
-          <Button disabled={!ready} loading={busy === 'now'} onClick={() => send('now')}>
+          <Button disabled={!ready || tooLong} loading={busy === 'now'} onClick={() => send('now')}>
             Post now
           </Button>
         </>

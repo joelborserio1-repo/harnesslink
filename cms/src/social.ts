@@ -1,5 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import type { Core } from '@strapi/strapi';
+import { X_CAPTION, X_LIMIT, fitX, xLength } from './x-length';
 
 // "Share to social" — sends a story to Postiz (our self-hosted social
 // scheduler, POSTIZ_URL) from the story editor's side panel. Postiz holds the
@@ -144,7 +145,7 @@ How to write it:
 - No hashtags. Australian spelling.
 
 Network rules:
-- X: hook line, one or two short sentences, optional call to action, then a final line of tags from this list only, chosen by the story's state, track and governing body (usually 2 to 4 tags, always including @Harnesslink). Use no other @handles; never guess a person's or club's handle. For New Zealand or North American stories use just @Harnesslink. Keep the whole post under 280 characters including tags.
+- X: hook line, one or two short sentences, optional call to action, then a final line of tags from this list only, chosen by the story's state, track and governing body (usually 2 to 4 tags, always including @Harnesslink). Use no other @handles; never guess a person's or club's handle. For New Zealand or North American stories use just @Harnesslink. The whole post, including tags, emojis and line breaks, must be 235 characters or fewer: the link we add takes up the rest of X's limit. If it runs long, use one sentence, drop the call to action, then use fewer tags.
 ${X_TAGS}
 - Facebook: the full style above (hook, two or three short paragraphs, optional emoji list, quote or question, then the call to action). No @tags; the social team tags pages by hand in Facebook. Under 900 characters.
 - Instagram and Threads: like Facebook but shorter, under 600 characters, no @tags.
@@ -160,19 +161,29 @@ export async function writeCaption(doc: any, network: string) {
     .trim()
     .slice(0, 6000);
   const client = new Anthropic();
-  const res: any = await client.messages.create({
-    model: 'claude-opus-5-5',
-    max_tokens: 600,
-    system: CAPTION_STYLE,
-    output_config: {
-      effort: 'low',
-      format: { type: 'json_schema', schema: { type: 'object', additionalProperties: false, required: ['caption'], properties: { caption: { type: 'string' } } } },
-    },
-    messages: [{ role: 'user', content: `Network: ${network}\nHeadline: ${doc.title}\nSummary: ${doc.excerpt || ''}\n\n<story>\n${text}\n</story>` }],
-  } as any);
-  if (res.stop_reason === 'refusal') throw new Error('Claude declined to write this post');
-  const out = JSON.parse(res.content.map((b: any) => (b.type === 'text' ? b.text : '')).join(''));
-  return String(out.caption || '').trim();
+  const messages: any[] = [{ role: 'user', content: `Network: ${network}\nHeadline: ${doc.title}\nSummary: ${doc.excerpt || ''}\n\n<story>\n${text}\n</story>` }];
+  const ask = async () => {
+    const res: any = await client.messages.create({
+      model: 'claude-opus-5-5',
+      max_tokens: 600,
+      system: CAPTION_STYLE,
+      output_config: {
+        effort: 'low',
+        format: { type: 'json_schema', schema: { type: 'object', additionalProperties: false, required: ['caption'], properties: { caption: { type: 'string' } } } },
+      },
+      messages,
+    } as any);
+    if (res.stop_reason === 'refusal') throw new Error('Claude declined to write this post');
+    const out = JSON.parse(res.content.map((b: any) => (b.type === 'text' ? b.text : '')).join(''));
+    messages.push({ role: 'assistant', content: res.content });
+    return String(out.caption || '').trim();
+  };
+
+  const caption = await ask();
+  if (network !== 'x' || xLength(caption) <= X_CAPTION) return caption;
+  // Too long for X once the link is on: one rewrite, then drop whole parts.
+  messages.push({ role: 'user', content: `X counts that as ${xLength(caption)} characters. Rewrite it in 225 or fewer, keeping the hook, the key fact and @Harnesslink.` });
+  return fitX(await ask().catch(() => caption));
 }
 
 // "https://harnesslink.com/some-story/?utm_source=x" -> "some-story". Only our
@@ -346,6 +357,10 @@ export function registerSocialRoutes(strapi: Core.Strapi) {
             const byId = new Map((all || []).map((c) => [c.id, c]));
             const picked = channels.map((id: string) => byId.get(id)).filter(Boolean);
             if (picked.length !== channels.length) return ctx.badRequest('One of those accounts is no longer connected in Postiz.');
+            const long = xLength(text.trim()) - X_LIMIT;
+            if (mode !== 'draft' && long > 0 && picked.some((c: any) => (c.identifier || c.providerIdentifier) === 'x')) {
+              return ctx.badRequest(`Too long for X by ${long} character${long === 1 ? '' : 's'}. Shorten it, or use Write again.`);
+            }
 
             let image: any[] = [];
             const src = withImage ? leadImage(doc) : null;
