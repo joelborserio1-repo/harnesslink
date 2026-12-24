@@ -1,6 +1,7 @@
 // Server-side content client: everything comes from the Strapi CMS
 // (STRAPI_URL). Fetches run in React Server Components, so no browser CORS is
 // involved.
+import { styleQuotes } from "@/lib/quotes";
 import { canResize, resizeBodyImages, resizedSrcset } from "@/lib/img";
 import type { RaceAnalysis } from "@/lib/analysis";
 import type { Track } from "@/components/analysis/TrackGuide";
@@ -647,7 +648,7 @@ export async function getArticle(slug: string, { draft = false } = {}): Promise<
   // Republished partner stories (HRV syndication) point search engines at the
   // original, so the partner keeps the ranking and we carry no duplicate.
   const canonical = seo.canonicalUrl || a.syndicationUrl || `${SITE}${articlePath(a.slug)}`;
-  const bodyHtml = a.bodyFormat === "blocks" ? blocksToHtml(a.body, MEDIA_BASE) : withMediaBase(a.bodyHtml ?? null);
+  const bodyHtml = styleQuotes(a.bodyFormat === "blocks" ? blocksToHtml(a.body, MEDIA_BASE) : withMediaBase(a.bodyHtml ?? null));
 
   return {
     ...summary(a),

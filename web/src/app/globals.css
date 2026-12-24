@@ -167,7 +167,10 @@ body {
   color: var(--color-muted);
 }
 .prose-article figcaption strong { font-weight: 600; }
-.prose-article blockquote {
+/* Quotes: set as a blockquote by the writer, or a paragraph that opens with a
+   quotation mark (lib/quotes.ts). Neighbours join into one block. */
+.prose-article blockquote,
+.prose-article p.hl-quote {
   margin: 1.5rem 0;
   border-left: 3px solid var(--color-navy);
   padding: 0.1rem 0 0.1rem 1.1rem;
@@ -176,7 +179,13 @@ body {
   line-height: 1.5;
   color: var(--color-navy-deep);
 }
+.prose-article blockquote:not(.twitter-tweet, .instagram-media, .tiktok-embed),
+.prose-article p.hl-quote { font-weight: 700; font-style: italic; }
 .prose-article blockquote p { margin-bottom: 0.6rem; }
+.prose-article blockquote p:last-child { margin-bottom: 0; }
+.prose-article p.hl-quote + p.hl-quote,
+.prose-article blockquote + p.hl-quote,
+.prose-article p.hl-quote + blockquote { margin-top: -1.5rem; padding-top: 0.6rem; }
 .prose-article ul,
 .prose-article ol { margin: 0 0 1.2rem 1.25rem; }
 .prose-article ul { list-style: disc; }
