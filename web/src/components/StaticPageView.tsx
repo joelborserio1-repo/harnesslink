@@ -1,4 +1,5 @@
 import type { StaticPage } from "@/lib/api";
+import { archivePastRaces } from "@/lib/featureHub";
 
 // A migrated WordPress page (privacy policy, terms, …): title plus its body
 // HTML, preserved verbatim and styled like article copy.
@@ -8,8 +9,9 @@ export default function StaticPageView({ page }: { page: StaticPage }) {
   if (page.body_html && /data-hl-page="full"/.test(page.body_html)) {
     return (
       <div className="wrap my-7">
-        {/* hl-hub: the racing design over the page's own inline styles (globals.css). */}
-        <div className="hl-hub" dangerouslySetInnerHTML={{ __html: page.body_html }} />
+        {/* hl-hub: the racing design over the page's own inline styles (globals.css).
+            Races whose day has passed move from "Upcoming races" to the results. */}
+        <div className="hl-hub" dangerouslySetInnerHTML={{ __html: archivePastRaces(page.body_html) }} />
       </div>
     );
   }
