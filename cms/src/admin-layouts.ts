@@ -18,7 +18,7 @@ type Layout = {
   fields: Record<string, FieldMeta>;
 };
 
-export const LAYOUT_VERSION = '2026-12-24.1';
+export const LAYOUT_VERSION = '2026-12-24.2';
 
 const SEO_HELP = 'Search and social-media title/description. Leave blank to use the headline and standfirst.';
 
@@ -41,6 +41,7 @@ export const LAYOUTS: Layout[] = [
       [['excerpt', 12]],
       [['featuredImage', 6], ['authors', 6]],
       [['legacyImage', 12]],
+      [['noPhotoCredit', 12]],
       [['primaryCategory', 6], ['categories', 6]],
       [['mainSlider', 6], ['sliderUntil', 6]],
       [['priority', 6], ['insiderOnly', 6]],
@@ -80,6 +81,7 @@ export const LAYOUTS: Layout[] = [
       legacyWpId: { label: 'WordPress ID', editable: false },
       legacyUrl: { label: 'Original URL', editable: false },
       importFlags: { label: 'Import notes', description: 'Where the story came from (WordPress migration or an emailed story) and anything the editor should check.', editable: false },
+      noPhotoCredit: { label: 'No photo credit needed', description: 'Only for our own graphics and banners. Otherwise every photo needs a caption with its credit before the story can be published.' },
       mainSlider: { label: 'Show in main slider', description: 'On = in the big slider at the top of the home page once published. It shows four stories, newest first, so newer ones push older ones off. To keep a story there, set Hold at the top until.' },
       sliderUntil: { label: 'Hold at the top until', description: 'Optional. The story stays first in the slider until this date and time, whatever else is published.' },
       priority: { label: 'Priority', description: 'A newsroom label only: major, standard or minor news. It does not move the story on the site; use Show in main slider for that.' },

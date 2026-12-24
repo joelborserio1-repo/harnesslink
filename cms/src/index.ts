@@ -1,3 +1,5 @@
+import { findOrCreateAuthor, TEAM } from './email-processor';
+import { registerCreditCheck, registerPhotoCredits } from './photo-credit';
 import type { Core } from '@strapi/strapi';
 import { registerStorySearchRoutes } from './story-search';
 import { LAYOUTS, LAYOUT_VERSION } from './admin-layouts';
@@ -77,7 +79,7 @@ async function authorsCannotPublish(strapi: Core.Strapi) {
 // Strapi gives a new story field to Super Admins only; these are for editors too
 // (Joel, 24 Dec 2026). Add a new field here to give it to them. Each is granted
 // once, so it can still be unticked under Settings > Roles.
-const EDITOR_FIELDS = ['insiderOnly', 'priority', 'poll', 'raceAnalysis', 'raceMap', 'runnerGuide', 'gallery', 'embed', 'mainSlider', 'sliderUntil'];
+const EDITOR_FIELDS = ['insiderOnly', 'priority', 'poll', 'raceAnalysis', 'raceMap', 'runnerGuide', 'gallery', 'embed', 'mainSlider', 'sliderUntil', 'noPhotoCredit'];
 
 async function grantEditorFields(strapi: Core.Strapi) {
   const store = strapi.store({ type: 'plugin', name: 'harnesslink' });
@@ -257,6 +259,14 @@ function newsroomDefaults(strapi: Core.Strapi) {
       if (draft && !draft.publishDate) {
         await docs.update({ documentId: params.documentId, data: { publishDate: new Date().toISOString() } as never });
       }
+      // Our team's stories go out as Harnesslink Media, whoever's name is on the draft.
+      const named: any = await docs.findOne({ documentId: params.documentId, status: 'draft', fields: ['documentId'], populate: { authors: { fields: ['name'] } } } as never);
+      const isTeam = (a: { name?: string }) => TEAM.has(String(a.name || '').trim().toLowerCase());
+      if (named?.authors?.some(isTeam)) {
+        const house = await findOrCreateAuthor(strapi, 'Harnesslink Media');
+        const rest = named.authors.filter((a: any) => !isTeam(a)).map((a: any) => a.documentId);
+        await docs.update({ documentId: params.documentId, data: { authors: { set: [...new Set([house, ...rest])] } } as never });
+      }
     }
     const result: any = await next();
     const id = params.documentId || result?.documentId;
@@ -270,6 +280,7 @@ function newsroomDefaults(strapi: Core.Strapi) {
 
 export default {
   register({ strapi }: { strapi: Core.Strapi }) {
+    registerCreditCheck(strapi); // first, so nothing changes on a story that can't be published yet
     newsroomDefaults(strapi);
     registerRevisionCapture(strapi);
     registerDashboardRoutes(strapi);
@@ -295,6 +306,7 @@ export default {
     await ensurePhotoTable(strapi);
     await ensureEmailIntakeTable(strapi);
     registerUploadSync(strapi);
+    registerPhotoCredits(strapi);
     await backfillUploads(strapi);
     await grantPublicRead(strapi);
     await authorsCannotPublish(strapi);

@@ -1,3 +1,4 @@
+import { showsLead } from "@/lib/storyPhotos";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -167,11 +168,8 @@ export default async function ArticlePage({ params }: Params) {
     { name: article.title, url: article.url },
   ];
 
-  // The live site prints the photograph inside the body, not above it. Only add
-  // the featured image as a lead figure when the body has no image of its own,
-  // so legacy stories keep the same image count they have today.
-  const bodyHasImage = /<img\b/i.test(article.body_html ?? "");
-  const lead = !bodyHasImage ? article.featured_image : null;
+  // Above the text unless the text already prints it (lib/storyPhotos.ts).
+  const lead = showsLead(article.body_html, article.featured_image?.src, !!article.legacy_wp_id) ? article.featured_image : null;
   // Gallery photos turn the lead into a carousel: the lead photo first (unless
   // the body already prints it), then the gallery, without repeats.
   const carousel: NonNullable<typeof lead>[] = article.gallery.length

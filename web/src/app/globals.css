@@ -156,8 +156,9 @@ body {
 .prose-article audio { display: block; width: 100%; }
 .prose-article figure { margin: 1.75rem 0; max-width: 100%; }
 /* WordPress writes an inline pixel width on caption figures. */
-.prose-article figure[style] { width: auto !important; }
+.prose-article figure[style]:not(.image_resized) { width: auto !important; }
 .prose-article figcaption,
+.prose-article .hl-photo-credit,
 .prose-article .wp-caption-text {
   margin-top: 0.5rem;
   border-left: 2px solid var(--color-navy);
@@ -166,6 +167,7 @@ body {
   line-height: 1.4;
   color: var(--color-muted);
 }
+.prose-article .hl-photo-credit { display: block; margin-bottom: 1.2rem; text-align: left; }
 .prose-article figcaption strong { font-weight: 600; }
 /* Quotes: set as a blockquote by the writer, or a paragraph that opens with a
    quotation mark (lib/quotes.ts). Neighbours join into one block. */
@@ -218,13 +220,27 @@ body {
 .prose-article figure.image > figcaption { display: table-caption; caption-side: bottom; }
 .prose-article .image_resized { max-width: 100%; }
 .prose-article .image_resized img { width: 100%; }
+.prose-article figure.image-style-align-left,
 .prose-article .image-style-align-left,
 .prose-article .image-style-block-align-left { float: left; margin: 0.4rem 1.5rem 1rem 0; max-width: 50%; }
+.prose-article figure.image-style-align-right,
+.prose-article figure.image-style-side,
 .prose-article .image-style-align-right,
 .prose-article .image-style-block-align-right,
 .prose-article .image-style-side { float: right; margin: 0.4rem 0 1rem 1.5rem; max-width: 50%; }
+.prose-article figure.image-style-align-left,
+.prose-article figure.image-style-align-right,
+.prose-article figure.image-style-side { display: block; }
+.prose-article figure.image-style-align-left:not(.image_resized),
+.prose-article figure.image-style-align-right:not(.image_resized),
+.prose-article figure.image-style-side:not(.image_resized) { width: 50%; }
+.prose-article figure.image-style-align-left.image_resized,
+.prose-article figure.image-style-align-right.image_resized { max-width: 70%; }
+.prose-article figure.image-style-align-left > figcaption,
+.prose-article figure.image-style-align-right > figcaption,
+.prose-article figure.image-style-side > figcaption { display: block; }
 .prose-article .image-style-align-center { margin-inline: auto; }
-.prose-article figure.table { margin: 1.5rem 0; overflow-x: auto; }
+.prose-article figure.table { margin: 1.5rem 0; overflow-x: auto; clear: both; }
 .prose-article figure.media { margin: 1.75rem 0; }
 .prose-article .text-tiny { font-size: 0.7em; }
 .prose-article .text-small { font-size: 0.85em; }
@@ -232,9 +248,14 @@ body {
 .prose-article .text-huge { font-size: 1.8em; }
 .prose-article::after { content: ""; display: table; clear: both; }
 @media (max-width: 639px) {
+  .prose-article figure.image_resized { display: block; width: auto !important; max-width: 100% !important; }
+  .prose-article figure.image_resized > figcaption { display: block; }
+  .prose-article figure.image-style-align-left,
+  .prose-article figure.image-style-align-right,
+  .prose-article figure.image-style-side,
   .prose-article .image-style-align-left,
   .prose-article .image-style-align-right,
-  .prose-article .image-style-side { float: none; max-width: 100%; margin: 1.5rem 0; }
+  .prose-article .image-style-side { float: none; width: auto !important; max-width: 100%; margin: 1.5rem 0; }
 }
 
 /* Racing data pages (fields, results, profiles): condensed display face for names and figures,

@@ -52,6 +52,14 @@ async function record(strapi: Core.Strapi, documentId: string, kind: 'saved' | '
 
 export function registerRevisionCapture(strapi: Core.Strapi) {
   strapi.documents.use(async (ctx, next) => {
+    // Before the first change by staff, keep the story as it arrived (by email,
+    // from a partner, from WordPress), so there's always a way back to it.
+    const before = (ctx.params as any)?.documentId;
+    const editor = strapi.requestContext.get()?.state?.user;
+    if (ctx.uid === ARTICLE && ctx.action === 'update' && before && editor?.email && !editor.provider) {
+      const kept = await strapi.db.query(REVISION).count({ where: { articleDocumentId: before } });
+      if (!kept) await record(strapi, before, 'saved', null).catch((e) => strapi.log.warn(`[revisions] ${e.message}`));
+    }
     const result = await next();
     const kind = KINDS[ctx.action];
     if (ctx.uid !== ARTICLE || !kind) return result;

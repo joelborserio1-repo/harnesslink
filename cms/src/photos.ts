@@ -1,4 +1,5 @@
 import type { Core } from '@strapi/strapi';
+import { cleanCaption } from './photo-credit';
 
 // Photo archive: every photo in the WordPress media library (≈134k), searchable
 // from the newsroom by horse, driver, trainer, track — or by the headline of a
@@ -107,7 +108,7 @@ export async function searchPhotos(strapi: Core.Strapi, q: string, page = 1, pag
       thumb: r.thumb || r.url,
       title: r.title,
       alt: r.alt,
-      caption: r.caption,
+      caption: cleanCaption(r.caption),
       width: r.width,
       height: r.height,
       uploadedAt: r.uploaded_at,

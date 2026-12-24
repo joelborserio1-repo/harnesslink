@@ -1,4 +1,5 @@
 import type { Core } from '@strapi/strapi';
+import { cleanCaption } from './photo-credit';
 import { findOrCreateAuthor, freeSlug, slugify, uploadPhoto } from './email-processor';
 
 // Partner news: state bodies that have given Harnesslink permission to
@@ -18,7 +19,7 @@ const UA = 'Mozilla/5.0 (Harnesslink news; +https://harnesslink.com)';
 const LOOKBACK_DAYS = 7;
 const MAX_PER_RUN = 15;
 
-type Story = { partner: string; url: string; title: string; html: string; date: string | null; image: string | null; byline: string | null };
+type Story = { partner: string; url: string; title: string; html: string; date: string | null; image: string | null; caption?: string | null; byline: string | null };
 
 const decode = (s: string) =>
   s.replace(/&#8217;|&rsquo;/g, '’').replace(/&#8216;|&lsquo;/g, '‘').replace(/&#8220;|&ldquo;/g, '“').replace(/&#8221;|&rdquo;/g, '”')
@@ -64,9 +65,19 @@ async function saTrots(since: Date): Promise<Story[]> {
       html: by ? html.replace(/^<p>[\s\S]*?<\/p>/, '') : html,
       date: p.date_gmt ? `${p.date_gmt}Z` : p.date || null,
       image: p._embedded?.['wp:featuredmedia']?.[0]?.source_url || null,
+      caption: text(p._embedded?.['wp:featuredmedia']?.[0]?.caption?.rendered || ''),
       byline: by ? text(by) : null,
     };
   });
+}
+
+// The page's own caption for a photo: the <figure> holding that same file.
+export function captionOf(page: string, image: string) {
+  const file = (u: string) => (decode(u).split('?')[0].split('/').pop() || '').toLowerCase();
+  const want = file(image);
+  if (!want) return null;
+  const fig = (page.match(/<figure\b[\s\S]*?<\/figure>/gi) || []).find((f) => [...f.matchAll(/(?:src|srcset|data-src)="([^"\s]+)/gi)].some((m) => file(m[1]) === want));
+  return text(/<figcaption[^>]*>([\s\S]*?)<\/figcaption>/i.exec(fig || '')?.[1] || '') || null;
 }
 
 // ---------- Racing Queensland: harness news page, then each story ----------
@@ -98,6 +109,7 @@ async function racingQueensland(since: Date): Promise<Story[]> {
       html,
       date,
       image: ogImage ? decode(ogImage) : null,
+      caption: captionOf(page, ogImage ? decode(ogImage) : ''),
       byline: by ? text(by) : null,
     });
   }
@@ -120,7 +132,7 @@ async function photoFor(strapi: Core.Strapi, s: Story) {
     const buf = Buffer.from(await res.arrayBuffer());
     const ext = type.split('/')[1].replace('jpeg', 'jpg');
     const file = await uploadPhoto(strapi, { content: buf, contentType: type, size: buf.length, filename: `${slugify(s.title).slice(0, 60)}.${ext}` } as any,
-      `Photo: ${s.partner}`, s.title);
+      cleanCaption(s.caption) ? `${cleanCaption(s.caption).replace(/\.$/, '')} (${s.partner})` : `Photo: ${s.partner}`, s.title);
     return file.id;
   } catch {
     return null;

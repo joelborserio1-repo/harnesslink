@@ -2,6 +2,7 @@
 // (STRAPI_URL). Fetches run in React Server Components, so no browser CORS is
 // involved.
 import { styleQuotes } from "@/lib/quotes";
+import { captionInText } from "@/lib/storyPhotos";
 import { canResize, resizeBodyImages, resizedSrcset } from "@/lib/img";
 import type { RaceAnalysis } from "@/lib/analysis";
 import type { RaceResults } from "@/lib/featureHub";
@@ -649,7 +650,8 @@ export async function getArticle(slug: string, { draft = false } = {}): Promise<
   // Republished partner stories (HRV syndication) point search engines at the
   // original, so the partner keeps the ranking and we carry no duplicate.
   const canonical = seo.canonicalUrl || a.syndicationUrl || `${SITE}${articlePath(a.slug)}`;
-  const bodyHtml = styleQuotes(a.bodyFormat === "blocks" ? blocksToHtml(a.body, MEDIA_BASE) : withMediaBase(a.bodyHtml ?? null));
+  const written = styleQuotes(a.bodyFormat === "blocks" ? blocksToHtml(a.body, MEDIA_BASE) : withMediaBase(a.bodyHtml ?? null));
+  const bodyHtml = a.legacyWpId ? captionInText(written, a.legacyImage) : written;
 
   return {
     ...summary(a),

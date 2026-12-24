@@ -624,6 +624,7 @@ export interface ApiArticleArticle extends Struct.CollectionTypeSchema {
     mainSlider: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     modifiedDate: Schema.Attribute.DateTime;
     needsReview: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
+    noPhotoCredit: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     poll: Schema.Attribute.Component<'story.poll', false>;
     primaryCategory: Schema.Attribute.Relation<
       'manyToOne',

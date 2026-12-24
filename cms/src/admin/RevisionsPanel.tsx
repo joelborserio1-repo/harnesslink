@@ -60,7 +60,7 @@ function RevisionsList({ documentId }: { documentId: string }) {
             </Typography>
             <Typography variant="pi" textColor="neutral600" tag="p">
               {KIND[r.kind]}
-              {r.editorName ? ` by ${r.editorName}` : ''}
+              {r.editorName ? ` by ${r.editorName}` : i === rows.length - 1 ? ' · as it arrived' : ''}
               {i === 0 ? ' · current' : ''}
             </Typography>
           </Box>

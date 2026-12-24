@@ -33,6 +33,7 @@ function LeadPhoto() {
   const { toggleNotification } = useNotification();
   const featured = useForm('LeadPhotoPanel', (s: any) => s.values.featuredImage) as Media | null;
   const legacy = useForm('LeadPhotoPanel', (s: any) => s.values.legacyImage) as Legacy | null;
+  const noCredit = useForm('LeadPhotoPanel', (s: any) => !!s.values.noPhotoCredit) as boolean;
   const onChange = useForm('LeadPhotoPanel', (s: any) => s.onChange) as (name: string, value: unknown) => void;
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -53,10 +54,13 @@ function LeadPhoto() {
     try {
       const form = new FormData();
       form.append('files', file);
-      form.append('fileInfo', JSON.stringify({ name: file.name, caption: caption || null, alternativeText: caption || null }));
+      // Only a caption typed for this photo: the box may still hold the last photo's.
+      // Left empty, the server fills in the credit stored in the file, if any.
+      const typed = caption !== savedCaption || !source ? caption : '';
+      form.append('fileInfo', JSON.stringify({ name: file.name, caption: typed || null, alternativeText: typed || null }));
       const { data } = await post<Media[]>('/upload', form);
       onChange('featuredImage', data[0]);
-      note('success', 'Lead photo set. Save the story to keep it');
+      note('success', data[0]?.caption ? 'Lead photo set, with its credit. Save the story to keep it' : 'Lead photo set. Now add its caption and credit');
     } catch {
       note('danger', 'Upload failed');
     } finally {
@@ -75,7 +79,8 @@ function LeadPhoto() {
       setSavingCaption(true);
       try {
         const form = new FormData();
-        form.append('fileInfo', JSON.stringify({ caption: caption || null, alternativeText: featured.alternativeText || caption || null }));
+        // '' and not null: Strapi reads null as "leave the caption as it was".
+        form.append('fileInfo', JSON.stringify({ caption: caption.trim(), alternativeText: featured.alternativeText || caption || null }));
         const { data } = await post<Media>(`/upload?id=${featured.id}`, form);
         onChange('featuredImage', { ...featured, ...(data as any), caption: caption || null });
         note('success', 'Caption saved');
@@ -117,21 +122,33 @@ function LeadPhoto() {
             placeholder="Caption: who, where, photo credit"
             value={caption}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCaption(e.target.value)}
+            onBlur={() => caption !== savedCaption && saveCaption()}
             size="S"
           />
+          {!caption.trim() && !noCredit && (
+            <Typography variant="pi" textColor="danger600">
+              No credit yet. Add who it shows and whose photo it is, e.g. “Topaz winning at Albion Park (Dan Costello Photo)”. The story can’t be published without it.
+            </Typography>
+          )}
+          {(!caption.trim() || noCredit) && (
+            <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12, cursor: 'pointer' }}>
+              <input type="checkbox" checked={noCredit} onChange={(e) => onChange('noPhotoCredit', e.target.checked)} />
+              No photo credit needed (our own graphic)
+            </label>
+          )}
           {caption !== savedCaption && (
             <Button variant="secondary" size="S" loading={savingCaption} onClick={saveCaption}>
               Save caption
             </Button>
           )}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 4 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 4 }}>
             <Button variant="secondary" size="S" fullWidth loading={uploading} onClick={() => fileRef.current?.click()}>
               Upload
             </Button>
             <Button variant="secondary" size="S" fullWidth onClick={findInArchive}>
               Archive
             </Button>
-            <Button variant="danger-light" size="S" fullWidth onClick={remove}>
+            <Button variant="danger-light" size="S" fullWidth style={{ paddingInline: 4 }} onClick={remove}>
               Remove
             </Button>
           </div>

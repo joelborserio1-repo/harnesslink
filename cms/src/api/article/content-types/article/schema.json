@@ -75,6 +75,10 @@
         "images"
       ]
     },
+    "noPhotoCredit": {
+      "type": "boolean",
+      "default": false
+    },
     "gallery": {
       "type": "media",
       "multiple": true,

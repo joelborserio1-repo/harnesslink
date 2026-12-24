@@ -393,7 +393,7 @@ async function archivePhoto(strapi: Core.Strapi, terms: string[]) {
 }
 
 // Stories our own team sends in are always bylined Harnesslink Media.
-const TEAM = new Set(['ben astill', 'bevan greig', 'joel borserio']);
+export const TEAM = new Set(['ben astill', 'bevan greig', 'joel borserio']);
 
 export async function findOrCreateAuthor(strapi: Core.Strapi, name: string) {
   let clean = name.replace(/^by\s+/i, '').trim().slice(0, 120);
