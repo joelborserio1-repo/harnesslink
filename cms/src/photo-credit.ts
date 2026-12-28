@@ -7,7 +7,8 @@ import { readFile } from 'node:fs/promises';
 //     before Strapi resizes the photo, which strips that information;
 //   - a person can't publish a new story while one of its photos has no
 //     caption, unless "No photo credit needed" is ticked (our own graphics).
-//     Stories moved from WordPress are only checked for a newly uploaded photo.
+//     Stories moved from WordPress are only checked for a newly uploaded photo;
+//   - a person can't publish or schedule a story without an author.
 // Also here: text pasted from another site loses that site's fonts and colours.
 
 const ARTICLE = 'api::article.article';
@@ -137,6 +138,9 @@ export function creditProblem(s: Story): string | null {
   return `Not published yet: ${where.join(' and ')} ${where.length === 1 && !/^\d/.test(where[0]) ? 'has' : 'have'} no caption or credit. Add who it shows and whose photo it is, or tick "No photo credit needed" if it is our own graphic.`;
 }
 
+/** Joel's wording (29 Dec 2026). */
+export const NO_AUTHOR = 'Post must have an author before you publish';
+
 const idOf = (v: any): number | null => {
   const x = v?.set?.[0] ?? v?.connect?.[0] ?? (Array.isArray(v) ? v[0] : v);
   const id = Number(typeof x === 'object' && x ? x.id : x);
@@ -145,13 +149,24 @@ const idOf = (v: any): number | null => {
 
 export function registerCreditCheck(strapi: Core.Strapi) {
   strapi.documents.use(async (ctx, next) => {
-    if (ctx.uid !== ARTICLE) return next();
-    const params = ctx.params as { documentId?: string; data?: Record<string, any> };
-    const stored = async () =>
-      params.documentId
-        ? ((await strapi.documents(ARTICLE).findOne({ documentId: params.documentId, status: 'draft', populate: { featuredImage: true, legacyImage: true, gallery: true } } as never)) as any)
-        : null;
     const byPerson = !!(strapi.requestContext.get()?.state?.user as any)?.roles; // newsroom user, not a job or a reader
+    const params = ctx.params as { documentId?: string; data?: Record<string, any> };
+    const draft = async (documentId?: string) =>
+      documentId
+        ? ((await strapi.documents(ARTICLE).findOne({ documentId, status: 'draft', populate: { featuredImage: true, legacyImage: true, gallery: true, authors: { fields: ['name'] } } } as never)) as any)
+        : null;
+    // "Add a publish date" (the Publisher plugin) publishes later as a job, so ask when the date is set.
+    if ((ctx.uid as string) === 'plugin::publisher.action' && byPerson && (ctx.action === 'create' || ctx.action === 'update')) {
+      const d = params.data || {};
+      if (d.mode === 'publish' && d.entitySlug === ARTICLE) {
+        const s = await draft(d.entityId);
+        const problem = s && (s.authors?.length ? creditProblem(s) : NO_AUTHOR);
+        if (problem) throw invalid(problem.replace('Not published yet', 'Not scheduled yet'));
+      }
+      return next();
+    }
+    if (ctx.uid !== ARTICLE) return next();
+    const stored = () => draft(params.documentId);
     let story: any = null;
 
     if ((ctx.action === 'create' || ctx.action === 'update') && params.data) {
@@ -175,6 +190,7 @@ export function registerCreditCheck(strapi: Core.Strapi) {
     }
     if (ctx.action === 'publish' && byPerson) {
       let s = await stored();
+      if (s && !s.authors?.length) throw invalid(NO_AUTHOR);
       let problem = s && creditProblem(s);
       // Leaving the caption box saves it; Publish pressed straight after can get here first.
       for (let i = 0; problem && i < 3; i++) {

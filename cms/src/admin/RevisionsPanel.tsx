@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Box, Button, Dialog, Flex, Typography } from '@strapi/design-system';
 import { useFetchClient, useNotification } from '@strapi/strapi/admin';
+import { useMoreOptions } from './NeededPanel';
 
 // "Revisions" in the story editor's side panel: every saved version of the
 // headline, standfirst, URL and story, who saved it and when, with View and
@@ -112,7 +113,8 @@ function RevisionsList({ documentId }: { documentId: string }) {
 }
 
 const RevisionsPanel = ({ model, documentId }: { model: string; documentId?: string }) => {
-  if (model !== 'api::article.article' || !documentId) return null;
+  const more = useMoreOptions();
+  if (model !== 'api::article.article' || !documentId || !more) return null;
   return { title: 'Revisions', content: <RevisionsList documentId={documentId} /> };
 };
 

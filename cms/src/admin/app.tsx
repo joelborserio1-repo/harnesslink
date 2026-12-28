@@ -11,6 +11,8 @@ import LeadPhotoPanel from './LeadPhotoPanel';
 import AdSizePanel from './AdSizePanel';
 import ReadersPanel from './ReadersPanel';
 import RaceAnalysisPanel from './RaceAnalysisPanel';
+import NeededPanel from './NeededPanel';
+import { setupSimpleStory, simpleLayout } from './simple-story';
 import { configureEditor } from './ckeditor';
 
 // Harnesslink newsroom dashboard on the CMS home screen (widgets in ./widgets, data from
@@ -47,6 +49,8 @@ export default {
       en: {
         'app.components.LeftMenu.navbrand.title': 'Harnesslink',
         'app.components.LeftMenu.navbrand.workplace': 'Newsroom',
+        'content-manager.relation.add': 'Type a name and choose',
+        'content-manager.relation.create': 'Add a new one',
         'Auth.form.welcome.title': 'Harnesslink newsroom',
         'Auth.form.welcome.subtitle': 'Sign in to your account',
       },
@@ -187,10 +191,13 @@ export default {
     app.widgets.register((all) => [...all].sort((a, b) => Number(b.id === 'hl-find-story') - Number(a.id === 'hl-find-story')));
   },
   bootstrap(app: StrapiApp) {
+    // Stories open with only what a basic story needs; the rest is one click away (./simple-story).
+    setupSimpleStory();
+    app.registerHook('Admin/CM/pages/EditView/mutate-edit-view-layout', simpleLayout as never);
     // Edit-view side panels: on stories, "Photos" (archive search and upload),
     // "Revisions" (src/revisions.ts) and
     // "Share to social" via Postiz (src/social.ts); on ads, "Size" (pick the display size for the artwork) and "Performance"
     // (src/api/ad/stats.ts).
-    (app.getPlugin('content-manager') as any).apis.addEditViewSidePanel([LeadPhotoPanel, RaceAnalysisPanel, PhotosPanel, ReadersPanel, RevisionsPanel, SocialPanel, AdSizePanel, AdPerformancePanel, ListingPerformancePanel]);
+    (app.getPlugin('content-manager') as any).apis.addEditViewSidePanel([NeededPanel, LeadPhotoPanel, RaceAnalysisPanel, PhotosPanel, ReadersPanel, RevisionsPanel, SocialPanel, AdSizePanel, AdPerformancePanel, ListingPerformancePanel]);
   },
 };

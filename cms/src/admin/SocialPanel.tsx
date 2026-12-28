@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Box, Button, Checkbox, Flex, Link, Textarea, TextInput, Typography } from '@strapi/design-system';
 import { useFetchClient, useNotification } from '@strapi/strapi/admin';
 import { X_LIMIT, xLength } from '../x-length';
+import { useMoreOptions } from './NeededPanel';
 
 // "Share to social" in the story editor's side panel (src/social.ts).
 // Prefills headline + link, lets you tick the Postiz accounts, then saves a
@@ -179,8 +180,11 @@ function Share({ documentId }: { documentId: string }) {
   );
 }
 
-const SocialPanel = ({ model, documentId }: { model: string; documentId?: string }) => {
-  if (model !== 'api::article.article' || !documentId) return null;
+const SocialPanel = ({ model, documentId, document }: { model: string; documentId?: string; document?: any }) => {
+  const more = useMoreOptions();
+  // Nothing to share until the story is live.
+  const live = document?.status === 'published' || document?.status === 'modified';
+  if (model !== 'api::article.article' || !documentId || !(live || more)) return null;
   return { title: 'Share to social', content: <Share documentId={documentId} /> };
 };
 

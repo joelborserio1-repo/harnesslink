@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Flex, Typography } from '@strapi/design-system';
 import { useFetchClient } from '@strapi/strapi/admin';
+import { useMoreOptions } from './NeededPanel';
 
 // "Readers" in a published story's side panel: how many people have read it
 // and where they came from (src/story-stats.ts).
@@ -51,7 +52,8 @@ function Readers({ documentId }: { documentId: string }) {
 }
 
 const ReadersPanel = ({ model, documentId }: { model: string; documentId?: string }) => {
-  if (model !== 'api::article.article' || !documentId) return null;
+  const more = useMoreOptions();
+  if (model !== 'api::article.article' || !documentId || !more) return null;
   return { title: 'Readers', content: <Readers documentId={documentId} /> };
 };
 

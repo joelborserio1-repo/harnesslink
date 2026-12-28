@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Box, Button, Flex, TextInput, Typography } from '@strapi/design-system';
 import { useFetchClient, useForm, useNotification } from '@strapi/strapi/admin';
 import { PhotoSearch, type Photo } from './PhotoArchive';
+import { AMBER } from './simple-story';
 
 // "Photos" in a story's side panel: find a photo in the archive (every photo
 // from the old site, src/photos.ts) or upload a new one, then make it the lead
@@ -204,7 +205,12 @@ function Photos() {
   const absolute = (url: string) => (url.startsWith('http') ? url : `${(window as any).strapi?.backendURL || window.location.origin}${url}`);
 
   return (
-    <Flex direction="column" alignItems="stretch" gap={3} width="100%">
+    <Flex direction="column" alignItems="stretch" gap={3} width="100%" data-hl-panel="photos">
+      {!values.legacyWpId && !values.raceAnalysis?.meeting && !/<img\b/i.test(values.bodyHtml || '') && (
+        <Box padding={2} style={{ background: AMBER.background, border: `1px solid ${AMBER.border}`, borderRadius: 4, color: AMBER.text, fontSize: 13, fontWeight: 600 }}>
+          Photo in the story needed
+        </Box>
+      )}
       <Box>
         <Typography variant="sigma" textColor="neutral600">
           Where it goes in the story

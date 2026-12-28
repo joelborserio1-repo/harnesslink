@@ -1,6 +1,5 @@
 import Link from "@/components/HoverLink";
 import { FOOTER_COUNTRIES, countryHref } from "@/lib/countries";
-import SocialLinks from "@/components/SocialLinks";
 import { getMenu } from "@/lib/menu";
 
 function LinkList({ items }: { items: { label: string; href: string }[] }) {
@@ -42,7 +41,6 @@ export default async function SiteFooter() {
             Harnesslink.com is the only harness racing website dedicated to covering news and
             events in the Standardbred Industry worldwide.
           </p>
-          <SocialLinks className="mt-6 text-white/75" size={19} />
         </div>
 
         <div>

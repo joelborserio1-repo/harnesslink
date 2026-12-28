@@ -1,5 +1,6 @@
 import Link from "@/components/HoverLink";
 import { cookies } from "next/headers";
+import SocialLinks from "@/components/SocialLinks";
 import HeaderNav, { HeaderSearch, MobileNav } from "@/components/header/HeaderNav";
 import { getMenu, headerMenu, type MenuItem } from "@/lib/menu";
 import { READER } from "@/lib/reader";
@@ -9,9 +10,9 @@ import type { TrackLink } from "@/components/header/TracksMenu";
 // The masthead: one slim navy bar that stays at the top while reading. The
 // wordmark on the left (it goes home), the menu (edited in Strapi under
 // Navigation → "Main menu"; Racing shows as Fields, Results and Calendar),
-// and search and the reader's account as icons on the right. Phones and
-// narrow windows get a menu button instead of the menu. The social links
-// are in the footer. A "Login" menu item is skipped: the account icon does that.
+// and the social links, search and the reader's account as icons on the right.
+// Phones and narrow windows get a menu button instead of the menu; phones have
+// the social links at the top of that menu, as the bar has no room for them. A "Login" menu item is skipped: the account icon does that.
 export default async function SiteHeader() {
   const signedIn = !!(await cookies()).get(READER)?.value;
   const isLogin = (i: MenuItem) => i.href === "/login/" || i.title.toLowerCase() === "login";
@@ -33,6 +34,7 @@ export default async function SiteHeader() {
         </div>
 
         <div className="ml-auto flex items-center gap-1">
+          <SocialLinks className="mr-1 hidden border-r border-white/20 pr-1 text-white sm:flex" size={18} link="grid h-10 w-8 place-items-center xl:w-9" />
           <HeaderSearch />
           <Link
             href={signedIn ? "/my-account/" : "/login/"}

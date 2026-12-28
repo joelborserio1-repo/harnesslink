@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import MenuLink from "@/components/MenuLink";
+import SocialLinks from "@/components/SocialLinks";
 import type { MenuItem } from "@/lib/menu";
 import { Chevron, useDropdown } from "@/components/NavDropdown";
 import TracksMenu, { TracksMobileList, type TrackLink } from "@/components/header/TracksMenu";
@@ -139,6 +140,12 @@ export function MobileNav({ menu, signedIn, tracks = [] }: { menu: MenuItem[]; s
       {open && (
         <div className="absolute inset-x-0 top-full z-50 max-h-[calc(100vh-64px)] overflow-y-auto border-t border-white/15 bg-navy pb-4 shadow-[0_14px_28px_rgba(0,0,0,0.3)]">
           <ul className="wrap">
+            <li className="flex items-center justify-between border-b border-white/10 py-2">
+              <a href={signedIn ? "/my-account/" : "/login/"} className="font-ui py-2 text-[15px] font-semibold text-white">
+                {signedIn ? "My account" : "Sign in / Register"}
+              </a>
+              <SocialLinks className="text-white sm:hidden" size={20} link="grid h-11 w-11 place-items-center" />
+            </li>
             {menu.map((item, i) => (
               <li key={`${item.title}-${i}`} className="border-b border-white/10">
                 {item.mega === "tracks" && tracks.length ? (
@@ -172,11 +179,6 @@ export function MobileNav({ menu, signedIn, tracks = [] }: { menu: MenuItem[]; s
                 )}
               </li>
             ))}
-            <li className="pt-3">
-              <a href={signedIn ? "/my-account/" : "/login/"} className="font-ui text-[15px] font-semibold text-white/85">
-                {signedIn ? "My account" : "Sign in / Register"}
-              </a>
-            </li>
           </ul>
         </div>
       )}

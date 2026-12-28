@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Box, Button, Flex, TextInput, Typography } from '@strapi/design-system';
 import { useFetchClient, useForm, useNotification } from '@strapi/strapi/admin';
+import { AMBER } from './simple-story';
 
 // "Lead photo" at the top of a story's side panel: the story's main photo,
 // large, with its caption, so the editor sees at a glance what readers will
@@ -103,7 +104,7 @@ function LeadPhoto() {
   };
 
   return (
-    <Flex direction="column" alignItems="stretch" gap={2} width="100%">
+    <Flex direction="column" alignItems="stretch" gap={2} width="100%" data-hl-panel="lead">
       <input ref={fileRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
       {source ? (
         <>
@@ -156,11 +157,10 @@ function LeadPhoto() {
       ) : (
         <>
           <Box
-            background="neutral100"
-            style={{ aspectRatio: '3 / 2', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px dashed #c0c0cf' }}
+            style={{ aspectRatio: '3 / 2', display: 'flex', alignItems: 'center', justifyContent: 'center', background: AMBER.background, border: `1px dashed ${AMBER.border}` }}
           >
-            <Typography variant="omega" textColor="neutral600">
-              No lead photo yet
+            <Typography variant="omega" style={{ color: AMBER.text }}>
+              Lead photo needed
             </Typography>
           </Box>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 4 }}>
@@ -168,7 +168,7 @@ function LeadPhoto() {
               Upload
             </Button>
             <Button variant="secondary" size="S" fullWidth onClick={findInArchive}>
-              From archive
+              Archive
             </Button>
           </div>
         </>
