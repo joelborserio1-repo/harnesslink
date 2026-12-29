@@ -18,7 +18,7 @@ const BASIC: [name: string, size: number][][] = [
 
 // Shorter words than the saved labels and help text (src/admin-layouts.ts).
 const WORDS: Record<string, { label?: string; hint?: string }> = {
-  slug: { label: 'Web address', hint: 'Press the round arrow to make it from the headline. Never change it after publishing.' },
+  slug: { label: 'Web address', hint: 'Made from the headline. If it says Unavailable, a number is added when you save. Never change it after publishing.' },
   authors: { label: 'Author', hint: '' },
   primaryCategory: { hint: 'The country the story is for, e.g. Australia.' },
   bodyHtml: { hint: '' },
@@ -65,17 +65,13 @@ export function onMoreOptions(fn: (on: boolean) => void) {
 }
 
 // ---------- what a story needs ----------
-export type Need = 'title' | 'slug' | 'authors' | 'bodyHtml' | 'lead' | 'inline';
-
-/** Strapi's stand-in address ("article", "article-3") until one is made from the headline. */
-export const standInSlug = (slug?: string | null) => !slug || /^article(-\d+)?$/.test(slug);
+export type Need = 'title' | 'authors' | 'bodyHtml' | 'lead' | 'inline';
 
 export function stillNeeded(v: Record<string, any>, authors: number): Need[] {
   const html = String(v.bodyHtml || '');
   const words = html.replace(/<figure[\s\S]*?<\/figure>/gi, ' ').replace(/<[^>]+>|&nbsp;/g, ' ').trim();
   const missing: [Need, boolean][] = [
     ['title', !String(v.title || '').trim()],
-    ['slug', standInSlug(v.slug)],
     ['authors', authors < 1],
     ['bodyHtml', !words],
     ['lead', !v.featuredImage?.url && !v.legacyImage?.url],
@@ -94,7 +90,6 @@ export function markNeeded(needs: Need[]) {
 export function focusNeed(n: Need) {
   const find: Record<Need, string> = {
     title: '[name="title"]',
-    slug: '[name="slug"]',
     authors: '[name="authors"]',
     bodyHtml: '.ck-editor__editable',
     lead: '[data-hl-panel="lead"]',
@@ -111,7 +106,7 @@ export const AMBER = { background: '#FFF6DF', border: '#E8A317', text: '#7A4B00'
 const FORM = '[role="tabpanel"] > div';
 const REST = `${FORM} > div:has([name="title"]):has([name="bodyHtml"], .ck-editor__editable) + div`;
 const field = (need: Need, holds: string) => `body[data-hl-needs~="${need}"] ${FORM} > div > div > div > div:has(${holds})`;
-const FIELDS = [field('title', '[name="title"]'), field('slug', '[name="slug"]'), field('authors', '[name="authors"]'), field('bodyHtml', '.ck-editor__editable')].join(',');
+const FIELDS = [field('title', '[name="title"]'), field('authors', '[name="authors"]'), field('bodyHtml', '.ck-editor__editable')].join(',');
 
 export function setupSimpleStory() {
   const style = document.createElement('style');

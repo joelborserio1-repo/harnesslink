@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Box, Button, Flex, Main, TextInput, Typography } from '@strapi/design-system';
 import { Layouts, useFetchClient } from '@strapi/strapi/admin';
+import { AMBER } from './simple-story';
 
 // "Find a story": type a few words or paste a link, then open the story to edit
 // (src/story-search.ts). Its own page in the menu, and a box on the home screen.
@@ -24,6 +25,7 @@ const SHOW = [
   ['draft', 'Drafts'],
   ['published', 'Published'],
   ['mine', 'Mine'],
+  ['noauthor', 'No author'],
 ] as const;
 const STATUS = {
   draft: { label: 'Draft', bg: '#FFF4E5', ink: '#8A4B00' },
@@ -40,11 +42,38 @@ function ago(iso: string) {
   return day(iso);
 }
 
+/** Live stories nobody has put a name on yet. Gone once each has an author. */
+function useNoAuthorCount(on: boolean): number {
+  const { get } = useFetchClient();
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    if (!on) return;
+    get<{ total?: number }>('/hl-stories/search?show=noauthor')
+      .then(({ data }) => setCount(data.total || 0))
+      .catch(() => {}); // the search still works
+  }, [get, on]);
+  return count;
+}
+
+function NoAuthorFlag({ count }: { count: number }) {
+  if (!count) return null;
+  return (
+    <Link
+      to="/find-story?show=noauthor"
+      style={{ display: 'block', padding: '9px 12px', borderRadius: 4, fontSize: 13, fontWeight: 600, textDecoration: 'none', background: AMBER.background, border: `1px solid ${AMBER.border}`, color: AMBER.text }}
+    >
+      {count === 1 ? '1 live story has no author' : `${count} live stories have no author`}. Add who wrote {count === 1 ? 'it' : 'them'}
+    </Link>
+  );
+}
+
 export function StorySearch({ compact }: { compact?: boolean }) {
   const { get } = useFetchClient();
   const navigate = useNavigate();
   const [q, setQ] = useState('');
-  const [show, setShow] = useState<string>('all');
+  // The flag on the home screen links here with ?show=noauthor.
+  const [params] = useSearchParams();
+  const [show, setShow] = useState<string>(() => (!compact && SHOW.some(([k]) => k === params.get('show')) ? params.get('show')! : 'all'));
   const [res, setRes] = useState<Result | null>(null);
   const [resFor, setResFor] = useState('');
   const [failed, setFailed] = useState(false);
@@ -72,11 +101,13 @@ export function StorySearch({ compact }: { compact?: boolean }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q, show]);
 
-  const stories = (res?.stories ?? []).slice(0, compact ? 3 : undefined);
+  const noAuthor = useNoAuthorCount(!!compact);
+  const stories = (res?.stories ?? []).slice(0, compact ? (noAuthor ? 2 : 3) : undefined); // the box has a fixed height
   const current = !busy && resFor === q.trim();
 
   return (
     <Flex direction="column" alignItems="stretch" gap={compact ? 3 : 4}>
+      {compact && <NoAuthorFlag count={noAuthor} />}
       <TextInput
         aria-label="Find a story"
         placeholder={compact ? 'Headline, writer or link…' : 'Words from the headline, the writer’s name, or paste the story’s link…'}
@@ -98,7 +129,7 @@ export function StorySearch({ compact }: { compact?: boolean }) {
             ))}
           </Flex>
           <Typography variant="pi" textColor="neutral600" aria-live="polite">
-            {failed ? '' : !current ? 'Searching…' : q.trim() ? 'Closest headline first, then newest' : 'Last worked on'}
+            {failed ? '' : !current ? 'Searching…' : q.trim() ? 'Closest headline first, then newest' : show === 'noauthor' ? 'Live now, newest first' : 'Last worked on'}
           </Typography>
         </Flex>
       )}
@@ -106,7 +137,7 @@ export function StorySearch({ compact }: { compact?: boolean }) {
       {failed && <Typography textColor="danger600">The search didn’t work. Please try again.</Typography>}
       {!failed && res && current && stories.length === 0 && (
         <Typography textColor="neutral600">
-          {q.trim() ? 'No stories match. Try fewer words, or one unusual one such as a horse’s name.' : 'No stories here yet.'}
+          {q.trim() ? 'No stories match. Try fewer words, or one unusual one such as a horse’s name.' : show === 'noauthor' ? 'Every live story has an author.' : 'No stories here yet.'}
         </Typography>
       )}
 

@@ -1,20 +1,20 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button, Flex, Typography } from '@strapi/design-system';
 import { useForm } from '@strapi/strapi/admin';
 import { AMBER, focusNeed, markNeeded, moreOptions, onMoreOptions, setMoreOptions, stillNeeded, type Need } from './simple-story';
+import { addressFrom, followsHeadline, standIn } from '../web-address';
 
 // "What this story needs", straight under the Publish button: a tick list of
 // the basics, amber until each is there, and the switch for everything else.
 
 const LABEL: Record<Need, string> = {
   title: 'Headline',
-  slug: 'Web address',
   authors: 'Author',
   bodyHtml: 'Story',
   lead: 'Lead photo',
   inline: 'Photo in the story',
 };
-const ORDER: Need[] = ['title', 'slug', 'authors', 'bodyHtml', 'lead', 'inline'];
+const ORDER: Need[] = ['title', 'authors', 'bodyHtml', 'lead', 'inline'];
 
 /** Is "More options" on? Panels only used now and then hide while it is off. */
 export function useMoreOptions(): boolean {
@@ -23,7 +23,25 @@ export function useMoreOptions(): boolean {
   return on;
 }
 
-function Needed({ savedAuthors, simple }: { savedAuthors: number; simple: boolean }) {
+/** The web address follows the headline as it is typed, until the story has been live or somebody types their own. */
+function useAddressFromHeadline(draft: boolean) {
+  const title = useForm('NeededPanel', (s: any) => s.values.title || '') as string;
+  const slug = useForm('NeededPanel', (s: any) => s.values.slug) as string | undefined;
+  const onChange = useForm('NeededPanel', (s: any) => s.onChange) as (name: string, value: unknown) => void;
+  const last = useRef(title);
+  useEffect(() => {
+    const before = last.current;
+    last.current = title;
+    const address = addressFrom(title);
+    // A new story gets its stand-in address a moment after it opens, sometimes after the first words.
+    const late = !!slug && standIn(slug);
+    if (!draft || !address || slug === address || (title === before && !late)) return;
+    if (followsHeadline(slug, before)) onChange('slug', address);
+  }, [title, slug, draft]);
+}
+
+function Needed({ savedAuthors, simple, draft }: { savedAuthors: number; simple: boolean; draft: boolean }) {
+  useAddressFromHeadline(draft);
   const on = useMoreOptions();
   const missing = useForm('NeededPanel', (s: any) => {
     const v = s.values;
@@ -90,7 +108,7 @@ const NeededPanel = ({ model, document }: { model: string; document?: any }) => 
   const saved = Array.isArray(document?.authors) ? document.authors.length : document?.authors?.count || 0;
   // Stories moved from WordPress are finished; race analysis pages have their own layout.
   const simple = !document?.legacyWpId && !document?.raceAnalysis?.meeting;
-  return { title: simple ? 'What this story needs' : 'Story options', content: <Needed savedAuthors={saved} simple={simple} /> };
+  return { title: simple ? 'What this story needs' : 'Story options', content: <Needed savedAuthors={saved} simple={simple} draft={!document?.legacyWpId && !document?.publishDate} /> };
 };
 
 export default NeededPanel;

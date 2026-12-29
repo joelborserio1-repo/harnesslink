@@ -6,7 +6,7 @@ import type { Core } from '@strapi/strapi';
 // of a second across 66,000 stories, so it needs no index of its own.
 const ARTICLE = 'api::article.article';
 const PAGE = 20;
-const SHOWS = ['all', 'draft', 'published', 'mine'] as const;
+const SHOWS = ['all', 'draft', 'published', 'mine', 'noauthor'] as const;
 const site = () => (process.env.SITE_URL || 'https://harnesslink.com').replace(/\/$/, '');
 
 // A pasted link (or /path/) is looked up by its last part, which is the slug.
@@ -38,6 +38,8 @@ async function search(strapi: Core.Strapi, user: any, ownOnly: boolean, q: strin
   }
   if (show === 'draft') add('p.id is null');
   if (show === 'published') add('p.id is not null');
+  // Live stories from the newsroom with nobody's name on them. Those from WordPress are left out.
+  if (show === 'noauthor') add('p.id is not null and a.legacy_wp_id is null and not exists (select 1 from articles_authors_lnk l where l.article_id = p.id)');
   if (show === 'mine') {
     add(
       `(a.created_by_id = ? or a.id in
@@ -49,7 +51,7 @@ async function search(strapi: Core.Strapi, user: any, ownOnly: boolean, q: strin
 
   // The words as a phrase in the headline come first, then the newest stories.
   // With nothing typed: the stories somebody worked on last.
-  const order = words.length ? '(a.title ~* ?) desc, coalesce(a.publish_date, a.updated_at) desc' : 'a.updated_at desc';
+  const order = words.length ? '(a.title ~* ?) desc, coalesce(a.publish_date, a.updated_at) desc' : show === 'noauthor' ? 'a.publish_date desc nulls last' : 'a.updated_at desc';
   if (words.length) args.push(wordPattern(words.join(' ')));
   const { rows } = await strapi.db.connection.raw(
     `select a.id, a.document_id, a.title, coalesce(p.slug, a.slug) as slug, a.publish_date, a.updated_at,
@@ -67,8 +69,13 @@ async function search(strapi: Core.Strapi, user: any, ownOnly: boolean, q: strin
         strapi.db.connection('articles as a').join('admin_users as u', 'u.id', 'a.updated_by_id').whereIn('a.id', ids).select('a.id', 'u.id as user_id', 'u.firstname', 'u.lastname'),
       ])
     : [[], []];
+  // The flag on the home screen needs to know how many there are.
+  const total = show === 'noauthor' && !words.length && !slug
+    ? Number((await strapi.db.connection.raw(`select count(*) from articles a left join articles p on p.document_id = a.document_id and p.published_at is not null where ${where.join(' and ')}`, args as any)).rows[0].count)
+    : undefined;
   return {
     page,
+    total,
     more: rows.length > PAGE,
     stories: shown.map((r: any) => {
       const by: any = editors.find((e: any) => e.id === r.id);

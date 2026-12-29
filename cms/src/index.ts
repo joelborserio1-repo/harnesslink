@@ -1,4 +1,5 @@
 import { findOrCreateAuthor, TEAM } from './email-processor';
+import { registerStoryAddress } from './story-address';
 import { registerCreditCheck, registerPhotoCredits } from './photo-credit';
 import type { Core } from '@strapi/strapi';
 import { registerStorySearchRoutes } from './story-search';
@@ -282,6 +283,7 @@ export default {
   register({ strapi }: { strapi: Core.Strapi }) {
     registerCreditCheck(strapi); // first, so nothing changes on a story that can't be published yet
     newsroomDefaults(strapi);
+    registerStoryAddress(strapi);
     registerRevisionCapture(strapi);
     registerDashboardRoutes(strapi);
     registerRevisionRoutes(strapi);
