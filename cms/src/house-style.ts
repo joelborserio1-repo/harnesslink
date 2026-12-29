@@ -36,10 +36,14 @@ Layout (body_html)
 - Do not add a credit line; we add "Courtesy of …" ourselves.
 
 Photos
-- Attached photos are listed with numbers. Choose the best one as the lead photo (lead_photo). If there are other good story photos, place each one where it belongs by writing a line containing only [[PHOTO n]] between paragraphs.
+- Attached photos are listed with numbers. Choose the best one as the lead photo (lead_photo). It shows at the top of the story, so do not also place it in the text.
+- Place the other good story photos in the text by writing a line containing only [[PHOTO n]] between paragraphs.
+- If the submission already has [[PHOTO n]] in it, that is where the sender put that photo: keep it there. If the sender says in words where a photo goes (e.g. "photo 2 after the second paragraph", or a file name between paragraphs), put it there. Leave the instruction itself out of the story.
+- If the sender says which photo is the lead or main photo, use that one.
+- With no place given, put each photo beside the paragraph it illustrates.
 - Ignore logos, signatures, banners and tiny images.
 - Always fill photo_search_terms with the main horse's name, then the driver or trainer, so we can find an archive photo if none is attached.
-- For every photo you use, write a short caption naming the horse and driver or person if the email says who it is, and the photographer credit if given (e.g. "Race Images"). Never guess who is in a photo.
+- For every photo listed, placed or not, write a short caption naming the horse and driver or person if the email says who it is, and the photographer credit if given (e.g. "Race Images"). Never guess who is in a photo.
 
 Other fields
 - excerpt: one or two sentences summarising the story, in our words, no more than about 200 characters.

@@ -36,8 +36,26 @@ async function freeAddress(strapi: Core.Strapi, base: string, documentId?: strin
   return `${base}-${Date.now()}`;
 }
 
+// Tags and writers made in the newsroom get their address from their name too,
+// in place of Strapi's stand-in ("tag-2"). Only when they are made: an address
+// in use is never changed.
+const NAMED: Record<string, string> = { 'api::tag.tag': 'tags', 'api::author.author': 'authors' };
+
+async function nameAddress(strapi: Core.Strapi, uid: string, data: Record<string, any>) {
+  const base = addressFrom(data.name);
+  if (!base || (data.slug && !/^(tag|author)(-\d+)?$/.test(data.slug))) return;
+  for (let n = 1; n < 100; n++) {
+    const slug = n === 1 ? base : `${base}-${n}`;
+    if (!(await strapi.db.connection(NAMED[uid]).where('slug', slug).first('id'))) return void (data.slug = slug);
+  }
+}
+
 export function registerStoryAddress(strapi: Core.Strapi) {
   strapi.documents.use(async (ctx, next) => {
+    if (NAMED[ctx.uid] && ctx.action === 'create' && (ctx.params as any).data) {
+      await nameAddress(strapi, ctx.uid, (ctx.params as any).data);
+      return next();
+    }
     if (ctx.uid !== ARTICLE || (ctx.action !== 'create' && ctx.action !== 'update')) return next();
     const { documentId, data } = ctx.params as { documentId?: string; data?: Record<string, any> };
     if (!data || !('title' in data || 'slug' in data)) return next();

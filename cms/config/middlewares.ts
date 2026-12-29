@@ -21,6 +21,13 @@ const config: Core.Config.Middlewares = [
             'https://www.youtube.com',
             'https://www.youtube-nocookie.com',
             'https://player.vimeo.com',
+            'https://www.facebook.com',
+            'https://www.instagram.com',
+            'https://www.tiktok.com',
+            'https://platform.twitter.com',
+            // Race replays.
+            'https://replays.robertsstream.com',
+            'https://players.brightcove.net',
           ],
           upgradeInsecureRequests: null,
         },

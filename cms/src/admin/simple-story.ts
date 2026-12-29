@@ -23,7 +23,13 @@ const WORDS: Record<string, { label?: string; hint?: string }> = {
   primaryCategory: { hint: 'The country the story is for, e.g. Australia.' },
   bodyHtml: { hint: '' },
   mainSlider: { hint: 'The big slider at the top of the home page.' },
+  tags: { hint: 'Horses, drivers, trainers, tracks and races. Press Enter after each one.' },
+  embed: { label: 'Video', hint: 'YouTube, Vimeo, Facebook, Instagram, TikTok or X. Embed code works too. It plays under the story.' },
 };
+
+// Our own boxes in place of Strapi's (registered in ./app).
+const OWN_BOX: Record<string, string> = { tags: 'global::hl-tags', embed: 'global::hl-video' };
+const ours = (f: any) => (f && (OWN_BOX[f.name] || WORDS[f.name]) ? { ...f, ...WORDS[f.name], ...(OWN_BOX[f.name] ? { attribute: { ...f.attribute, customField: OWN_BOX[f.name] } } : {}) } : f);
 
 /** Edit-view hook: the basic fields as the first box, the rest as the second. */
 export function simpleLayout(args: any) {
@@ -33,7 +39,7 @@ export function simpleLayout(args: any) {
   if (!['title', 'bodyHtml', 'mainSlider', 'authors'].every(find)) return args; // not a story
   const names = new Set(BASIC.flat().map(([n]) => n));
   const basic = BASIC.map((row) => row.flatMap(([n, size]) => (find(n) ? [{ ...find(n), ...WORDS[n], size }] : []))).filter((r) => r.length);
-  const rest = panels.flat(1).map((row) => row.filter((f) => !names.has(f.name))).filter((r) => r.length);
+  const rest = panels.flat(1).map((row) => row.filter((f) => !names.has(f.name)).map(ours)).filter((r) => r.length);
   return { ...args, layout: { ...args.layout, layout: [basic, rest] } };
 }
 

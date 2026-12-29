@@ -16,7 +16,8 @@ import { absoluteUrl, searchPhotos } from './photos';
 //      have verified it (SPF/DKIM/DMARC), so nobody can pretend to be a sender.
 //   2. Claude formats the story in house style (src/house-style.ts), keeping
 //      the author's words and byline.
-//   3. Chosen photos go into the media library; the first is the lead photo.
+//   3. Every photo goes into the media library. The best is the lead photo, others go
+//      where the sender put them; all are listed beside the draft (Photos panel).
 //   4. A draft is created, marked needs review, credited "Courtesy of …".
 //
 // Settings (cms environment):
@@ -29,6 +30,7 @@ const MAX_ATTEMPTS = 3;
 const MIN_PHOTO_BYTES = 15 * 1024; // smaller images are logos and signatures
 const MAX_CLAUDE_IMAGE_BYTES = 3.5 * 1024 * 1024;
 const MAX_CLAUDE_IMAGES = 8;
+const MAX_PHOTOS = 20;
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
 
 type Row = { id: number; raw: Buffer; envelope_from: string | null; attempts: number };
@@ -84,7 +86,7 @@ const SCHEMA = {
     },
     photos: {
       type: 'array',
-      description: 'Every photo used (the lead photo and any [[PHOTO n]] in the body).',
+      description: 'Every attached photo, placed in the story or not, except logos and banners.',
       items: {
         type: 'object',
         additionalProperties: false,
@@ -179,16 +181,28 @@ function zipEntries(buf: Buffer, wanted?: (name: string) => boolean): { name: st
   return out;
 }
 
-// Text of a .docx (a zip holding word/document.xml).
-function docxText(buf: Buffer): string | null {
-  const doc = zipEntries(buf, (n) => n === 'word/document.xml')[0];
+// Text of a .docx (a zip holding word/document.xml), with [[PHOTO n]] where the
+// document has a photo, so it keeps the place the writer gave it.
+export function docxText(buf: Buffer, photoNumber: (media: string) => number = () => 0): string | null {
+  const parts = zipEntries(buf, (n) => n === 'word/document.xml' || n === 'word/_rels/document.xml.rels');
+  const doc = parts.find((p) => p.name === 'word/document.xml');
   if (!doc) return null;
+  const media = new Map<string, string>();
+  for (const [tag] of (parts.find((p) => p !== doc)?.data.toString('utf8') || '').matchAll(/<Relationship\b[^>]*>/g)) {
+    const id = /\bId="([^"]+)"/.exec(tag)?.[1];
+    const target = /\bTarget="\/?(?:word\/)?(media\/[^"]+)"/.exec(tag)?.[1];
+    if (id && target) media.set(id, `word/${target}`);
+  }
+  const marker = (id: string) => {
+    const n = media.has(id) ? photoNumber(media.get(id)!) : 0;
+    return n ? `\n[[PHOTO ${n}]]\n` : '';
+  };
   return doc.data
     .toString('utf8')
     .split(/<\/w:p>/)
     .map((para) =>
-      [...para.matchAll(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>|<w:tab\/>|<w:br\/>/g)]
-        .map((m) => (m[1] ?? (m[0].startsWith('<w:tab') ? '\t' : '\n')))
+      [...para.matchAll(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>|<w:tab\/>|<w:br\/>|<a:blip\b[^>]*\br:embed="([^"]+)"/g)]
+        .map((m) => (m[2] ? marker(m[2]) : m[1] ?? (m[0].startsWith('<w:tab') ? '\t' : '\n')))
         .join('')
     )
     .map((s) => s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").trim())
@@ -253,6 +267,8 @@ function sniffImage(buf: Buffer): string | null {
   if (buf.length > 4 && buf.toString('ascii', 0, 3) === 'GIF') return 'image/gif';
   return null;
 }
+// A photo out of a Word document: which document, and which file in it.
+type WordPhoto = Attachment & { wordDoc?: Attachment; wordMedia?: string };
 export function normaliseAttachments(mail: ParsedMail) {
   const extra: Attachment[] = [];
   for (const a of mail.attachments) {
@@ -266,7 +282,7 @@ export function normaliseAttachments(mail: ParsedMail) {
       zipEntries(a.content, (n) => n.startsWith('word/media/') && !!IMAGE_EXT[zipExt(n)]).forEach((f, i) => {
         const type = sniffImage(f.data) || IMAGE_EXT[zipExt(f.name)];
         if (!PHOTO_TYPES.includes(type) || f.data.length < MIN_PHOTO_BYTES) return;
-        extra.push({ ...a, filename: `${base} photo ${i + 1}.${zipExt(f.name)}`, contentType: type, content: f.data, size: f.data.length, contentDisposition: 'attachment', related: false, cid: undefined, contentId: undefined, checksum: '' } as Attachment);
+        extra.push({ ...a, filename: `${base} photo ${i + 1}.${zipExt(f.name)}`, contentType: type, content: f.data, size: f.data.length, contentDisposition: 'attachment', related: false, cid: undefined, contentId: undefined, checksum: '', wordDoc: a, wordMedia: f.name } as WordPhoto);
       });
     }
   }
@@ -276,8 +292,13 @@ export function normaliseAttachments(mail: ParsedMail) {
 // The email text for Claude: no embedded images (base64 "data:" sources can run to
 // millions of tokens), styles or scripts, and a sensible length cap.
 const MAX_BODY_CHARS = 150_000;
-export function bodyForClaude(mail: ParsedMail) {
+export function bodyForClaude(mail: ParsedMail, photos: Attachment[] = []) {
   let body = mail.html ? String(mail.html) : mail.text || '';
+  // A photo in the text of the email becomes [[PHOTO n]], so its place is kept.
+  body = body.replace(/<img\b[^>]*?\bsrc\s*=\s*["']?cid:([^"'\s>]+)[^>]*>/gi, (_m, cid: string) => {
+    const n = photos.findIndex((p) => p.cid && p.cid.toLowerCase() === cid.toLowerCase()) + 1;
+    return n ? `<p>[[PHOTO ${n}]]</p>` : '';
+  });
   body = body
     .replace(/<style[\s\S]*?<\/style>/gi, '')
     .replace(/<script[\s\S]*?<\/script>/gi, '')
@@ -294,7 +315,7 @@ export const isPhoto = (a: Attachment) => PHOTO_TYPES.includes(a.contentType) &&
 
 // ---------- Claude ----------
 
-async function format(mail: ParsedMail, photos: Attachment[]): Promise<Result> {
+export async function format(mail: ParsedMail, photos: Attachment[]): Promise<Result> {
   const client = new Anthropic();
   const content: Anthropic.Beta.BetaContentBlockParam[] = [];
   const notes: string[] = [];
@@ -303,7 +324,7 @@ async function format(mail: ParsedMail, photos: Attachment[]): Promise<Result> {
     if (isPdf(a)) {
       content.push({ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: a.content.toString('base64') }, title: a.filename || 'attachment.pdf' });
     } else if (isDocx(a)) {
-      const text = docxText(a.content);
+      const text = docxText(a.content, (media) => photos.findIndex((p: WordPhoto) => p.wordDoc === a && p.wordMedia === media) + 1);
       notes.push(text ? `Word attachment "${a.filename}":\n${text}` : `Word attachment "${a.filename}" could not be read.`);
     }
   }
@@ -315,7 +336,7 @@ async function format(mail: ParsedMail, photos: Attachment[]): Promise<Result> {
     }
   });
 
-  const body = bodyForClaude(mail);
+  const body = bodyForClaude(mail, photos);
   content.push({
     type: 'text',
     text: [
@@ -412,11 +433,19 @@ export async function findOrCreateAuthor(strapi: Core.Strapi, name: string) {
 async function createDraft(strapi: Core.Strapi, row: Row, mail: ParsedMail, from: string, photos: Attachment[], r: Result) {
   const db = strapi.db.connection;
   const uploaded = new Map<number, { id: number; url: string; width?: number; height?: number; caption: string; alt: string }>();
-  for (const p of r.photos) {
+  // Every photo is kept, also any that was left out of r.photos: the editor decides.
+  const listed = [...r.photos, ...photos.map((_a, i) => ({ photo: i + 1, caption: '', alt: '' }))];
+  for (const p of listed) {
     const a = photos[p.photo - 1];
-    if (!a || uploaded.has(p.photo)) continue;
-    const file = await uploadPhoto(strapi, a, p.caption, p.alt);
-    uploaded.set(p.photo, { ...file, caption: p.caption, alt: p.alt });
+    if (!a || uploaded.has(p.photo) || uploaded.size >= MAX_PHOTOS) continue;
+    try {
+      const file: any = await uploadPhoto(strapi, a, p.caption, p.alt);
+      // No caption from the email: the one stored in the photo file, if any (src/photo-credit.ts).
+      uploaded.set(p.photo, { ...file, caption: p.caption || file.caption || '', alt: p.alt || file.alternativeText || '' });
+    } catch (err) {
+      if (r.lead_photo === p.photo || r.body_html.includes(`[[PHOTO ${p.photo}]]`)) throw err;
+      strapi.log.warn(`[email-intake] #${row.id} photo ${p.photo} could not be saved: ${(err as Error).message}`);
+    }
   }
 
   let body = r.body_html.replace(/<p>\s*\[\[PHOTO (\d+)\]\]\s*<\/p>|\[\[PHOTO (\d+)\]\]/g, (_m, a, b) => {
@@ -462,6 +491,8 @@ async function createDraft(strapi: Core.Strapi, row: Row, mail: ParsedMail, from
         outlet: outlet || null,
         author: r.author_name || null,
         importance: `${r.importance}: ${r.importance_reason}`,
+        // For "Photos from the email" in the story's side panel (src/admin/PhotosPanel.tsx).
+        emailPhotos: [...uploaded.entries()].sort(([a], [b]) => a - b).map(([, f]) => ({ id: f.id, url: f.url, width: f.width, height: f.height, caption: f.caption, alt: f.alt })),
         ...(suggested
           ? {
               editorNote: `No photo was attached. The lead photo was picked from our archive by searching "${suggested.term}". Check it shows the right horse or person before publishing.`,
@@ -504,7 +535,7 @@ export async function processEmail(strapi: Core.Strapi, id: number) {
   if (!row) return;
 
   try {
-    const mail = await simpleParser(row.raw);
+    const mail = await simpleParser(row.raw, { skipImageLinks: true }); // keeps cid: links, see bodyForClaude
     unzipAttachments(mail);
     normaliseAttachments(mail);
     const sender = senderCheck(mail);

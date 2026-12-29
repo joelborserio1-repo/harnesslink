@@ -116,7 +116,7 @@ function LeadPhoto() {
             />
           </a>
           <Typography variant="pi" textColor="neutral600">
-            {source === 'upload' ? 'Uploaded photo' : 'From the photo archive'}
+            Shows at the top of the story, and as its picture on the home page and in lists. No need to add it to the text as well.
           </Typography>
           <TextInput
             aria-label="Lead photo caption"
@@ -163,6 +163,9 @@ function LeadPhoto() {
               Lead photo needed
             </Typography>
           </Box>
+          <Typography variant="pi" textColor="neutral600">
+            Shows at the top of the story, and as its picture on the home page and in lists.
+          </Typography>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 4 }}>
             <Button size="S" fullWidth loading={uploading} onClick={() => fileRef.current?.click()}>
               Upload

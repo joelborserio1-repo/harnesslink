@@ -70,6 +70,9 @@ function Layout({ place }: { place: Place }) {
   );
 }
 
+// Photos that came with an emailed story (src/email-processor.ts).
+type EmailPhoto = { id: number; url: string; width?: number; height?: number; caption: string; alt: string };
+
 type Uploaded = { id: number; url: string; width?: number; height?: number; alternativeText?: string; caption?: string };
 
 function Photos() {
@@ -204,6 +207,18 @@ function Photos() {
 
   const absolute = (url: string) => (url.startsWith('http') ? url : `${(window as any).strapi?.backendURL || window.location.origin}${url}`);
 
+  const emailed: EmailPhoto[] = Array.isArray(values.importFlags?.emailPhotos) ? values.importFlags.emailPhotos : [];
+  const inStory = (p: EmailPhoto) => String(values.bodyHtml || '').includes(p.url.split('/').pop() || p.url);
+  const leadFromEmail = async (p: EmailPhoto) => {
+    try {
+      const { data } = await get<Uploaded>(`/upload/files/${p.id}`);
+      onChange('featuredImage', data);
+      ok('Lead photo set. Save the story to keep it');
+    } catch {
+      toggleNotification({ type: 'danger', message: 'Could not load that photo' });
+    }
+  };
+
   return (
     <Flex direction="column" alignItems="stretch" gap={3} width="100%" data-hl-panel="photos">
       {!values.legacyWpId && !values.raceAnalysis?.meeting && !/<img\b/i.test(values.bodyHtml || '') && (
@@ -259,6 +274,44 @@ function Photos() {
           Click in the paragraph you want it next to, then Insert in story. To change a photo already there, click it, then choose. On phones, photos are always full width.
         </Typography>
       </Box>
+
+      {emailed.length > 0 && (
+        <Box>
+          <Typography variant="sigma" textColor="neutral600">
+            Photos from the email ({emailed.length})
+          </Typography>
+          <ul style={{ display: 'grid', gap: 12, marginTop: 6 }}>
+            {emailed.map((p) => {
+              const lead = values.featuredImage?.id === p.id;
+              const used = inStory(p);
+              return (
+                <li key={p.id} style={{ display: 'grid', gap: 4 }}>
+                  <img src={absolute(p.url)} alt={p.alt || ''} loading="lazy" style={{ display: 'block', width: '100%', aspectRatio: '3 / 2', objectFit: 'cover', background: '#eaeaef', borderRadius: 4 }} />
+                  <Typography variant="pi" textColor={lead || used ? 'success600' : 'neutral600'}>
+                    {lead ? 'Lead photo' : used ? 'In the story' : 'Not used yet'}
+                    {p.caption ? `: ${p.caption}` : ''}
+                  </Typography>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 4 }}>
+                    <Button size="S" variant="secondary" fullWidth disabled={lead} onClick={() => leadFromEmail(p)}>
+                      Make lead
+                    </Button>
+                    <Button
+                      size="S"
+                      variant="secondary"
+                      fullWidth
+                      disabled={used}
+                      onMouseDown={(e: React.MouseEvent) => e.preventDefault()}
+                      onClick={() => insert({ url: absolute(p.url), alt: p.alt || p.caption, caption: p.caption, width: p.width, height: p.height })}
+                    >
+                      Insert
+                    </Button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </Box>
+      )}
 
       <Box>
         <Typography variant="sigma" textColor="neutral600">

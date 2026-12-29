@@ -57,6 +57,21 @@ export default {
     },
   },
   register(app: StrapiApp) {
+    // The story page's own tag and video boxes (put in place by ./simple-story).
+    app.customFields.register([
+      {
+        name: 'hl-tags', type: 'json', icon: Feather,
+        intlLabel: { id: 'hl.tags.label', defaultMessage: 'Tags (story page)' },
+        intlDescription: { id: 'hl.tags.description', defaultMessage: 'Used by the story page' },
+        components: { Input: async () => import('./TagsInput') },
+      },
+      {
+        name: 'hl-video', type: 'json', icon: Monitor,
+        intlLabel: { id: 'hl.video.label', defaultMessage: 'Video (story page)' },
+        intlDescription: { id: 'hl.video.description', defaultMessage: 'Used by the story page' },
+        components: { Input: async () => import('./VideoInput') },
+      },
+    ] as never);
     // Story editor: "Code" button first in the toolbar (./ckeditor).
     configureEditor();
     // "New story" at the top of the left menu opens the Story Builder: choose a

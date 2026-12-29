@@ -18,7 +18,7 @@ type Layout = {
   fields: Record<string, FieldMeta>;
 };
 
-export const LAYOUT_VERSION = '2026-12-24.2';
+export const LAYOUT_VERSION = '2026-12-29.1';
 
 const SEO_HELP = 'Search and social-media title/description. Leave blank to use the headline and standfirst.';
 
@@ -343,6 +343,17 @@ export const LAYOUTS: Layout[] = [
       adminNotes: { label: 'Our notes' },
       listing: { label: 'Listing (once created)' },
       legacyId: { label: 'WordPress ID', editable: false },
+    },
+  },
+  {
+    uid: 'api::tag.tag',
+    list: ['name', 'slug'],
+    sortBy: 'name',
+    sortOrder: 'ASC',
+    edit: [[['name', 12]], [['slug', 12]]],
+    fields: {
+      name: { label: 'Tag name', description: 'A horse, driver, trainer, track or race.' },
+      slug: { label: 'Web address', description: 'Made from the name when you save. Never change it afterwards.' },
     },
   },
   {
