@@ -37,6 +37,52 @@ export function weightedSample<T extends Weighted>(items: T[], count: number, ra
   return picked;
 }
 
+// The placements a reader sees together on one page.
+const PAGES: Zone[][] = [
+  ['home-billboard', 'home-mid', 'home-bottom', 'home-rail'],
+  ['article-top', 'article-bottom', 'article-rail'],
+  ['archive-rail'],
+];
+
+// Ads that go to the same website are the same advertiser (Yabby Dam Farms
+// books its stallions separately).
+export function advertiserKey(link: string | null | undefined): string {
+  try {
+    return new URL(String(link)).hostname.replace(/^www\./, '');
+  } catch {
+    return '';
+  }
+}
+
+// Fill every placement, page by page, without repeating an advertiser on a
+// page. Only when a placement has nobody new left does one appear again, and
+// then in another placement rather than twice in the same one if possible.
+export function pickForPages<T extends Weighted>(byZone: Record<string, T[]>, keyOf: (ad: T) => string, rand = Math.random): Record<string, T[]> {
+  const out: Record<string, T[]> = {};
+  const listed = new Set<string>(PAGES.flat());
+  const pages: string[][] = [...PAGES, ...Object.keys(byZone).filter((z) => !listed.has(z)).map((z) => [z])];
+  for (const zones of pages) {
+    const onPage = new Set<string>();
+    for (const zone of zones) {
+      const pool = byZone[zone];
+      if (!pool?.length) continue;
+      const picked: T[] = [];
+      const slots = ZONES[zone as Zone]?.slots ?? 1;
+      while (picked.length < Math.min(slots, pool.length)) {
+        const left = pool.filter((ad) => !picked.includes(ad));
+        const here = new Set(picked.map(keyOf));
+        const fresh = left.filter((ad) => !onPage.has(keyOf(ad)));
+        const other = left.filter((ad) => !here.has(keyOf(ad)));
+        const [ad] = weightedSample(fresh.length ? fresh : other.length ? other : left, 1, rand);
+        picked.push(ad);
+        onPage.add(keyOf(ad));
+      }
+      out[zone] = picked;
+    }
+  }
+  return out;
+}
+
 // Country targeting. An ad with no market ticked shows everywhere; otherwise
 // only to readers in a ticked market. The reader's country comes from
 // Cloudflare (CF-IPCountry), passed through by the website.

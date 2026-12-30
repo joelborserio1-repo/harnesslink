@@ -94,7 +94,7 @@ export default function YourMap({ id, runners, cols, band, boards }: { id: strin
   const moved = Object.keys(start).some((k) => map[k] !== start[k]);
 
   return (
-    <div className={`rmap is-yours${picked !== null ? " picking" : ""}`} data-map-id={id}>
+    <div className={`rmap is-yours${picked !== null || ghost ? " picking" : ""}`} data-map-id={id}>
       <div dangerouslySetInnerHTML={{ __html: band }} />
       <div className="bar">
         <p>Drag a runner to a new spot, or tap a runner and then tap where it should go. Dropping onto another runner swaps them.</p>

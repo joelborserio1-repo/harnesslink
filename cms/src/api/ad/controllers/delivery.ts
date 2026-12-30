@@ -1,6 +1,6 @@
 import type { Core } from '@strapi/strapi';
 import type { Context } from 'koa';
-import { ZONES, marketOf, showsIn, weightedSample, type Zone } from '../zones';
+import { advertiserKey, marketOf, pickForPages, showsIn } from '../zones';
 import { isBot, recordAdEvent } from '../stats';
 
 const UID = 'api::ad.ad';
@@ -28,9 +28,9 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
     for (const ad of ads as AdDoc[]) if (ad.zone && showsIn(ad as never, market)) (byZone[ad.zone] ||= []).push(ad);
 
     const out: Record<string, unknown[]> = {};
-    for (const [zone, list] of Object.entries(byZone)) {
-      const slots = ZONES[zone as Zone]?.slots ?? 1;
-      out[zone] = weightedSample(list, slots).map((ad) => {
+    // One page never shows the same advertiser twice while others are waiting.
+    for (const [zone, list] of Object.entries(pickForPages(byZone, (ad) => advertiserKey(ad.linkUrl) || ad.documentId))) {
+      out[zone] = list.map((ad) => {
         const image = ad.image as { url?: string; width?: number; height?: number } | null;
         return {
           id: ad.documentId,
