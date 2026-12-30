@@ -27,7 +27,7 @@ import {
 //
 // Once a race is run its winner shows with it (results come from the newsroom's
 // Race calendar, cms/src/race-calendar). Clicking a race opens a pop-up summary:
-// 1st, 2nd and 3rd, the details, related news and the replay. The pop-ups are
+// 1st, 2nd and 3rd, the details, and related news. The pop-ups are
 // the browser's own (the popover attribute), so there is still no JavaScript.
 // They sit once at the end of the page because the month grid and the phone
 // agenda are both in the HTML. The list view and Latest results
@@ -137,18 +137,17 @@ function Placings({ r, stacked = false }: { r: Race; stacked?: boolean }) {
   );
 }
 
-// Who drove and trained the winner, the mile rate, and where to read or watch more.
+// Who drove and trained the winner, the mile rate, and where to read more.
 function ResultDetails({ r }: { r: Race }) {
   if (!r.result) return null;
-  const { driver, trainer, mileRate, odds, storyUrl, replayUrl } = r.result;
+  const { driver, trainer, mileRate, odds, storyUrl } = r.result;
   const facts = [driver && `Driver ${driver}`, trainer && `Trainer ${trainer}`, mileRate && `Mile rate ${mileRate}`, odds && `Odds ${odds}`].filter(Boolean);
   return (
     <>
       {facts.length > 0 && <span className="mt-1 block text-[13px] text-[#5B6B85]">{facts.join(" · ")}</span>}
-      {(storyUrl || replayUrl) && (
+      {storyUrl && (
         <span className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[13.5px] font-semibold text-blue">
-          {storyUrl && <Link href={storyUrl} prefetch={false} className="hover:underline">Related news</Link>}
-          {replayUrl && <a href={replayUrl} target="_blank" rel="noopener noreferrer" className="hover:underline">Replay</a>}
+          <Link href={storyUrl} prefetch={false} className="hover:underline">Related news</Link>
         </span>
       )}
     </>

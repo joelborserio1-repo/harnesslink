@@ -38,7 +38,7 @@ export type Race = {
   result: Result | null;
   last: { year: string; winner: string } | null; // last year's winner, for a race still to run
 };
-export type Result = { winner: string; second: string; third: string; driver: string; trainer: string; mileRate: string; odds: string; replayUrl: string; storyUrl: string };
+export type Result = { winner: string; second: string; third: string; driver: string; trainer: string; mileRate: string; odds: string; storyUrl: string };
 
 type Raw = Record<string, unknown>;
 const str = (v: unknown) => (v === null || v === undefined ? "" : String(v));
@@ -68,7 +68,6 @@ function normalise(raw: Raw, fallback: CountryCode): Race {
       ? {
           winner: str(raw.winner), second: str(raw.second), third: str(raw.third), driver: str(raw.driver), trainer: str(raw.trainer),
           mileRate: str(raw.mileRate), odds: str(raw.odds),
-          replayUrl: /^https:\/\//.test(str(raw.replayUrl)) ? str(raw.replayUrl) : "",
           storyUrl: /^(\/(?!\/)|https:\/\/)/.test(str(raw.storyUrl)) ? str(raw.storyUrl) : "",
         }
       : null,
