@@ -1,5 +1,5 @@
 import { api, normRace, type Entry, type Race } from './race-analysis';
-import { careerText, formFor, raceHistoryText, writeRunner, type HorseRecord, type Run } from './runner-writer';
+import { careerText, formFor, raceHistoryText, tidyName, writeRunner, type HorseRecord, type Run } from './runner-writer';
 
 // Runner guides: "the case for and against every runner" cards in a story
 // (article.runnerGuide → story.runner-guide → story.runner-card). The site
@@ -52,7 +52,8 @@ type Guide = Record<string, any> & {
 // A horse's record (colour, sex, career figures and every run on file, from
 // TAB and RISE), from the racing API. Cached for ten minutes: runs fill in as
 // results come through.
-const horseCache = new Map<number, { at: number; v: (HorseRecord & { colour: string | null }) }>();
+type HorseInfo = HorseRecord & { colour: string | null; sire: string | null; dam: string | null; bestMile: string | null };
+const horseCache = new Map<number, { at: number; v: HorseInfo }>();
 export async function horseInfo(id: number | null | undefined) {
   if (!id) return null;
   const hit = horseCache.get(id);
@@ -63,6 +64,9 @@ export async function horseInfo(id: number | null | undefined) {
       colour: h.colour ? String(h.colour).toUpperCase() : null,
       sex: h.sex ? String(h.sex).toLowerCase() : null,
       record: h.record || null,
+      sire: tidyName(h.sire),
+      dam: tidyName(h.dam),
+      bestMile: h.best_mile_rate ? String(h.best_mile_rate) : null,
       runs: (Array.isArray(h.runs) ? h.runs : []) as Run[],
     };
     horseCache.set(id, { at: Date.now(), v });

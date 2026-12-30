@@ -442,3 +442,89 @@ export function formFor(h: HorseRecord | null, before: string) {
   ].join(', ');
   return { figures: runs.map(figure).reverse().join(''), lines: runs.map(formLine).join('\n'), lastStart, onFile: runs.length, complete: historyLooksComplete(h?.runs || [], before) };
 }
+
+// ---------- Race maps (src/race-map.ts) ----------
+// What a new race map fills in by itself, beyond the field: each horse's
+// record boxes, the text above the map and the footnote. Where a horse's
+// history isn't all on file, the box is left empty rather than guessed.
+// Barrier speeds are the analyst's own call.
+export type MapHorse = HorseRecord & { sire?: string | null; dam?: string | null; bestMile?: string | null };
+
+const isEmpty = (v: unknown) => v == null || String(v).trim() === '';
+const counted = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
+// RISE writes "Fr4" (front row 4) and "Sr1" (second row 1); TAB plain numbers.
+// "Scr" and "Sr-" are not gates.
+export const gateText = (b?: string | null) => (/^(scr|[fs]r-?)$/i.test(String(b || '').trim()) ? null : String(b || '').trim().replace(/^Fr(?=\d+$)/i, '') || null);
+const noCountry = (s?: string | null) => String(s || '').replace(/\s*\([a-z]{2,3}\)\s*$/i, '').trim();
+
+const recordLine = (label: string, runs: Run[]) => {
+  const won = runs.filter((r) => placeOf(r) === 1).length;
+  const placed = runs.filter((r) => [2, 3].includes(placeOf(r) ?? 0)).length;
+  return `${label} | ${counted(runs.length, 'start')} | ${counted(won, 'win')}, ${counted(placed, 'placing')}`;
+};
+
+/** The runner's Career, Form, Best mile, About the horse and Records, filling only what is empty. */
+export function fillMapRunner(r: Record<string, any>, h: MapHorse | null, race: { venue?: string | null; date: string; start?: string | null }) {
+  if (!h) return;
+  const set = (k: string, v: unknown) => {
+    if (isEmpty(r[k]) && !isEmpty(v)) r[k] = v;
+  };
+  const breeding = h.sire && h.dam ? ` (${noCountry(h.sire)} – ${noCountry(h.dam)})` : '';
+  if (h.sex) set('profile', `${h.sex.charAt(0).toUpperCase()}${h.sex.slice(1).toLowerCase()}${breeding}`);
+  set('bestMile', mileRate(h.bestMile));
+  const form = formFor(h, race.date);
+  if (!form.complete) return;
+  set('form', form.figures);
+  if (!careerText(h)) return;
+  const c = h.record!;
+  const figures = `${c.starts}: ${c.wins ?? 0}-${c.seconds ?? 0}-${c.thirds ?? 0}`;
+  set('career', figures);
+  if (!isEmpty(r.records)) return;
+  const stakes = Math.round(Number(String(c.stakes ?? '').replace(/[^\d.]/g, '')) || 0);
+  const past = pastRuns(h.runs, race.date);
+  const out = [`Overall | ${figures}${stakes ? ` | $${stakes.toLocaleString('en-AU')}` : ''}`];
+  // Track and start-type figures only when every start is on file.
+  if (past.length >= Number(c.starts)) {
+    if (race.venue) out.push(recordLine(race.venue, past.filter((x) => sameTrack(x.venue, race.venue))));
+    const kind = race.start === 'standing' ? 'Stand' : 'Mobile';
+    const known = past.filter((x) => x.start_type);
+    if (known.length === past.length) out.push(recordLine(`${kind} starts`, past.filter((x) => new RegExp(`^${kind}`, 'i').test(String(x.start_type)))));
+  }
+  const last = past[0];
+  if (last) {
+    const p = placeOf(last);
+    const when = new Date(`${String(last.meeting_date).slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+    out.push(`Last start | ${p === 1 ? 'Won' : p ? ORD(p) : 'Unplaced'} | ${[last.venue, when].filter(Boolean).join(', ')}`);
+  }
+  r.records = out.join('\n');
+}
+
+const isNZ = (tz?: string | null) => /^Pacific\/Auckland$/.test(tz || '');
+// "AEDT", "AEST", "ACDT", "AWST" on the day of the race.
+const zoneName = (tz: string, at: string) => new Intl.DateTimeFormat('en-AU', { timeZone: tz, timeZoneName: 'short' }).formatToParts(new Date(at)).find((p) => p.type === 'timeZoneName')?.value || 'local time';
+
+const SPEED_LINE = 'Barrier speeds are Harnesslink ratings.';
+
+/** The text above a movable map and the footnote, for a new map. */
+export function mapDefaults(map: Record<string, any>, race: { timezone?: string | null; startTime?: string | null; date: string }) {
+  const tz = race.timezone || 'Australia/Sydney';
+  if (map.interactive && !map.draftWithClaude && isEmpty(map.expectedIntro))
+    map.expectedIntro = 'The map starts with where we expect the field to settle. Drag each runner to where you think it will be, using the outside line and three-wide line as needed.';
+  if (isEmpty(map.footnote)) {
+    const zone = isNZ(tz) ? 'NZ time' : zoneName(tz, race.startTime || `${race.date}T09:00:00Z`);
+    map.footnote = `Race time is ${zone}.`;
+  }
+}
+
+/** Keeps our own footnote up to date: when the odds came in, and whose ratings the barrier speeds are. A footnote the analyst wrote is left alone. */
+export function footnoteLines(map: Record<string, any>, timezone?: string | null, now = new Date()) {
+  const tz = timezone || 'Australia/Sydney';
+  if (/^Race time is /.test(String(map.footnote || '')) && (map.runners || []).some((r: any) => !r.scratched && !isEmpty(r.odds))) {
+    const today = now.toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', timeZone: tz });
+    map.footnote = `${isNZ(tz) ? 'NZ TAB' : 'TAB'} fixed win odds as at ${today}. Odds are subject to change.\n${map.footnote}`;
+  }
+  const rated = (map.runners || []).filter((r: any) => !r.scratched && !isEmpty(r.speed)).length;
+  const note = String(map.footnote || '');
+  if (rated > 1 && /Race time is [^.\n]+\.$/.test(note.trim())) map.footnote = `${note.trim()} ${SPEED_LINE}`;
+}

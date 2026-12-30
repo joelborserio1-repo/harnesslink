@@ -1,6 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import type { Core } from '@strapi/strapi';
 import type { Entry, Race } from './race-analysis';
+import { fillMapRunner, gateText, footnoteLines, mapDefaults } from './runner-writer';
 import { blank, coatFromTab, fillCard, findRace, fromTabLink, horseInfo, match } from './runner-guide';
 
 // Race maps: the Harnesslink race map (track graphic with each horse in its
@@ -61,7 +62,7 @@ function autoMap(runners: Runner[], entries: Entry[]) {
   const active = runners
     .map((r) => ({ r, e: match(r, entries) }))
     .filter((x) => x.e && !x.r.scratched && !x.e.scratched && !x.e.emergency) as { r: Runner; e: Entry }[];
-  const gate = (x: { e: Entry }) => Number(x.e.barrier) || x.e.no;
+  const gate = (x: { e: Entry }) => Number(gateText(x.e.barrier)) || x.e.no;
   const byGate = [...active].sort((a, b) => gate(a) - gate(b));
   const inside = byGate.filter((x) => gate(x) <= 5);
   const leader = [...(inside.length ? inside : byGate)].sort((a, b) => (a.e.win || 999) - (b.e.win || 999))[0];
@@ -104,6 +105,8 @@ export async function fillRaceMap(map: MapData | null | undefined) {
     const { race } = found;
     // A different race: start the field again.
     if (map.raceId && map.raceId !== race.id) map.runners = [];
+    // The records and standard text go in once, on a new map; clearing one later keeps it clear.
+    const isNew = !map.runners.some(placed);
     map.raceId = race.id;
     const running = race.entries.filter((e) => !e.scratched && !e.emergency);
     map.race = {
@@ -130,10 +133,12 @@ export async function fillRaceMap(map: MapData | null | undefined) {
       const e = match(r, race.entries);
       if (!e) continue;
       fillCard(r as any, e);
-      if (!r.coat) {
+      r.barrier = gateText(r.barrier);
+      if (!e.scratched && (!r.coat || (isNew && blank(r.records)))) {
         const h = await horseInfo(e.horseId);
         const coat = coatFromTab(h?.colour);
-        if (coat) r.coat = coat;
+        if (coat && !r.coat) r.coat = coat;
+        if (isNew) fillMapRunner(r, h, { venue: found.venue, date: found.date, start: race.start });
       }
       if (e.scratched) {
         r.scratched = true;
@@ -148,10 +153,13 @@ export async function fillRaceMap(map: MapData | null | undefined) {
       map.race.autoMap = snapshot(map.runners);
       map.race.autoOrder = orderOf(map.runners);
     }
+    if (isNew) mapDefaults(map, { timezone: found.timezone, startTime: race.startTime, date: found.date });
+    footnoteLines(map, found.timezone);
     const missing = map.runners.filter((r) => !match(r, race.entries)).map((r) => r.horse);
     map.status =
       `${found.venue} race ${race.no}, ${found.date}: ${race.name}. ${map.runners.length} runner(s)` +
       (missing.length ? `; not in the field: ${missing.join(', ')}` : '') +
+      (race.entries.some((e) => e.win) ? '' : '. No TAB prices yet, so a first map goes by the draw alone; save again once prices are up and the odds fill in') +
       `. Checked ${new Date().toLocaleString('en-NZ', { timeZone: 'Pacific/Auckland', dateStyle: 'medium', timeStyle: 'short' })} NZ time.` +
       (map.draftWithClaude ? ' Claude is drafting the map and comments; reload in a minute or two.' : '');
   } catch (err) {
@@ -166,7 +174,7 @@ const STYLE = `You write Harnesslink race maps for harnesslink.com, a harness ra
 Positions: lane "rail" (on the pegs) or "outside" (the one-wide line), and a position number counted from the front: rail 1 is the leader, rail 2 the trail (leader's back), rail 3 three back on the pegs; outside 1 is the death seat (outside the leader), outside 2 one-one, outside 3 one out two back. Every running horse gets a unique lane and position. Usually the leader is on the rail and outside 1 is empty unless a horse is likely to sit parked.
 
 Write in the voice of our race maps. Examples:
-- expected_intro: "Harnesslink has analysed the field to produce what we consider the expected race map. Race maps are a prediction of each horse's settling position after the start and in the early stages of the race." followed by one or two sentences on the market.
+- expected_intro: one or two sentences on how the map starts (who leads, who trails, who heads the outside line), then: "Drag each runner to where you expect it to settle, using the outside line and three-wide line as needed." Readers can move the horses on our maps.
 - expected_after: two short paragraphs explaining the map: who leads, who trails, who heads the one-wide line, who drops back.
 - comment per runner: two to four plain, confident sentences on its recent form, its draw and how it is expected to settle, and its chance. No exclamation marks, no betting instructions.
 

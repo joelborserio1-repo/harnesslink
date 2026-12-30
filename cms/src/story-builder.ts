@@ -1,6 +1,6 @@
 import type { Core } from '@strapi/strapi';
 import { api, createAnalysisStory, normRace } from './race-analysis';
-import { freeSlug, slugify } from './email-processor';
+import { findOrCreateAuthor, freeSlug, slugify } from './email-processor';
 import { fromTabLink, horseInfo } from './runner-guide';
 import { horseSpotlight, meetingWrap, mondayOf, searchHorses, weekCheck, weeklyReview } from './data-stories';
 
@@ -57,12 +57,12 @@ export const TEMPLATES: Template[] = [
     id: 'race-map',
     name: 'Race map',
     category: 'Race Analysis & Previews',
-    description: 'The Harnesslink race map: every horse in its expected settling position, runner by runner, and the field at a glance.',
+    description: 'The Harnesslink race map, for any Australian or New Zealand race: readers move the horses to build their own map, with barrier speeds, runner by runner, records and the field at a glance.',
     status: 'live',
     needs: 'race',
-    data: ['Field, drivers and trainers (TAB)', 'TAB fixed odds', 'Silks and horse colours', 'Scratchings', 'A first map from the draw and the market'],
+    data: ['Field, drivers, trainers and gates (TAB, or RISE before TAB has the field)', 'TAB fixed odds', 'Silks and horse colours', 'Scratchings', 'Form, career, best mile and records', 'A first map from the draw and the market', 'Country, byline and footnote'],
     ai: 'The map, the text around it and a comment on every runner',
-    example: '/race-map-menangle-park-community-pace-24-november-2026/',
+    example: '/auckland-cup-race-map/',
     components: ['raceMap'],
   },
   {
@@ -335,7 +335,7 @@ export function registerStoryBuilderRoutes(strapi: Core.Strapi) {
             const claude = !!b.claude;
             const day = new Date(`${check.meeting.date}T12:00:00Z`).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', timeZone: 'UTC' });
             const titles: Record<string, string> = {
-              'race-map': `Race map: ${race.name}`,
+              'race-map': `${race.name} Race Map`,
               'runner-guide': `${race.name}: the case for and against every runner`,
               'runner-analysis': `${race.name}: Harnesslink runner analysis`,
               'feature-race-preview': `${race.name} preview`,
@@ -348,7 +348,14 @@ export function registerStoryBuilderRoutes(strapi: Core.Strapi) {
               bodyHtml: '',
               importFlags: { source: 'story-builder', template: t.id },
             };
-            if (t.components.includes('raceMap')) data.raceMap = { ...where, draftWithClaude: claude, runners: [] };
+            if (t.components.includes('raceMap')) data.raceMap = { ...where, interactive: true, draftWithClaude: claude, runners: [] };
+            if (t.id === 'race-map') {
+              // Filed under the race's country, by Harnesslink Media (both can be changed).
+              const country = check.meeting.timezone === 'Pacific/Auckland' ? 'new-zealand' : 'australia';
+              const cat: any = await strapi.documents('api::category.category' as any).findFirst({ filters: { slug: country }, fields: ['documentId'] } as any);
+              if (cat) Object.assign(data, { primaryCategory: cat.documentId, categories: [cat.documentId] });
+              data.authors = [await findOrCreateAuthor(strapi, 'Harnesslink Media')];
+            }
             if (t.components.includes('runnerGuide'))
               data.runnerGuide = { ...where, addWholeField: true, draftWithClaude: true, commentOnly: t.id === 'runner-analysis', cards: [] };
             const doc: any = await strapi.documents(ARTICLE as any).create({ data } as any);

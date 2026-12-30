@@ -480,7 +480,7 @@ export const LAYOUTS: Layout[] = [
       standfirst: { label: 'Standfirst', description: 'One sentence under the title.' },
       draftWithClaude: { label: 'Draft with Claude', description: 'Turn on and save: Claude drafts the map, the text around it and a comment for each runner, filling only what is empty. It only moves horses you have not moved yourself. Reload in a minute or two. Check before publishing.' },
       showAlternative: { label: 'Show an alternative map', description: 'Adds "The alternative map", using each runner\'s Alternative lane and position.' },
-      interactive: { label: 'Readers can move the horses', description: 'Readers drag or tap horses to build their own map. Leader on the left, with the map order listed underneath.' },
+      interactive: { label: 'Readers can move the horses', description: 'On for new maps. Readers drag or tap horses to build their own map. Leader on the left, with the map order listed underneath.' },
       expectedIntro: { label: 'Text above the map', description: 'Under "The expected map". A blank line starts a new paragraph.' },
       expectedAfter: { label: 'Text below the map', description: 'Explains the map. A blank line starts a new paragraph.' },
       speedAfter: { label: 'Text below the barrier speed chart', description: 'The chart shows once runners have a Barrier speed. A blank line starts a new paragraph; a line starting with ## is a heading.' },
