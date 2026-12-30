@@ -1,0 +1,14 @@
+#!/bin/bash
+# Hourly (/etc/cron.d/hl-log-check). Keeps the website's visitor log whole:
+# puts back the exemption from xCloud's log cleanup if it has gone, and writes
+# down any day whose log does not start at midnight. Log: /var/log/hl-log-check.log
+CONF=/etc/xcloud/cleanup-exclude.conf; OUT=/var/log/hl-log-check.log
+F=${1:-/var/log/nginx/harnesslink.com-access.log}
+say() { echo "$(date '+%F %T') $*" >> $OUT; }
+if ! grep -qxF '/var/log/nginx/*' $CONF 2>/dev/null; then
+  mkdir -p /etc/xcloud; echo '/var/log/nginx/*' >> $CONF; say "exemption was missing: put back"
+fi
+[ -s "$F" ] || { say "$F is empty or missing"; exit 0; }
+day=$(date +%F); grep -q "^$day .*starts late" $OUT 2>/dev/null && exit 0
+at=$(head -1 "$F" | grep -oE '^[0-9a-fA-F.:]+ .*\[[^]]+' | grep -oE '[0-9]{4}:[0-9]{2}:[0-9]{2}' | cut -d: -f2-)
+case "$at" in 00:0*|00:1*) ;; *) say "$F starts late (${at:-cut mid-line}): hours are missing" ;; esac

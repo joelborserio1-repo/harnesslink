@@ -1,0 +1,1 @@
+25 * * * * root /usr/local/sbin/hl-log-check
