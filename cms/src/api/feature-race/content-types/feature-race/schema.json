@@ -1,0 +1,111 @@
+{
+  "kind": "collectionType",
+  "collectionName": "feature_races",
+  "info": {
+    "singularName": "feature-race",
+    "pluralName": "feature-races",
+    "displayName": "Race calendar",
+    "description": "Feature races on the public race calendar. Results fill in after the race; stories can be started from them."
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "calendarKey": {
+      "type": "string",
+      "unique": true
+    },
+    "race": {
+      "type": "string",
+      "required": true
+    },
+    "date": {
+      "type": "date"
+    },
+    "track": {
+      "type": "string",
+      "required": true
+    },
+    "state": {
+      "type": "string"
+    },
+    "country": {
+      "type": "string",
+      "default": "AU"
+    },
+    "raceClass": {
+      "type": "string"
+    },
+    "age": {
+      "type": "string"
+    },
+    "sex": {
+      "type": "string"
+    },
+    "gait": {
+      "type": "enumeration",
+      "enum": [
+        "Pace",
+        "Trot"
+      ]
+    },
+    "grade": {
+      "type": "string"
+    },
+    "stakes": {
+      "type": "integer",
+      "min": 0
+    },
+    "stakesNote": {
+      "type": "string"
+    },
+    "distance": {
+      "type": "integer",
+      "min": 0
+    },
+    "summary": {
+      "type": "text",
+      "maxLength": 600
+    },
+    "winner": {
+      "type": "string"
+    },
+    "second": {
+      "type": "string"
+    },
+    "third": {
+      "type": "string"
+    },
+    "driver": {
+      "type": "string"
+    },
+    "trainer": {
+      "type": "string"
+    },
+    "mileRate": {
+      "type": "string"
+    },
+    "odds": {
+      "type": "string"
+    },
+    "replayUrl": {
+      "type": "string"
+    },
+    "storyUrl": {
+      "type": "string"
+    },
+    "raceId": {
+      "type": "integer"
+    },
+    "raceStart": {
+      "type": "datetime"
+    },
+    "resultSource": {
+      "type": "string"
+    },
+    "storyId": {
+      "type": "string"
+    }
+  }
+}

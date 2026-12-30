@@ -16,13 +16,14 @@ type Template = {
   category: string;
   description: string;
   status: 'live' | 'development' | 'awaiting-data';
-  needs: 'none' | 'race' | 'meeting' | 'results' | 'horse' | 'week';
+  needs: 'none' | 'race' | 'meeting' | 'results' | 'horse' | 'week' | 'feature';
   data: string[];
   ai: string | null;
   example: string | null;
   components: string[];
 };
 type HorseHit = { id: number; name: string; sex: string | null; sire: string | null; dam: string | null; starts: number; wins: number };
+type FeatureRow = { documentId: string; race: string; raceClass: string | null; date: string; track: string; grade: string | null; winner: string; storyId: string | null; storyUrl: string | null };
 type MeetingRow = { id: number; date: string; venue: string; country: string; races: number };
 type Summary = {
   [key: string]: any;
@@ -171,6 +172,12 @@ const weekLabel = (monday: string) => {
 // The heading lines of the data summary, by template.
 function summaryHeading(s: Summary): [string, string, string | null] {
   if (s.kind === 'results') return [`${s.venue}, ${new Date(`${s.date}T12:00:00Z`).toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })}`, 'Meeting results', null];
+  if (s.kind === 'feature')
+    return [
+      `${s.venue}, ${new Date(`${s.date}T12:00:00Z`).toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })}`,
+      s.name,
+      [`1st ${s.winner}`, s.second && `2nd ${s.second}`, s.third && `3rd ${s.third}`, s.driver && `driver ${s.driver}`, s.trainer && `trainer ${s.trainer}`].filter(Boolean).join(' · '),
+    ];
   if (s.kind === 'horse') return [[s.sex, s.colour].filter(Boolean).join(', '), s.name, [s.sire && `by ${s.sire}`, s.dam && `out of ${s.dam}`, s.trainer && `trainer ${s.trainer}`, `${s.starts} starts, ${s.wins} wins`].filter(Boolean).join(' · ')];
   if (s.kind === 'week') return [s.country === 'AU' ? 'Australia' : s.country === 'NZ' ? 'New Zealand' : 'Australia and New Zealand', `Week of ${weekLabel(s.monday)}`, null];
   const m = s.meeting!;
@@ -213,6 +220,8 @@ export default function StoryBuilder() {
   const [horseQuery, setHorseQuery] = useState('');
   const [horses, setHorses] = useState<HorseHit[] | null>(null);
   const [horseId, setHorseId] = useState('');
+  const [features, setFeatures] = useState<FeatureRow[] | null>(null);
+  const [featureId, setFeatureId] = useState('');
   const [week, setWeek] = useState(recentMondays(1)[0]);
   const [weekCountry, setWeekCountry] = useState('all');
   // Step 3
@@ -227,9 +236,13 @@ export default function StoryBuilder() {
   }, [get]);
 
   useEffect(() => {
-    if (!chosen || chosen.needs === 'none' || meetings) return;
+    if (!chosen || chosen.needs === 'none' || chosen.needs === 'feature' || meetings) return;
     get<MeetingRow[]>('/hl-analysis/meetings').then(({ data }) => { setMeetings(data); setMeetingsError(false); }).catch(() => { setMeetings([]); setMeetingsError(true); });
   }, [chosen, meetings, get]);
+  useEffect(() => {
+    if (chosen?.needs !== 'feature' || features) return;
+    get<FeatureRow[]>('/hl-story-builder/features').then(({ data }) => setFeatures(data)).catch(() => setError('Could not load the race calendar'));
+  }, [chosen, features, get]);
   // The racing data was unreachable: try again every 30 seconds.
   useEffect(() => {
     if (!meetingsError) return;
@@ -262,6 +275,8 @@ export default function StoryBuilder() {
   const pick = () =>
     chosen?.needs === 'horse'
       ? { horseId: Number(horseId) }
+      : chosen?.needs === 'feature'
+        ? { featureId }
       : chosen?.needs === 'week'
         ? { week, country: weekCountry }
         : chosen?.needs === 'results'
@@ -314,6 +329,8 @@ export default function StoryBuilder() {
   const ready =
     chosen?.needs === 'horse'
       ? !!horseId
+      : chosen?.needs === 'feature'
+        ? !!featureId
       : chosen?.needs === 'week'
         ? !!week
         : chosen?.needs === 'results'
@@ -407,6 +424,17 @@ export default function StoryBuilder() {
                     </div>
                   )}
                 </div>
+              )}
+              {chosen.needs === 'feature' && (
+                <Labelled text="Feature race" hint="Races from the race calendar with a result, newest first. Results go in about an hour after the race.">
+                  <SingleSelect aria-label="Feature race" placeholder={features ? (features.length ? 'Choose a race' : 'No results in the last 60 days') : 'Loading the race calendar…'} value={featureId} onChange={(v: any) => setFeatureId(String(v))} disabled={!features?.length}>
+                    {(features || []).map((f) => (
+                      <SingleSelectOption key={f.documentId} value={f.documentId}>
+                        {`${new Date(`${f.date}T12:00:00Z`).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', timeZone: 'UTC' })}: ${f.race}${f.raceClass && /\d ?yo/i.test(f.raceClass) ? `, ${f.raceClass}` : ''}, ${f.track} (${f.winner})${f.storyUrl ? ' · story published' : f.storyId ? ' · draft started' : ''}`}
+                      </SingleSelectOption>
+                    ))}
+                  </SingleSelect>
+                </Labelled>
               )}
               {chosen.needs === 'week' && (
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 220px', gap: 12 }}>

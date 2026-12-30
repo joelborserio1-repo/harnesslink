@@ -6,6 +6,7 @@ import { captionInText } from "@/lib/storyPhotos";
 import { canResize, resizeBodyImages, resizedSrcset } from "@/lib/img";
 import type { RaceAnalysis } from "@/lib/analysis";
 import type { RaceResults } from "@/lib/featureHub";
+import { fromNewsroom, type Race } from "@/lib/raceCalendar";
 import type { Track } from "@/components/analysis/TrackGuide";
 import { blocksToHtml } from "@/lib/blocks";
 import { cmsGet } from "@/lib/cms";
@@ -1516,6 +1517,13 @@ export async function getEventPage(key: string, { byPath = false } = {}) {
 }
 
 export type EventPage = NonNullable<Awaited<ReturnType<typeof getEventPage>>>;
+
+// The Australian race calendar with its results, from the newsroom. Null when it
+// doesn't answer (or isn't loaded yet): the calendar then uses its built-in dates.
+export async function getNewsroomRaces(): Promise<Race[] | null> {
+  const data = await strapi<{ data: Record<string, unknown>[] }>("/feature-races/calendar");
+  return data?.data?.length ? fromNewsroom(data.data) : null;
+}
 
 // Each single race page's winners, for the Feature Races pages. Empty if the CMS
 // is busy: the page then shows without placings rather than failing.

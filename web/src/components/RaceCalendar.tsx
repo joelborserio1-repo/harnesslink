@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Icon from "@/components/racing/icons";
+import { getNewsroomRaces } from "@/lib/api";
 import {
   COUNTRY_NAMES,
   SCOPES,
@@ -7,6 +8,7 @@ import {
   formatMonth,
   formatRaceDate,
   formatStakes,
+  latestResults,
   options,
   parseFilters,
   racesFor,
@@ -22,6 +24,10 @@ import {
 // day, Group 1s in gold) and a sortable-by-date list. Filters apply to both.
 // On phones the month is shown as a day-by-day agenda, which reads better
 // than a seven-column grid.
+//
+// Once a race is run its 1st, 2nd and 3rd show with it (they come from the
+// newsroom's Race calendar, cms/src/race-calendar). A race links to our report
+// when there is one, else to its race page.
 
 const PER_PAGE = 60;
 const PER_CELL = 4;
@@ -101,16 +107,63 @@ const dayLabel = (iso: string) => {
 
 const rank = (r: Race) => ({ G1: 0, G2: 1, G3: 2, Listed: 3 })[r.grade] ?? 4;
 
+const PLACES = [["1st", "winner"], ["2nd", "second"], ["3rd", "third"]] as const;
+const linkFor = (r: Race) => r.result?.storyUrl || (r.raceId ? `/racing/race/${r.raceId}/` : null);
+
+// The race's name, linked to our report or the race page when there is one.
+function Name({ r, className }: { r: Race; className: string }) {
+  const href = linkFor(r);
+  return href ? <Link href={href} prefetch={false} className={`${className} hover:text-blue hover:underline`}>{r.race}</Link> : <span className={className}>{r.race}</span>;
+}
+
+// 1st, 2nd and 3rd. "small" fits a day of the month view.
+function Placings({ r, small = false, stacked = false }: { r: Race; small?: boolean; stacked?: boolean }) {
+  if (!r.result) return null;
+  return (
+    <ol className={small ? "mt-0.5 text-[11.5px] leading-[1.35]" : `mt-1.5 flex gap-x-4 gap-y-0.5 text-[14px] ${stacked ? "flex-col" : "flex-wrap"}`}>
+      {PLACES.map(([place, k]) =>
+        r.result![k] ? (
+          <li key={k} className={small ? "flex gap-1" : "flex gap-1.5"}>
+            <span className="shrink-0 tabular-nums text-[#5B6B85]">{place}</span>
+            <span className={`min-w-0 ${k === "winner" ? "font-bold text-navy" : "text-[#33415A]"}`}>{r.result![k]}</span>
+          </li>
+        ) : null
+      )}
+    </ol>
+  );
+}
+
+// Who drove and trained the winner, the mile rate, and where to read or watch more.
+function ResultDetails({ r }: { r: Race }) {
+  if (!r.result) return null;
+  const { driver, trainer, mileRate, odds, storyUrl, replayUrl } = r.result;
+  const facts = [driver && `Driver ${driver}`, trainer && `Trainer ${trainer}`, mileRate && `Mile rate ${mileRate}`, odds && `Odds ${odds}`].filter(Boolean);
+  return (
+    <>
+      {facts.length > 0 && <span className="mt-1 block text-[13px] text-[#5B6B85]">{facts.join(" · ")}</span>}
+      {(storyUrl || r.raceId || replayUrl) && (
+        <span className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[13.5px] font-semibold text-blue">
+          {storyUrl && <Link href={storyUrl} prefetch={false} className="hover:underline">Read our report</Link>}
+          {r.raceId && <Link href={`/racing/race/${r.raceId}/`} prefetch={false} className="hover:underline">Full result</Link>}
+          {replayUrl && <a href={replayUrl} target="_blank" rel="noopener noreferrer" className="hover:underline">Replay</a>}
+        </span>
+      )}
+    </>
+  );
+}
+
 function RaceLine({ r, showCountry }: { r: Race; showCountry: boolean }) {
   return (
     <li className={`flex gap-1.5 rounded-[8px] p-1.5 ${r.grade === "G1" ? "bg-[#FBF3E0]" : ""}`}>
       <Grade grade={r.grade} />
       <span className="min-w-0">
-        <span className="block text-[13px] font-semibold leading-snug text-ink">{r.race}</span>
+        <Name r={r} className="block text-[13px] font-semibold leading-snug text-ink" />
         <span className="block truncate text-[11.5px] leading-snug text-[#5B6B85]">
           {r.track}
           {showCountry ? ` · ${r.country}` : ""}
         </span>
+        <Placings r={r} small />
+        {r.last && !r.result && <span className="block text-[11.5px] leading-snug text-[#5B6B85]">{r.last.year} winner: <b className="font-semibold text-[#33415A]">{r.last.winner}</b></span>}
       </span>
     </li>
   );
@@ -128,7 +181,7 @@ function MonthGrid({ month, byDay, now, showCountry }: { month: string; byDay: M
           const races = byDay.get(day) || [];
           const isToday = day === now;
           return (
-            <div key={day} className={`min-h-[124px] p-2 ${inMonth ? "bg-white" : "bg-[#FAFAF8]"} ${day < now && inMonth ? "[&_ul]:opacity-55" : ""}`}>
+            <div key={day} className={`min-h-[124px] p-2 ${inMonth ? "bg-white" : "bg-[#FAFAF8]"} ${day < now && inMonth && !races.some((r) => r.result) ? "[&_ul]:opacity-55" : ""}`}>
               <p className="flex items-center justify-between px-0.5">
                 <span className={`grid h-7 min-w-7 place-items-center rounded-full text-[14px] font-bold tabular-nums ${isToday ? "bg-navy px-1 text-white" : inMonth ? "text-ink" : "text-[#C5CAD3]"}`}>
                   {Number(day.slice(8))}
@@ -167,7 +220,7 @@ function Agenda({ month, byDay, now, showCountry }: { month: string; byDay: Map<
   return (
     <ol className="flex flex-col gap-3 md:hidden">
       {days.map((day) => (
-        <li key={day} className={`overflow-hidden rounded-[14px] border bg-white ${day === now ? "border-navy" : "border-line"} ${day < now ? "opacity-60" : ""}`}>
+        <li key={day} className={`overflow-hidden rounded-[14px] border bg-white ${day === now ? "border-navy" : "border-line"} ${day < now && !byDay.get(day)!.some((r) => r.result) ? "opacity-60" : ""}`}>
           <p className={`px-4 py-2.5 text-[15px] font-semibold ${day === now ? "bg-navy text-white" : "bg-[#F4F6FA] text-navy"}`}>
             {dayLabel(day)}{day === now ? " · Today" : ""}
           </p>
@@ -176,11 +229,15 @@ function Agenda({ month, byDay, now, showCountry }: { month: string; byDay: Map<
               <li key={`${r.race}-${i}`} className={`flex gap-2.5 px-4 py-2.5 ${r.grade === "G1" ? "bg-[#FBF3E0]" : ""}`}>
                 <Grade grade={r.grade} />
                 <span className="min-w-0">
-                  <span className="block text-[15px] font-semibold leading-snug text-ink">{r.race}</span>
+                  <Name r={r} className="block text-[15px] font-semibold leading-snug text-ink" />
                   <span className="block text-[13px] text-[#5B6B85]">
                     {r.track}
                     {showCountry ? `, ${COUNTRY_NAMES[r.country]}` : ""} · {formatStakes(r)}
                   </span>
+                  {r.summary && <span className="mt-1 block text-[14px] leading-snug text-[#33415A]">{r.summary}</span>}
+                  <Placings r={r} />
+                  <ResultDetails r={r} />
+                  {r.last && !r.result && <span className="mt-1 block text-[13px] text-[#5B6B85]">{r.last.year} winner: <b className="font-semibold text-[#33415A]">{r.last.winner}</b></span>}
                 </span>
               </li>
             ))}
@@ -191,9 +248,9 @@ function Agenda({ month, byDay, now, showCountry }: { month: string; byDay: Map<
   );
 }
 
-export default function RaceCalendar({ scope, searchParams }: { scope: Scope; searchParams: SearchParams }) {
+export default async function RaceCalendar({ scope, searchParams }: { scope: Scope; searchParams: SearchParams }) {
   const meta = SCOPES.find((s) => s.scope === scope)!;
-  const all = racesFor(scope);
+  const all = racesFor(scope, scope === "AU" || scope === "INTL" ? await getNewsroomRaces() : null);
   const opts = options(all);
   const f = parseFilters(searchParams);
   const now = today();
@@ -221,8 +278,10 @@ export default function RaceCalendar({ scope, searchParams }: { scope: Scope; se
   const pageParam = one("page");
   const page = Math.max(1, parseInt(pageParam || "1", 10) || 1);
   const pages = Math.max(1, Math.ceil(rows.length / PER_PAGE));
+  if (display === "list" && f.view === "results") rows.reverse(); // newest first
   const visible = rows.slice((page - 1) * PER_PAGE, page * PER_PAGE);
   const showDistance = visible.some((r) => r.distance);
+  const latest = latestResults(all, now);
   const groupOnes = all.filter((r) => r.grade === "G1" && r.date >= now).slice(0, 8);
 
   const href = (over: Record<string, string>) => {
@@ -251,7 +310,7 @@ export default function RaceCalendar({ scope, searchParams }: { scope: Scope; se
             </p>
             <h1 className="mt-1 font-display text-[36px] font-bold uppercase leading-none text-navy sm:text-[48px]">{meta.title}</h1>
             <p className="mt-2 max-w-[70ch] text-[16px] text-[#33415A]">
-              Pacers and trotters, with dates, venues, classes and stakes.
+              Pacers and trotters, with dates, venues, classes and stakes{scope === "AU" || scope === "INTL" ? scope === "AU" ? ", and the first three home once each race is run" : ", and the first three home in Australia once each race is run" : ""}.
               {scope === "INTL" ? " Australia, New Zealand, the United States and Canada in one calendar." : ""}
             </p>
           </div>
@@ -293,10 +352,31 @@ export default function RaceCalendar({ scope, searchParams }: { scope: Scope; se
                       <span className="flex items-start gap-1.5"><span className="mt-0.5"><Grade grade="G1" /></span><b className="text-[16px] leading-snug">{r.race}</b></span>
                       <span className="mt-1 flex items-center gap-1 text-[13px] text-white/75"><Icon name="pin" size={14} />{r.track}{showCountry ? `, ${r.country}` : ""}</span>
                       <span className="flex items-center gap-1 text-[13px] text-white/75"><Icon name="coins" size={14} />{formatStakes(r)}</span>
+                      {r.last && <span className="flex items-start gap-1 text-[13px] text-white/75"><Icon name="trophy" size={14} />{r.last.year} winner: {r.last.winner}</span>}
                     </span>
                   </li>
                 );
               })}
+            </ol>
+          </section>
+        )}
+
+        {latest.length > 0 && (
+          <section aria-labelledby="latest">
+            <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+              <h2 id="latest" className="flex items-center gap-2 font-display text-[24px] font-bold uppercase text-navy"><Icon name="list" size={22} />Latest results</h2>
+              <Link href={`${meta.path}?display=list&view=results`} className="text-[14px] font-bold text-blue hover:underline">All results</Link>
+            </div>
+            <ol className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-2 md:overflow-visible md:px-0 lg:grid-cols-4">
+              {latest.map((r, i) => (
+                <li key={`${r.date}-${r.race}-${i}`} className="flex w-[80%] shrink-0 snap-start flex-col rounded-[14px] border border-line bg-white p-4 md:w-auto">
+                  <span className="text-[13px] text-[#5B6B85]">{formatRaceDate(r.date)} · {r.track}</span>
+                  <span className="mb-1 mt-1 flex items-start gap-1.5"><Grade grade={r.grade} /><Name r={r} className="text-[16px] font-bold leading-snug text-ink" /></span>
+                  {r.klass && <span className="text-[13px] text-[#5B6B85]">{r.klass}</span>}
+                  <Placings r={r} stacked />
+                  <ResultDetails r={r} />
+                </li>
+              ))}
             </ol>
           </section>
         )}
@@ -307,6 +387,7 @@ export default function RaceCalendar({ scope, searchParams }: { scope: Scope; se
           {display === "list" && (
             <Select name="view" label="Show" value={f.view}>
               <option value="upcoming">Upcoming races</option>
+              {latest.length > 0 && <option value="results">Results</option>}
               <option value="all">Whole season</option>
             </Select>
           )}
@@ -364,7 +445,7 @@ export default function RaceCalendar({ scope, searchParams }: { scope: Scope; se
             ) : (
               <p className="text-[15px] text-[#33415A]" aria-live="polite">
                 <b>{rows.length.toLocaleString("en-AU")}</b> {rows.length === 1 ? "race" : "races"}
-                {f.view === "upcoming" ? " still to come" : " this season"}
+                {f.view === "upcoming" ? " still to come" : f.view === "results" ? " with results" : " this season"}
                 {pages > 1 && ` · page ${page} of ${pages}`}
               </p>
             )}
@@ -405,7 +486,7 @@ export default function RaceCalendar({ scope, searchParams }: { scope: Scope; se
                     <span className="block text-[12px] text-[#5B6B85]">{r.date ? formatMonth(r.date.slice(0, 7)).split(" ")[0].slice(0, 3) : ""}</span>
                   </span>
                   <span className="min-w-0">
-                    <span className="flex items-center gap-2"><Grade grade={r.grade} /><b className="text-[16px] text-ink">{r.race}</b></span>
+                    <span className="flex items-center gap-2"><Grade grade={r.grade} /><Name r={r} className="text-[16px] font-bold text-ink" /></span>
                     <span className="mt-1 flex flex-wrap gap-x-3.5 gap-y-1 text-[13px] text-[#33415A]">
                       <span className="flex items-center gap-1"><Icon name="pin" size={14} className="text-[#5B6B85]" />{r.track}{[r.region !== "NZ" ? r.region : "", showCountry ? COUNTRY_NAMES[r.country] : ""].filter(Boolean).map((x) => `, ${x}`).join("")}</span>
                       {r.klass && <span className="flex items-center gap-1"><Icon name="list" size={14} className="text-[#5B6B85]" />{r.klass}</span>}
@@ -413,6 +494,10 @@ export default function RaceCalendar({ scope, searchParams }: { scope: Scope; se
                       {showDistance && r.distance && <span className="flex items-center gap-1"><Icon name="ruler" size={14} className="text-[#5B6B85]" />{r.distance}m</span>}
                       {r.rescheduled && <span className="font-semibold text-red">Rescheduled</span>}
                     </span>
+                    {r.summary && <span className="mt-1.5 block text-[14px] leading-snug text-[#33415A]">{r.summary}</span>}
+                    <Placings r={r} />
+                    <ResultDetails r={r} />
+                    {r.last && !r.result && <span className="mt-1 block text-[13px] text-[#5B6B85]">{r.last.year} winner: <b className="font-semibold text-[#33415A]">{r.last.winner}</b></span>}
                   </span>
                   <span className="col-start-2 text-[15px] font-bold tabular-nums text-navy md:col-start-auto md:text-right">{formatStakes(r)}</span>
                 </li>
@@ -429,8 +514,8 @@ export default function RaceCalendar({ scope, searchParams }: { scope: Scope; se
 
           {display === "list" && pages > 1 && (
             <nav aria-label="Pages" className="flex items-center justify-between text-[15px] font-semibold">
-              {page > 1 ? <Link href={href({ page: String(page - 1) })} className="text-blue hover:underline">← Earlier</Link> : <span />}
-              {page < pages ? <Link href={href({ page: String(page + 1) })} className="text-blue hover:underline">Later →</Link> : <span />}
+              {page > 1 ? <Link href={href({ page: String(page - 1) })} className="text-blue hover:underline">← {f.view === "results" ? "Later" : "Earlier"}</Link> : <span />}
+              {page < pages ? <Link href={href({ page: String(page + 1) })} className="text-blue hover:underline">{f.view === "results" ? "Earlier" : "Later"} →</Link> : <span />}
             </nav>
           )}
 

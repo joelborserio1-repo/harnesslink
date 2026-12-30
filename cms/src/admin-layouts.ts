@@ -11,6 +11,7 @@ type Layout = {
   uid: string;
   component?: boolean; // a component (story.runner-card), not a content type
   list?: string[];
+  title?: string; // the field that names an entry at the top of its page
   sortBy?: string;
   sortOrder?: 'ASC' | 'DESC';
   pageSize?: number;
@@ -18,7 +19,7 @@ type Layout = {
   fields: Record<string, FieldMeta>;
 };
 
-export const LAYOUT_VERSION = '2026-12-29.1';
+export const LAYOUT_VERSION = '2026-12-30.2';
 
 const SEO_HELP = 'Search and social-media title/description. Leave blank to use the headline and standfirst.';
 
@@ -352,6 +353,57 @@ export const LAYOUTS: Layout[] = [
     fields: {
       name: { label: 'Tag name', description: 'A horse, driver, trainer, track or race.' },
       slug: { label: 'Web address', description: 'Made from the name when you save. Never change it afterwards.' },
+    },
+  },
+  {
+    uid: 'api::feature-race.feature-race',
+    title: 'race',
+    list: ['date', 'race', 'raceClass', 'track', 'state', 'grade', 'winner', 'storyUrl'],
+    sortBy: 'date',
+    sortOrder: 'ASC',
+    pageSize: 50,
+    edit: [
+      [['race', 8], ['date', 4]],
+      [['track', 6], ['state', 3], ['grade', 3]],
+      [['raceClass', 4], ['gait', 4], ['distance', 4]],
+      [['stakes', 6], ['stakesNote', 6]],
+      [['summary', 12]],
+      [['winner', 4], ['second', 4], ['third', 4]],
+      [['driver', 4], ['trainer', 4], ['mileRate', 2], ['odds', 2]],
+      [['storyUrl', 6], ['replayUrl', 6]],
+      [['raceId', 4], ['raceStart', 4], ['resultSource', 4]],
+      [['country', 4], ['age', 4], ['sex', 4]],
+      [['storyId', 6], ['calendarKey', 6]],
+    ],
+    fields: {
+      race: { label: 'Race', description: 'As it reads on the public race calendar.' },
+      date: { label: 'Date', description: 'Change it here if the race is moved. Empty = to be confirmed.' },
+      track: { label: 'Track' },
+      state: { label: 'State', description: 'NSW, VIC, QLD, WA, SA or TAS.' },
+      grade: { label: 'Group', description: 'G1, G2, G3 or Listed.' },
+      raceClass: { label: 'Class', description: 'e.g. 3YO Fillies' },
+      gait: { label: 'Pace or trot' },
+      distance: { label: 'Distance (metres)' },
+      stakes: { label: 'Stakes ($)' },
+      stakesNote: { label: 'Shown instead of stakes', description: 'e.g. TBC' },
+      summary: { label: 'About this race', description: 'A line or two shown with the race on the calendar, before or after it is run.' },
+      winner: { label: '1st', description: 'Fills in about an hour after the race. If you type a winner, nothing here is changed.' },
+      second: { label: '2nd' },
+      third: { label: '3rd' },
+      driver: { label: 'Winning driver' },
+      trainer: { label: 'Winning trainer' },
+      mileRate: { label: 'Mile rate' },
+      odds: { label: 'Winner’s odds' },
+      storyUrl: { label: 'Our report', description: 'Fills in when the report is published. e.g. /story-address/' },
+      replayUrl: { label: 'Replay' },
+      raceId: { label: 'Race ID', description: 'The number at the end of the race page address (/racing/race/4352/). Found automatically; type it if a result is not coming through.' },
+      raceStart: { label: 'Race starts', editable: false },
+      resultSource: { label: 'Result came from', editable: false },
+      country: { label: 'Country', editable: false },
+      age: { label: 'Age' },
+      sex: { label: 'Sex' },
+      storyId: { label: 'Draft story', editable: false },
+      calendarKey: { label: 'Calendar key', editable: false },
     },
   },
   {

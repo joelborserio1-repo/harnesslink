@@ -12,6 +12,7 @@ import AdSizePanel from './AdSizePanel';
 import ReadersPanel from './ReadersPanel';
 import RaceAnalysisPanel from './RaceAnalysisPanel';
 import NeededPanel from './NeededPanel';
+import FeatureRacePanel from './FeatureRacePanel';
 import { setupSimpleStory, simpleLayout } from './simple-story';
 import { configureEditor } from './ckeditor';
 
@@ -213,6 +214,6 @@ export default {
     // "Revisions" (src/revisions.ts) and
     // "Share to social" via Postiz (src/social.ts); on ads, "Size" (pick the display size for the artwork) and "Performance"
     // (src/api/ad/stats.ts).
-    (app.getPlugin('content-manager') as any).apis.addEditViewSidePanel([NeededPanel, LeadPhotoPanel, RaceAnalysisPanel, PhotosPanel, ReadersPanel, RevisionsPanel, SocialPanel, AdSizePanel, AdPerformancePanel, ListingPerformancePanel]);
+    (app.getPlugin('content-manager') as any).apis.addEditViewSidePanel([NeededPanel, FeatureRacePanel, LeadPhotoPanel, RaceAnalysisPanel, PhotosPanel, ReadersPanel, RevisionsPanel, SocialPanel, AdSizePanel, AdPerformancePanel, ListingPerformancePanel]);
   },
 };

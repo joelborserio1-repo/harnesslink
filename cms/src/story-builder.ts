@@ -2,6 +2,8 @@ import type { Core } from '@strapi/strapi';
 import { api, createAnalysisStory, normRace } from './race-analysis';
 import { findOrCreateAuthor, freeSlug, slugify } from './email-processor';
 import { fromTabLink, horseInfo } from './runner-guide';
+import { FEATURE_RACE } from './race-calendar';
+import { featureResult, recentFeatures } from './race-calendar/story';
 import { horseSpotlight, meetingWrap, mondayOf, searchHorses, weekCheck, weeklyReview } from './data-stories';
 
 // Story Builder (phase 1): the "New story" screen in the CMS
@@ -21,7 +23,7 @@ export type Template = {
   category: string;
   description: string;
   status: TemplateStatus;
-  needs: 'none' | 'race' | 'meeting' | 'results' | 'horse' | 'week';
+  needs: 'none' | 'race' | 'meeting' | 'results' | 'horse' | 'week' | 'feature';
   data: string[]; // automated data it fills
   ai: string | null; // what Claude can draft, if anything
   example: string | null; // a published story on this site rendered with the template (the preview)
@@ -123,6 +125,18 @@ export const TEMPLATES: Template[] = [
     data: ['Winners, placegetters and margins (TAB)', 'Winning times and mile rates', 'Dividends', 'Track condition'],
     ai: null,
     example: '/menangle-results-saturday-21-november/',
+    components: [],
+  },
+  {
+    id: 'feature-result',
+    name: 'Feature race result',
+    category: 'Race Results & Reviews',
+    description: 'A feature race from the race calendar, once it is run: winner, placegetters, time, dividends and the full finishing order, ready for the colour and the quotes. The calendar links to the story when it is published.',
+    status: 'live',
+    needs: 'feature',
+    data: ['Winner, driver, trainer and breeding (TAB and RISE)', 'Second, third and the winning margin', 'Mile rate, time and dividends', 'The full finishing order'],
+    ai: null,
+    example: null,
     components: [],
   },
   {
@@ -266,6 +280,16 @@ export function registerStoryBuilderRoutes(strapi: Core.Strapi) {
           }
         },
       },
+      // Feature races with a result, from the race calendar.
+      {
+        method: 'GET',
+        path: '/hl-story-builder/features',
+        config,
+        handler: async (ctx: any) => {
+          if (!can(ctx, 'read')) return ctx.forbidden();
+          ctx.body = await recentFeatures(strapi);
+        },
+      },
       // What the racing API has for a race or meeting, before creating anything.
       {
         method: 'POST',
@@ -280,6 +304,11 @@ export function registerStoryBuilderRoutes(strapi: Core.Strapi) {
             if (t.needs === 'results') {
               const w = await meetingWrap(Number(b.meetingId));
               ctx.body = { kind: 'results', ...w.summary, available: [`${w.summary.resulted} of ${w.summary.races} races resulted`, 'Winners, placegetters, margins, times and dividends'], missing: w.summary.resulted < w.summary.races ? ['Some races have no result yet'] : [], source: 'TAB, via the Harnesslink racing API', checkedAt: new Date().toISOString() };
+              return;
+            }
+            if (t.needs === 'feature') {
+              const f = await featureResult(strapi, String(b.featureId || ''));
+              ctx.body = { kind: 'feature', ...f.summary, available: f.available, missing: f.missing, source: 'The race calendar, TAB and RISE, via the Harnesslink racing API', checkedAt: new Date().toISOString() };
               return;
             }
             if (t.needs === 'horse') {
@@ -309,6 +338,22 @@ export function registerStoryBuilderRoutes(strapi: Core.Strapi) {
           const t = TEMPLATES.find((x) => x.id === b.template);
           if (!t || t.status !== 'live') return ctx.badRequest('That template is not available yet');
           try {
+            if (t.needs === 'feature') {
+              const f = await featureResult(strapi, String(b.featureId || ''));
+              const title = String(b.title || '').trim() || f.title;
+              const cat: any = await strapi.documents('api::category.category' as any).findFirst({ filters: { slug: 'australia' }, fields: ['documentId'] } as any);
+              const doc: any = await strapi.documents(ARTICLE as any).create({
+                data: {
+                  title, slug: await freeSlug(strapi, slugify(title), 'articles'), bodyFormat: 'legacy_html', bodyHtml: f.html,
+                  ...(cat && { primaryCategory: cat.documentId, categories: [cat.documentId] }),
+                  authors: [await findOrCreateAuthor(strapi, 'Harnesslink Media')],
+                  importFlags: { source: 'story-builder', template: t.id, featureRace: f.documentId },
+                },
+              } as any);
+              await strapi.documents(FEATURE_RACE as any).update({ documentId: f.documentId, data: { storyId: doc.documentId } } as any);
+              ctx.body = { documentId: doc.documentId, editor: `/content-manager/collection-types/${ARTICLE}/${doc.documentId}` };
+              return;
+            }
             if (t.needs === 'results' || t.needs === 'horse' || t.needs === 'week') {
               const built =
                 t.needs === 'results'

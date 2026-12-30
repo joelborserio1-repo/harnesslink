@@ -6,6 +6,10 @@
 // JSON. Filtering runs on the server from the URL's query string, so every
 // filtered view is a plain, shareable, crawlable page and the browser ships
 // no calendar JavaScript.
+//
+// The Australian races live in the newsroom ("Race calendar", cms/src/race-calendar),
+// where dates can be changed and results fill themselves in. australia.json is
+// the copy used when the newsroom doesn't answer; the newsroom started from the same file.
 import australia from "@/data/race-calendar/australia.json";
 import newZealand from "@/data/race-calendar/new-zealand.json";
 import northAmerica from "@/data/race-calendar/north-america.json";
@@ -29,7 +33,12 @@ export type Race = {
   stakeNote: string;
   distance: string;
   rescheduled: boolean;
+  summary: string; // the newsroom's line about the race
+  raceId: number | null; // the race page, once the field is known
+  result: Result | null;
+  last: { year: string; winner: string } | null; // last year's winner, for a race still to run
 };
+export type Result = { winner: string; second: string; third: string; driver: string; trainer: string; mileRate: string; odds: string; replayUrl: string; storyUrl: string };
 
 type Raw = Record<string, unknown>;
 const str = (v: unknown) => (v === null || v === undefined ? "" : String(v));
@@ -53,14 +62,31 @@ function normalise(raw: Raw, fallback: CountryCode): Race {
     stakeNote: str(raw.stakeNote),
     distance: str(raw.distance),
     rescheduled: raw.rescheduled === true,
+    summary: str(raw.summary),
+    raceId: typeof raw.raceId === "number" ? raw.raceId : null,
+    result: raw.winner
+      ? {
+          winner: str(raw.winner), second: str(raw.second), third: str(raw.third), driver: str(raw.driver), trainer: str(raw.trainer),
+          mileRate: str(raw.mileRate), odds: str(raw.odds),
+          replayUrl: /^https:\/\//.test(str(raw.replayUrl)) ? str(raw.replayUrl) : "",
+          storyUrl: /^(\/(?!\/)|https:\/\/)/.test(str(raw.storyUrl)) ? str(raw.storyUrl) : "",
+        }
+      : null,
+    last: raw.lastWinner ? { year: str(raw.lastYear), winner: str(raw.lastWinner) } : null,
   };
 }
 
+/** Rows from the newsroom (GET /api/feature-races/calendar) as calendar races. */
+export function fromNewsroom(rows: Raw[]): Race[] {
+  return rows.map((r) => normalise({ ...r, class: r.raceClass, stakeNote: r.stakesNote }, "AU"));
+}
+
+const byDate = (a: Race, b: Race) => (a.date || "9999").localeCompare(b.date || "9999") || a.race.localeCompare(b.race);
 const ALL: Race[] = [
   ...(australia as Raw[]).map((r) => normalise(r, "AU")),
   ...(newZealand as Raw[]).map((r) => normalise(r, "NZ")),
   ...(northAmerica as Raw[]).map((r) => normalise(r, "US")),
-].sort((a, b) => (a.date || "9999").localeCompare(b.date || "9999") || a.race.localeCompare(b.race));
+].sort(byDate);
 
 export const SCOPES: { scope: Scope; label: string; title: string; path: string; currency: string }[] = [
   { scope: "INTL", label: "International", title: "International Race Calendar", path: "/international-race-calendar/", currency: "local currency" },
@@ -78,7 +104,7 @@ export const COUNTRY_NAMES: Record<CountryCode, string> = {
 };
 
 export type Filters = {
-  view: "upcoming" | "all";
+  view: "upcoming" | "results" | "all";
   country: string;
   region: string;
   gait: string;
@@ -93,7 +119,7 @@ export function parseFilters(sp: Record<string, string | string[] | undefined>):
     return (Array.isArray(v) ? v[0] : v)?.trim() ?? "";
   };
   return {
-    view: one("view") === "all" ? "all" : "upcoming",
+    view: one("view") === "all" ? "all" : one("view") === "results" ? "results" : "upcoming",
     country: one("country"),
     region: one("region"),
     gait: one("gait"),
@@ -103,8 +129,19 @@ export function parseFilters(sp: Record<string, string | string[] | undefined>):
   };
 }
 
-export function racesFor(scope: Scope): Race[] {
-  return scope === "INTL" ? ALL : ALL.filter((r) => r.country === scope);
+/** `newsroom` (lib/api.ts getNewsroomRaces) takes the place of the built-in Australian races. */
+export function racesFor(scope: Scope, newsroom: Race[] | null = null): Race[] {
+  const all = newsroom ? [...ALL.filter((r) => r.country !== "AU"), ...newsroom].sort(byDate) : ALL;
+  return scope === "INTL" ? all : all.filter((r) => r.country === scope);
+}
+
+/** The latest feature races with a result: newest day first, the biggest first on each day. */
+export function latestResults(rows: Race[], now: string, limit = 4): Race[] {
+  const grade = (r: Race) => ({ G1: 0, G2: 1, G3: 2, Listed: 3 })[r.grade] ?? 4;
+  return rows
+    .filter((r) => r.result && r.date && r.date <= now)
+    .sort((a, b) => b.date.localeCompare(a.date) || grade(a) - grade(b) || (b.stakes ?? 0) - (a.stakes ?? 0))
+    .slice(0, limit);
 }
 
 // Today in the site's own timezone, as yyyy-mm-dd, so "upcoming" flips at
@@ -117,12 +154,13 @@ export function applyFilters(rows: Race[], f: Filters, now: string): Race[] {
   const q = f.q.toLowerCase();
   return rows.filter((r) => {
     if (f.view === "upcoming" && r.date && r.date < now) return false;
+    if (f.view === "results" && !r.result) return false;
     if (f.country && r.country !== f.country) return false;
     if (f.region && r.region !== f.region) return false;
     if (f.gait && r.gait !== f.gait) return false;
     if (f.grade && r.grade !== f.grade) return false;
     if (f.month && !r.date.startsWith(f.month)) return false;
-    if (q && !`${r.race} ${r.track} ${r.klass}`.toLowerCase().includes(q)) return false;
+    if (q && !`${r.race} ${r.track} ${r.klass} ${r.result ? Object.values(r.result).slice(0, 5).join(" ") : ""}`.toLowerCase().includes(q)) return false;
     return true;
   });
 }

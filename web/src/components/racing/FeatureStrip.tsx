@@ -1,6 +1,6 @@
 import Link from "@/components/HoverLink";
 import Icon from "@/components/racing/icons";
-import type { TrackPage } from "@/lib/api";
+import { getNewsroomRaces, type TrackPage } from "@/lib/api";
 import { countdown, upcomingFeatures } from "@/lib/featureRaces";
 import { formatStakes, today as calendarToday } from "@/lib/raceCalendar";
 
@@ -9,8 +9,8 @@ import { formatStakes, today as calendarToday } from "@/lib/raceCalendar";
 // TAB futures market (lib/featureRaces.ts FUTURES, or the Track's Main events → TAB futures link).
 const key = (s: string) => s.toLowerCase().replace(/^the\s+/, "").replace(/[^a-z]/g, "");
 
-export default function FeatureStrip({ tracks }: { tracks: TrackPage[] }) {
-  const races = upcomingFeatures(calendarToday(), 8);
+export default async function FeatureStrip({ tracks }: { tracks: TrackPage[] }) {
+  const races = upcomingFeatures(calendarToday(), 8, await getNewsroomRaces());
   if (!races.length) return null;
   const events = tracks.flatMap((t) => (t.mainEvents ?? []).map((e) => ({ ...e, track: t })));
   const trackFor = (name: string) => {

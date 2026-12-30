@@ -22,6 +22,7 @@ import { ensureStoryStats, registerStoryStatsRoutes } from './story-stats';
 import { ensurePollTable } from './api/poll/controllers/poll';
 import { ensureListingStats, registerDirectoryNotices, registerDirectoryReportRoutes } from './directory';
 import { registerRaceAnalysisRoutes, seedTracks } from './race-analysis';
+import { grantRaceCalendar, seedRaceCalendar } from './race-calendar';
 
 // What the public website may read without a token (Users & Permissions
 // "Public" role). Ads, subscribers, redirects and the 404 log are only reached
@@ -137,6 +138,7 @@ const INDEXES: Array<[name: string, table: string, columns: string]> = [
   ['hl_authors_slug', 'authors', 'slug'],
   ['hl_categories_slug', 'categories', 'slug'],
   ['hl_tags_slug', 'tags', 'slug'],
+  ['hl_feature_races_date', 'feature_races', 'date'],
   ['hl_directory_listings_legacy_id', 'directory_listings', 'legacy_id'],
   ['hl_directory_listings_type', 'directory_listings', 'directory_type, is_featured'],
 ];
@@ -179,6 +181,7 @@ async function applyEditorLayouts(strapi: Core.Strapi) {
         ...config.settings,
         defaultSortBy: layout.sortBy,
         defaultSortOrder: layout.sortOrder,
+        ...(layout.title ? { mainField: layout.title } : {}),
         ...(layout.pageSize ? { pageSize: layout.pageSize } : {}),
       };
       config.layouts = { ...config.layouts, list: (layout.list || []).filter((f) => known.has(f) || f === 'id'), edit: rows };
@@ -322,5 +325,7 @@ export default {
     await seedMenus(strapi);
     await setupReaders(strapi);
     await seedTracks(strapi);
+    await grantRaceCalendar(strapi);
+    seedRaceCalendar(strapi).catch((e) => strapi.log.error(`[race-calendar] not loaded: ${e.message}`));
   },
 };

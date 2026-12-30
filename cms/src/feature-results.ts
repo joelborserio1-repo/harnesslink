@@ -36,7 +36,7 @@ const FULL: Record<string, string> = { 'g w dixon': 'Grant Dixon', 'g f j bond, 
 export function personName(raw?: string | null): string {
   const s = (raw || '').trim();
   if (FULL[s.toLowerCase()]) return FULL[s.toLowerCase()];
-  if (!s || s !== s.toUpperCase()) return s;
+  if (!s || s !== s.toUpperCase()) return s.replace(/\bMc([a-z])/g, (_m, c: string) => `Mc${c.toUpperCase()}`);
   return s.toLowerCase().replace(/(^|[\s'’&,-])([a-z])/g, (_m, a: string, b: string) => a + b.toUpperCase()).replace(/\bMc([a-z])/g, (_m, c: string) => `Mc${c.toUpperCase()}`);
 }
 /** Seconds ("118.7") as a clock ("1:58.7"). */
@@ -61,7 +61,7 @@ export function pickRace<T extends { name: string; stakes?: number | null }>(tit
       .sort((a, b) => Number(has(b.name, all)) - Number(has(a.name, all)) || (Number(b.stakes) || 0) - (Number(a.stakes) || 0))[0] ?? null
   );
 }
-const venueKey = (s?: string | null) => words(s || '').filter((w) => !['club', 'park', 'raceway', 'tabcorp', 'paceway', 'the'].includes(w)).join('');
+export const venueKey = (s?: string | null) => words(s || '').filter((w) => !['club', 'park', 'raceway', 'tabcorp', 'paceway', 'the'].includes(w)).join('');
 
 async function officialResult(title: string, venue: string, date: string, tz: string): Promise<Result | null> {
   const country = tz === 'Pacific/Auckland' ? 'NZ' : 'AU';
@@ -176,7 +176,7 @@ export function pickStory(raceTitle: string, winner: string, stories: { slug: st
   });
   return hit ? `/${hit.slug}/` : null;
 }
-async function findStory(strapi: Core.Strapi, raceTitle: string, r: Result): Promise<string | null> {
+export async function findStory(strapi: Core.Strapi, raceTitle: string, r: Pick<Result, 'winner' | 'startsAt'>): Promise<string | null> {
   const list = await strapi.db.query('api::article.article').findMany({
     where: { publishedAt: { $notNull: true }, publishDate: { $gt: new Date(r.startsAt).toISOString(), $lt: new Date(r.startsAt + 5 * DAY).toISOString() } },
     select: ['slug', 'title'], orderBy: { publishDate: 'asc' }, limit: 500,

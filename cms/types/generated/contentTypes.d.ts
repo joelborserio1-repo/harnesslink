@@ -1085,6 +1085,77 @@ export interface ApiEventPageEventPage extends Struct.CollectionTypeSchema {
   };
 }
 
+export interface ApiFeatureRaceFeatureRace extends Struct.CollectionTypeSchema {
+  collectionName: 'feature_races';
+  info: {
+    description: 'Feature races on the public race calendar. Results fill in after the race; stories can be started from them.';
+    displayName: 'Race calendar';
+    pluralName: 'feature-races';
+    singularName: 'feature-race';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    age: Schema.Attribute.String;
+    calendarKey: Schema.Attribute.String & Schema.Attribute.Unique;
+    country: Schema.Attribute.String & Schema.Attribute.DefaultTo<'AU'>;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    date: Schema.Attribute.Date;
+    distance: Schema.Attribute.Integer &
+      Schema.Attribute.SetMinMax<
+        {
+          min: 0;
+        },
+        number
+      >;
+    driver: Schema.Attribute.String;
+    gait: Schema.Attribute.Enumeration<['Pace', 'Trot']>;
+    grade: Schema.Attribute.String;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::feature-race.feature-race'
+    > &
+      Schema.Attribute.Private;
+    mileRate: Schema.Attribute.String;
+    odds: Schema.Attribute.String;
+    publishedAt: Schema.Attribute.DateTime;
+    race: Schema.Attribute.String & Schema.Attribute.Required;
+    raceClass: Schema.Attribute.String;
+    raceId: Schema.Attribute.Integer;
+    raceStart: Schema.Attribute.DateTime;
+    replayUrl: Schema.Attribute.String;
+    resultSource: Schema.Attribute.String;
+    second: Schema.Attribute.String;
+    sex: Schema.Attribute.String;
+    stakes: Schema.Attribute.Integer &
+      Schema.Attribute.SetMinMax<
+        {
+          min: 0;
+        },
+        number
+      >;
+    stakesNote: Schema.Attribute.String;
+    state: Schema.Attribute.String;
+    storyId: Schema.Attribute.String;
+    storyUrl: Schema.Attribute.String;
+    summary: Schema.Attribute.Text &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 600;
+      }>;
+    third: Schema.Attribute.String;
+    track: Schema.Attribute.String & Schema.Attribute.Required;
+    trainer: Schema.Attribute.String;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    winner: Schema.Attribute.String;
+  };
+}
+
 export interface ApiInsiderEditionInsiderEdition
   extends Struct.CollectionTypeSchema {
   collectionName: 'insider_editions';
@@ -2275,6 +2346,7 @@ declare module '@strapi/strapi' {
       'api::directory-lead.directory-lead': ApiDirectoryLeadDirectoryLead;
       'api::directory-listing.directory-listing': ApiDirectoryListingDirectoryListing;
       'api::event-page.event-page': ApiEventPageEventPage;
+      'api::feature-race.feature-race': ApiFeatureRaceFeatureRace;
       'api::insider-edition.insider-edition': ApiInsiderEditionInsiderEdition;
       'api::missed-path.missed-path': ApiMissedPathMissedPath;
       'api::page.page': ApiPagePage;

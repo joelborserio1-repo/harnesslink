@@ -35,8 +35,8 @@ const nextYear = (iso: string) => `${Number(iso.slice(0, 4)) + 1}${iso.slice(4)}
 const norm = (s: string) => s.toLowerCase().replace(/\(.*?\)/g, "").replace(/^the\s+/, "").replace(/[^a-z]/g, "");
 
 /** The next feature races in Australia and New Zealand, soonest first. */
-export function upcomingFeatures(today: string, limit = 6): Upcoming[] {
-  const rows = [...racesFor("AU"), ...racesFor("NZ")].filter((r) => r.date);
+export function upcomingFeatures(today: string, limit = 6, newsroom: Race[] | null = null): Upcoming[] {
+  const rows = [...racesFor("AU", newsroom), ...racesFor("NZ")].filter((r) => r.date);
   const days = (iso: string) => Math.round((Date.parse(iso) - Date.parse(today)) / DAY);
   const out = new Map<string, Upcoming>();
 
