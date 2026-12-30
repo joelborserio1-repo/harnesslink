@@ -147,7 +147,7 @@ function ResultDetails({ r }: { r: Race }) {
       {facts.length > 0 && <span className="mt-1 block text-[13px] text-[#5B6B85]">{facts.join(" · ")}</span>}
       {(storyUrl || r.raceId || replayUrl) && (
         <span className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[13.5px] font-semibold text-blue">
-          {storyUrl && <Link href={storyUrl} prefetch={false} className="hover:underline">Read our report</Link>}
+          {storyUrl && <Link href={storyUrl} prefetch={false} className="hover:underline">Related news</Link>}
           {r.raceId && <Link href={`/racing/race/${r.raceId}/`} prefetch={false} className="hover:underline">Full result</Link>}
           {replayUrl && <a href={replayUrl} target="_blank" rel="noopener noreferrer" className="hover:underline">Replay</a>}
         </span>
