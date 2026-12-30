@@ -687,15 +687,11 @@ body {
   .hl-rmp .rmap .cols-head span{font-size:.7rem}
 }
 /* The map readers can change (YourMap.tsx) and the barrier speed chart, as in
-   the Auckland Cup race map: blue header, sand track, leader on the left. */
-.hl-rmp .is-yours,.hl-rmp .speed{--hl-1:#062A6B;--hl-2:#0B5FC4;--hl-glow:#8FD0FF;--track:#D8BF92;--track-2:#C9AD7E;--infield:#6F9A4E;--lane-line:rgba(70,48,20,.3)}
-.hl-rmp .is-yours .band,.hl-rmp .speed .band{background:linear-gradient(115deg,var(--hl-1) 0%,#0A4AA6 55%,var(--hl-2) 100%)}
-.hl-rmp .is-yours .band h3,.hl-rmp .speed .band h3,.hl-rmp .is-yours .meta b,.hl-rmp .is-yours .board .tag-line,.hl-rmp .is-yours .order h3{font-style:italic;font-weight:800}
-.hl-rmp .is-yours .infield{background:linear-gradient(#86B25F,var(--infield))}
-.hl-rmp .is-yours .sc,.hl-rmp .speed .sc{background:#111}
+   the Auckland Cup race map, in the template's navy, pale blue and gold.
+   Leader on the left. */
+.hl-rmp .speed .band{background:linear-gradient(115deg,var(--hl-1) 0%,#062A6E 55%,var(--hl-2) 100%)}
 .hl-rmp .is-yours .track-wrap{border-radius:0}
-.hl-rmp .is-yours .cols-head span,.hl-rmp .is-yours .lane-label{color:rgba(40,25,10,.7)}
-.hl-rmp .is-yours .slot .pos{color:rgba(40,25,10,.6)}
+.hl-rmp .is-yours .slot .pos{color:rgba(0,32,94,.6)}
 .hl-rmp .is-yours .rig{transform:scaleX(-1)}
 .hl-rmp .is-yours .finish{right:auto;left:3.75rem}
 .hl-rmp .is-yours .lane-label{right:calc(100% + .75rem)}
@@ -706,19 +702,19 @@ body {
 .hl-rmp .tool:hover:not(:disabled){border-color:var(--text)}
 .hl-rmp .tool:disabled{opacity:.45;cursor:default}
 .hl-rmp .tool[aria-pressed="true"]{background:var(--hl-2);color:#fff;border-color:var(--hl-2);opacity:1}
-.hl-rmp .tool:focus-visible,.hl-rmp .runner:focus-visible,.hl-rmp .bs-row:focus-visible{outline:3px solid #0B5FC4;outline-offset:2px}
+.hl-rmp .tool:focus-visible,.hl-rmp .runner:focus-visible,.hl-rmp .bs-row:focus-visible{outline:3px solid #0E3A8C;outline-offset:2px}
 .hl-rmp .runner{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;border-radius:10px}
 .hl-rmp .runner:active{cursor:grabbing}
-.hl-rmp .runner.selected{background:rgba(255,255,255,.45);box-shadow:0 0 0 3px var(--hl-2)}
+.hl-rmp .runner.selected{background:rgba(255,255,255,.75);box-shadow:0 0 0 3px var(--hl-2)}
 .hl-rmp .runner.dragging{opacity:.25}
 .hl-rmp .runner object,.hl-rmp .ghost object{pointer-events:none}
-.hl-rmp .picking .slot:not(.filled){background:rgba(255,255,255,.35);outline:1.5px dashed rgba(40,25,10,.35);outline-offset:-4px;cursor:pointer}
-.hl-rmp .slot.drop{background:rgba(255,255,255,.35);outline:2.5px solid #17191F;outline-offset:-4px}
+.hl-rmp .picking .slot:not(.filled){background:rgba(255,255,255,.55);outline:1.5px dashed rgba(0,32,94,.4);outline-offset:-4px;cursor:pointer}
+.hl-rmp .slot.drop{background:rgba(255,255,255,.55);outline:2.5px solid #00205E;outline-offset:-4px}
 .hl-rmp .rmap .ghost{position:fixed;z-index:60;pointer-events:none;transform:translate(-50%,-60%) rotate(-2deg);filter:drop-shadow(0 10px 14px rgba(0,0,0,.35))}
 .hl-rmp [data-map-runner].spot{animation:hl-spot 1.6s ease-out}
-@keyframes hl-spot{0%,60%{box-shadow:0 0 0 4px #8FD0FF;background:rgba(255,255,255,.5)}100%{box-shadow:none}}
+@keyframes hl-spot{0%,60%{box-shadow:0 0 0 4px #F3CF86;background:rgba(255,255,255,.5)}100%{box-shadow:none}}
 .hl-rmp .order{background:#fff;border:1px solid var(--line);border-top:0;border-radius:0 0 14px 14px;padding:1rem clamp(1rem,3vw,1.6rem) 1.3rem}
-.hl-rmp .order h3{font:800 1.5rem "Barlow Condensed",sans-serif;margin:0 0 .6rem;text-transform:uppercase;color:var(--text)}
+.hl-rmp .order h3{font:700 1.5rem "Barlow Condensed",sans-serif;margin:0 0 .6rem;text-transform:uppercase;color:var(--text)}
 .hl-rmp .order ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,15rem),1fr));gap:.15rem 1.5rem}
 .hl-rmp .order li{display:grid;grid-template-columns:1.9rem 1.8rem 1fr;align-items:center;gap:.55rem;padding:.4rem 0;border-bottom:1px solid var(--line)}
 .hl-rmp .order .rank{font:700 1.05rem "Barlow Condensed",sans-serif;color:var(--muted);text-align:right}
@@ -726,9 +722,9 @@ body {
 .hl-rmp .order .who{line-height:1.2}
 .hl-rmp .order .who b{display:block;font-weight:600}
 .hl-rmp .order .who span{font-size:.88rem;color:var(--muted)}
-.hl-rmp .speed{--bs-vf:#23944B;--bs-f:#93CF8C;--bs-mod:#C3C9D2;--bs-res:#EFCF6C;margin:1.75rem 0 0;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#fff}
+.hl-rmp .speed{--bs-vf:#00205E;--bs-f:#4F7BC8;--bs-mod:#B9C7E0;--bs-res:#F3CF86;margin:1.75rem 0 0;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#fff}
 .hl-rmp .speed .band{color:#fff;padding:clamp(.8rem,2.4vw,1.1rem) clamp(1rem,3vw,1.6rem);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.6rem 1rem}
-.hl-rmp .speed .band h3{font:italic 800 clamp(1.4rem,3.6vw,2.1rem)/.95 "Barlow Condensed",sans-serif;margin:0;text-transform:uppercase}
+.hl-rmp .speed .band h3{font:700 clamp(1.4rem,3.6vw,2.1rem)/.95 "Barlow Condensed",sans-serif;margin:0;text-transform:uppercase}
 .hl-rmp .speed .band small{display:block;font:600 clamp(.8rem,1.6vw,.95rem) "Barlow Condensed",sans-serif;color:var(--hl-glow);letter-spacing:.14em;margin-bottom:.3rem}
 .hl-rmp .pace{display:inline-flex;border-radius:6px;overflow:hidden;font:700 .95rem/1 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.03em;box-shadow:0 0 0 1.5px rgba(255,255,255,.35)}
 .hl-rmp .pace span{padding:.4rem .55rem;background:rgba(0,0,0,.25)}
@@ -737,19 +733,19 @@ body {
 .hl-rmp .bs-head{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1rem;justify-content:space-between;margin-bottom:.6rem}
 .hl-rmp .bs-row{display:grid;width:100%;grid-template-columns:1fr 3.2rem;align-items:center;border-top:1.5px dashed var(--line);cursor:pointer;text-align:left}
 .hl-rmp .bs-row:first-child{border-top:0}
-.hl-rmp .bs-row:hover .bs-plot{background:rgba(11,95,196,.07)}
+.hl-rmp .bs-row:hover .bs-plot{background:rgba(14,58,140,.06)}
 .hl-rmp .bs-gate{font:700 .95rem/1 "Barlow Condensed",sans-serif;color:var(--muted);text-align:center;text-transform:uppercase}
-.hl-rmp .bs-gate b{display:block;font:italic 800 1.35rem/1 "Barlow Condensed",sans-serif;color:#17191F}
+.hl-rmp .bs-gate b{display:block;font:700 1.35rem/1 "Barlow Condensed",sans-serif;color:#00205E}
 .hl-rmp .bs-plot{position:relative;display:block;height:2.9rem;border-radius:6px}
 .hl-rmp .bs-bar{position:absolute;top:.45rem;bottom:.45rem;right:0;border-radius:7px 3px 3px 7px}
 .hl-rmp .bs-bar.vf{background:var(--bs-vf)}.hl-rmp .bs-bar.f{background:var(--bs-f)}.hl-rmp .bs-bar.mod{background:var(--bs-mod)}.hl-rmp .bs-bar.res{background:var(--bs-res)}
 .hl-rmp .bs-bar.f-vf{background:linear-gradient(to left,var(--bs-f) 25%,var(--bs-vf))}.hl-rmp .bs-bar.mod-f{background:linear-gradient(to left,var(--bs-mod) 25%,var(--bs-f))}
 .hl-rmp .bs-bar.mod-res{background:linear-gradient(to left,var(--bs-res),var(--bs-mod) 75%)}.hl-rmp .bs-bar.res-mod{background:linear-gradient(to left,var(--bs-res) 25%,var(--bs-mod))}
 .hl-rmp .bs-tag{position:absolute;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:.35rem;padding:.15rem .5rem .15rem .15rem;background:#fff;border-radius:7px;box-shadow:0 1px 2px rgba(0,0,0,.25);white-space:nowrap}
-.hl-rmp .bs-tag .name{font:700 1rem/1 "Barlow Condensed",sans-serif;color:#17191F}
+.hl-rmp .bs-tag .name{font:700 1rem/1 "Barlow Condensed",sans-serif;color:#00205E}
 .hl-rmp .bs-tag .cat{font:600 .8rem/1 Barlow,sans-serif;color:var(--muted)}
 .hl-rmp .bs-grid{position:absolute;top:0;bottom:0;width:0;border-left:1.5px dashed rgba(20,23,28,.14)}
-.hl-rmp .bs-axis{display:grid;grid-template-columns:1fr 3.2rem;margin-top:.3rem;padding-top:.4rem;border-top:2px solid #17191F}
+.hl-rmp .bs-axis{display:grid;grid-template-columns:1fr 3.2rem;margin-top:.3rem;padding-top:.4rem;border-top:2px solid #00205E}
 .hl-rmp .bs-axis .zones{position:relative;height:1.3rem}
 .hl-rmp .bs-axis .zones span{position:absolute;top:0;transform:translateX(50%);font:700 .9rem/1.3 "Barlow Condensed",sans-serif;color:var(--muted);white-space:nowrap}
 .hl-rmp .bs-axis .end{font:700 .85rem/1.3 "Barlow Condensed",sans-serif;color:var(--muted);text-align:center;text-transform:uppercase}
@@ -782,7 +778,7 @@ body {
 @container (max-width:440px){
   .hl-rmp .bs-tag{gap:.3rem;padding-right:.4rem}.hl-rmp .bs-tag .name{font-size:.88rem}.hl-rmp .bs-tag .sc{--sc-size:1.2rem}
 }
-@media (prefers-reduced-motion:reduce){.hl-rmp [data-map-runner].spot{animation:none;box-shadow:0 0 0 4px #8FD0FF}}
+@media (prefers-reduced-motion:reduce){.hl-rmp [data-map-runner].spot{animation:none;box-shadow:0 0 0 4px #F3CF86}}
 /* Data tables written by Story Builder templates (meeting wrap, horse
    spotlight, weekly review): white rounded card, as on the racing pages. Scoped
    to .hl-data so older stories' tables are untouched. */

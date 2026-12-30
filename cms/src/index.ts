@@ -80,7 +80,10 @@ async function authorsCannotPublish(strapi: Core.Strapi) {
 // Strapi gives a new story field to Super Admins only; these are for editors too
 // (Joel, 24 Dec 2026). Add a new field here to give it to them. Each is granted
 // once, so it can still be unticked under Settings > Roles.
-const EDITOR_FIELDS = ['insiderOnly', 'priority', 'poll', 'raceAnalysis', 'raceMap', 'runnerGuide', 'gallery', 'embed', 'mainSlider', 'sliderUntil', 'noPhotoCredit'];
+const EDITOR_FIELDS = ['insiderOnly', 'priority', 'poll', 'raceAnalysis', 'raceMap', 'runnerGuide', 'gallery', 'embed', 'mainSlider', 'sliderUntil', 'noPhotoCredit',
+  // Parts added later to something editors already had are named in full: a part
+  // an editor may not change is dropped when they save.
+  'raceMap.interactive', 'raceMap.speedAfter', ...['speed', 'profile', 'records', 'ageSex', 'rating', 'form', 'career', 'bestMile'].map((f) => `raceMap.runners.${f}`)];
 
 async function grantEditorFields(strapi: Core.Strapi) {
   const store = strapi.store({ type: 'plugin', name: 'harnesslink' });
@@ -104,7 +107,7 @@ async function grantEditorFields(strapi: Core.Strapi) {
   for (const p of editor) {
     // Super Admins hold every field, with a component's parts spelled out ("poll.question").
     const all: string[] = admin.find((a: any) => a.action === p.action)?.properties?.fields ?? [];
-    const add = all.filter((f) => wanted.includes(f.split('.')[0]));
+    const add = all.filter((f) => wanted.includes(f) || wanted.includes(f.split('.')[0]));
     if (!add.length || !p.properties?.fields) continue;
     await strapi.db.query('admin::permission').update({
       where: { id: p.id },
