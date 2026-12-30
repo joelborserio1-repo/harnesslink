@@ -120,29 +120,38 @@ function Name({ r, className }: { r: Race; className: string }) {
   return href ? <Link href={href} prefetch={false} className={`${className} hover:text-blue hover:underline`}>{r.race}</Link> : <span className={className}>{r.race}</span>;
 }
 
-// 1st, 2nd and 3rd, each with its trainer, driver and breeding.
+// 1st, 2nd and 3rd: the horse with its sire and dam under it, then who trained
+// and drove it. One under another, or side by side where there is room.
 function Placings({ r }: { r: Race }) {
   if (!r.result) return null;
   return (
-    <ol className="mt-1.5 flex flex-col gap-y-2 text-[14px]">
-      {r.result.placed.map((p, i) =>
-        p.horse ? (
-          <li key={i} className="flex gap-1.5">
-            <span className="w-7 shrink-0 tabular-nums text-[#5B6B85]">{PLACES[i]}</span>
-            <span className="min-w-0">
-              <span className={`block ${i === 0 ? "font-bold text-navy" : "font-semibold text-[#33415A]"}`}>{p.horse}</span>
-              {(p.trainer || p.driver) && (
-                <span className="block text-[13px] leading-snug text-[#5B6B85]">
-                  {p.trainer && <span className="inline-block">Trainer {p.trainer}{p.driver && " //"}</span>}{" "}
-                  {p.driver && <span className="inline-block">Driver {p.driver}</span>}
-                </span>
-              )}
-              {p.breeding && <span className="block text-[13px] leading-snug text-[#5B6B85]">Breeding {p.breeding}</span>}
-            </span>
-          </li>
-        ) : null
-      )}
-    </ol>
+    <div className="@container mt-2">
+      <ol className="divide-y divide-line @2xl:grid @2xl:grid-cols-3 @2xl:gap-6 @2xl:divide-y-0">
+        {r.result.placed.map((p, i) => {
+          if (!p.horse) return null;
+          const people = p.trainer && p.trainer === p.driver ? [["Trainer and driver", p.trainer]] : [["Trainer", p.trainer], ["Driver", p.driver]].filter(([, name]) => name);
+          return (
+            <li key={i} className="flex gap-3 py-3">
+              <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-[12px] font-bold ${i === 0 ? "bg-navy text-white" : "bg-[#EEF1F6] text-navy"}`}>{PLACES[i]}</span>
+              <div className="min-w-0 flex-1">
+                <p className={`leading-tight text-navy ${i === 0 ? "text-[18px] font-bold" : "text-[16px] font-semibold"}`}>{p.horse}</p>
+                {p.breeding && <p className="mt-0.5 text-[13px] leading-snug text-[#5B6B85]">{p.breeding}</p>}
+                {people.length > 0 && (
+                  <dl className="mt-2 grid grid-cols-2 gap-x-3">
+                    {people.map(([label, name]) => (
+                      <div key={label} className={people.length === 1 ? "col-span-2" : ""}>
+                        <dt className="text-[11.5px] leading-tight text-[#5B6B85]">{label}</dt>
+                        <dd className="text-[14px] font-semibold leading-snug text-[#33415A]">{name}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
   );
 }
 
@@ -150,16 +159,22 @@ function Placings({ r }: { r: Race }) {
 function ResultDetails({ r }: { r: Race }) {
   if (!r.result) return null;
   const { mileRate, odds, storyUrl } = r.result;
-  const facts = [mileRate && `Mile rate ${mileRate}`, odds && `Odds ${odds}`].filter(Boolean);
+  const facts = [["Mile rate", mileRate], ["Winner’s odds", odds]].filter(([, v]) => v);
+  if (!facts.length && !storyUrl) return null;
   return (
-    <>
-      {facts.length > 0 && <span className="mt-2 block text-[13px] text-[#5B6B85]">{facts.join(" · ")}</span>}
-      {storyUrl && (
-        <span className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[13.5px] font-semibold text-blue">
-          <Link href={storyUrl} prefetch={false} className="hover:underline">Related news</Link>
-        </span>
+    <div className="mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-line pt-3">
+      {facts.length > 0 && (
+        <dl className="flex gap-5">
+          {facts.map(([label, v]) => (
+            <div key={label}>
+              <dt className="text-[11.5px] leading-tight text-[#5B6B85]">{label}</dt>
+              <dd className="text-[16px] font-bold leading-snug tabular-nums text-navy">{v}</dd>
+            </div>
+          ))}
+        </dl>
       )}
-    </>
+      {storyUrl && <Link href={storyUrl} prefetch={false} className="inline-flex h-9 items-center rounded-[10px] bg-navy px-3.5 text-[14px] font-semibold text-white hover:bg-blue">Related news</Link>}
+    </div>
   );
 }
 
@@ -534,7 +549,7 @@ export default async function RaceCalendar({ scope, searchParams }: { scope: Sco
                     <span className="block font-display text-[22px] font-bold text-navy">{r.date ? Number(r.date.slice(8)) : "–"}</span>
                     <span className="block text-[12px] text-[#5B6B85]">{r.date ? formatMonth(r.date.slice(0, 7)).split(" ")[0].slice(0, 3) : ""}</span>
                   </span>
-                  <span className="min-w-0">
+                  <div className="min-w-0">
                     <span className="flex items-center gap-2"><Grade grade={r.grade} /><Name r={r} className="text-[16px] font-bold text-ink" /></span>
                     <span className="mt-1 flex flex-wrap gap-x-3.5 gap-y-1 text-[13px] text-[#33415A]">
                       <span className="flex items-center gap-1"><Icon name="pin" size={14} className="text-[#5B6B85]" />{r.track}{[r.region !== "NZ" ? r.region : "", showCountry ? COUNTRY_NAMES[r.country] : ""].filter(Boolean).map((x) => `, ${x}`).join("")}</span>
@@ -547,7 +562,7 @@ export default async function RaceCalendar({ scope, searchParams }: { scope: Sco
                     <Placings r={r} />
                     <ResultDetails r={r} />
                     {r.last && !r.result && <span className="mt-1 block text-[13px] text-[#5B6B85]">{r.last.year} winner: <b className="font-semibold text-[#33415A]">{r.last.winner}</b></span>}
-                  </span>
+                  </div>
                   <span className="col-start-2 text-[15px] font-bold tabular-nums text-navy md:col-start-auto md:text-right">{formatStakes(r)}</span>
                 </li>
               ))}
