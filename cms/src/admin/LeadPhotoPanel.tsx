@@ -34,7 +34,6 @@ function LeadPhoto() {
   const { toggleNotification } = useNotification();
   const featured = useForm('LeadPhotoPanel', (s: any) => s.values.featuredImage) as Media | null;
   const legacy = useForm('LeadPhotoPanel', (s: any) => s.values.legacyImage) as Legacy | null;
-  const noCredit = useForm('LeadPhotoPanel', (s: any) => !!s.values.noPhotoCredit) as boolean;
   const onChange = useForm('LeadPhotoPanel', (s: any) => s.onChange) as (name: string, value: unknown) => void;
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -126,16 +125,10 @@ function LeadPhoto() {
             onBlur={() => caption !== savedCaption && saveCaption()}
             size="S"
           />
-          {!caption.trim() && !noCredit && (
-            <Typography variant="pi" textColor="danger600">
-              No credit yet. Add who it shows and whose photo it is, e.g. “Topaz winning at Albion Park (Dan Costello Photo)”. The story can’t be published without it.
+          {!caption.trim() && (
+            <Typography variant="pi" textColor="neutral600">
+              Optional: who it shows and whose photo it is, e.g. “Topaz winning at Albion Park (Dan Costello Photo)”.
             </Typography>
-          )}
-          {(!caption.trim() || noCredit) && (
-            <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12, cursor: 'pointer' }}>
-              <input type="checkbox" checked={noCredit} onChange={(e) => onChange('noPhotoCredit', e.target.checked)} />
-              No photo credit needed (our own graphic)
-            </label>
           )}
           {caption !== savedCaption && (
             <Button variant="secondary" size="S" loading={savingCaption} onClick={saveCaption}>

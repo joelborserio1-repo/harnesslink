@@ -324,8 +324,8 @@ function Photos() {
             Choose photo…
           </Button>
           {uploaded && !caption.trim() && (
-            <Typography variant="pi" textColor="danger600">
-              No credit yet: type the caption and whose photo it is above before adding it to the story.
+            <Typography variant="pi" textColor="neutral600">
+              Optional: type the caption and whose photo it is above before adding it to the story.
             </Typography>
           )}
           {uploaded && (

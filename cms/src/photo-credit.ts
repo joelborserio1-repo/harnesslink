@@ -5,9 +5,8 @@ import { readFile } from 'node:fs/promises';
 //   - an upload without a caption gets the one stored in the file by the
 //     photographer (IPTC, XMP, EXIF), or the credit in its file name. Read
 //     before Strapi resizes the photo, which strips that information;
-//   - a person can't publish a new story while one of its photos has no
-//     caption, unless "No photo credit needed" is ticked (our own graphics).
-//     Stories moved from WordPress are only checked for a newly uploaded photo;
+//   - a photo without a credit never stops a story (Joel, 30 Dec 2026; it did
+//     from 27 Dec). The lead photo panel only reminds the writer;
 //   - a person can't publish or schedule a story without an author.
 // Also here: text pasted from another site loses that site's fonts and colours.
 
@@ -112,93 +111,35 @@ export function registerPhotoCredits(strapi: Core.Strapi) {
   };
 }
 
-// ---------- photos without a credit ----------
-/** Photos in the text with no caption under them. Small pictures (silks, logos) and those in tables don't count. */
-export function uncreditedInText(html?: string | null): number {
-  const rest = (html || '')
-    .replace(/<table[\s\S]*?<\/table>/gi, '')
-    .replace(/<figure\b[^>]*>(?:(?!<figure\b)[\s\S])*?<\/figure>/gi, (f) => (cleanCaption(/<figcaption[^>]*>([\s\S]*?)<\/figcaption>/i.exec(f)?.[1]) ? '' : f));
-  return (rest.match(/<img\b[^>]*>/gi) || []).filter((t) => !(Number(/\bwidth="(\d+)/i.exec(t)?.[1] || 999) <= 150)).length;
-}
-
-type Story = { legacyWpId?: unknown; noPhotoCredit?: boolean | null; bodyHtml?: string | null; featuredImage?: any; legacyImage?: any; gallery?: any[] | null };
-/** What to tell the person publishing; null when every photo has its credit. */
-export function creditProblem(s: Story): string | null {
-  if (s.noPhotoCredit) return null;
-  const lead = s.featuredImage?.url ? s.featuredImage : null;
-  const where: string[] = [];
-  if (lead ? !cleanCaption(lead.caption) : s.legacyImage?.url && !s.legacyWpId && !cleanCaption(s.legacyImage.caption) && !cleanCaption(s.legacyImage.credit)) where.push('the lead photo');
-  if (!s.legacyWpId) {
-    const n = uncreditedInText(s.bodyHtml);
-    if (n) where.push(n === 1 ? 'a photo in the story' : `${n} photos in the story`);
-    const g = (s.gallery || []).filter((p) => /^image\//.test(p?.mime || 'image/') && !cleanCaption(p?.caption)).length;
-    if (g) where.push(g === 1 ? 'a gallery photo' : `${g} gallery photos`);
-  }
-  if (!where.length) return null;
-  return `Not published yet: ${where.join(' and ')} ${where.length === 1 && !/^\d/.test(where[0]) ? 'has' : 'have'} no caption or credit. Add who it shows and whose photo it is, or tick "No photo credit needed" if it is our own graphic.`;
-}
-
+// ---------- a story needs an author ----------
 /** Joel's wording (29 Dec 2026). */
 export const NO_AUTHOR = 'Post must have an author before you publish';
 
-const idOf = (v: any): number | null => {
-  const x = v?.set?.[0] ?? v?.connect?.[0] ?? (Array.isArray(v) ? v[0] : v);
-  const id = Number(typeof x === 'object' && x ? x.id : x);
-  return id || null;
-};
-
-export function registerCreditCheck(strapi: Core.Strapi) {
+export function registerAuthorCheck(strapi: Core.Strapi) {
   strapi.documents.use(async (ctx, next) => {
     const byPerson = !!(strapi.requestContext.get()?.state?.user as any)?.roles; // newsroom user, not a job or a reader
     const params = ctx.params as { documentId?: string; data?: Record<string, any> };
     const draft = async (documentId?: string) =>
-      documentId
-        ? ((await strapi.documents(ARTICLE).findOne({ documentId, status: 'draft', populate: { featuredImage: true, legacyImage: true, gallery: true, authors: { fields: ['name'] } } } as never)) as any)
-        : null;
+      documentId ? ((await strapi.documents(ARTICLE).findOne({ documentId, status: 'draft', populate: { authors: { fields: ['name'] } } } as never)) as any) : null;
     // "Add a publish date" (the Publisher plugin) publishes later as a job, so ask when the date is set.
     if ((ctx.uid as string) === 'plugin::publisher.action' && byPerson && (ctx.action === 'create' || ctx.action === 'update')) {
       const d = params.data || {};
       if (d.mode === 'publish' && d.entitySlug === ARTICLE) {
         const s = await draft(d.entityId);
-        const problem = s && (s.authors?.length ? creditProblem(s) : NO_AUTHOR);
-        if (problem) throw invalid(problem.replace('Not published yet', 'Not scheduled yet'));
+        if (s && !s.authors?.length) throw invalid(NO_AUTHOR);
       }
       return next();
     }
     if (ctx.uid !== ARTICLE) return next();
-    const stored = () => draft(params.documentId);
-    let story: any = null;
 
-    if ((ctx.action === 'create' || ctx.action === 'update') && params.data) {
-      const data = params.data;
-      if (typeof data.bodyHtml === 'string' && PASTED.test(data.bodyHtml)) {
-        story = await stored();
-        if (!story?.legacyWpId && !data.legacyWpId) data.bodyHtml = cleanPasted(data.bodyHtml);
-      }
-      // A scheduled story goes out with nobody there to add a credit, so ask now.
-      if (byPerson && data.scheduledFor && new Date(data.scheduledFor) > new Date()) {
-        story ??= await stored();
-        const merged = { ...story, ...data };
-        if ('featuredImage' in data) {
-          const id = idOf(data.featuredImage);
-          merged.featuredImage = id ? await strapi.db.query('plugin::upload.file').findOne({ where: { id } }) : null;
-        }
-        if ('gallery' in data) merged.gallery = story?.gallery; // checked again when published by hand
-        const problem = creditProblem(merged);
-        if (problem) throw invalid(problem.replace('Not published yet', 'Not scheduled yet'));
-      }
+    const data = params.data;
+    if ((ctx.action === 'create' || ctx.action === 'update') && typeof data?.bodyHtml === 'string' && PASTED.test(data.bodyHtml)) {
+      const story = await draft(params.documentId);
+      if (!story?.legacyWpId && !data.legacyWpId) data.bodyHtml = cleanPasted(data.bodyHtml);
     }
     if (ctx.action === 'publish' && byPerson) {
-      let s = await stored();
+      const s = await draft(params.documentId);
       if (s && !s.authors?.length) throw invalid(NO_AUTHOR);
-      let problem = s && creditProblem(s);
-      // Leaving the caption box saves it; Publish pressed straight after can get here first.
-      for (let i = 0; problem && i < 3; i++) {
-        await new Promise((r) => setTimeout(r, 500));
-        s = await stored();
-        problem = s && creditProblem(s);
-      }
-      if (problem) throw invalid(problem);
     }
     return next();
   });

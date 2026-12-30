@@ -1,6 +1,6 @@
 import { findOrCreateAuthor, TEAM } from './email-processor';
 import { registerStoryAddress } from './story-address';
-import { registerCreditCheck, registerPhotoCredits } from './photo-credit';
+import { registerAuthorCheck, registerPhotoCredits } from './photo-credit';
 import type { Core } from '@strapi/strapi';
 import { registerStorySearchRoutes } from './story-search';
 import { LAYOUTS, LAYOUT_VERSION } from './admin-layouts';
@@ -80,7 +80,7 @@ async function authorsCannotPublish(strapi: Core.Strapi) {
 // Strapi gives a new story field to Super Admins only; these are for editors too
 // (Joel, 24 Dec 2026). Add a new field here to give it to them. Each is granted
 // once, so it can still be unticked under Settings > Roles.
-const EDITOR_FIELDS = ['insiderOnly', 'priority', 'poll', 'raceAnalysis', 'raceMap', 'runnerGuide', 'gallery', 'embed', 'mainSlider', 'sliderUntil', 'noPhotoCredit',
+const EDITOR_FIELDS = ['insiderOnly', 'priority', 'poll', 'raceAnalysis', 'raceMap', 'runnerGuide', 'gallery', 'embed', 'mainSlider', 'sliderUntil', 
   // Parts added later to something editors already had are named in full: a part
   // an editor may not change is dropped when they save.
   'raceMap.interactive', 'raceMap.speedAfter', ...['speed', 'profile', 'records', 'ageSex', 'rating', 'form', 'career', 'bestMile'].map((f) => `raceMap.runners.${f}`)];
@@ -284,7 +284,7 @@ function newsroomDefaults(strapi: Core.Strapi) {
 
 export default {
   register({ strapi }: { strapi: Core.Strapi }) {
-    registerCreditCheck(strapi); // first, so nothing changes on a story that can't be published yet
+    registerAuthorCheck(strapi); // first, so nothing changes on a story that can't be published yet
     newsroomDefaults(strapi);
     registerStoryAddress(strapi);
     registerRevisionCapture(strapi);
