@@ -147,6 +147,7 @@ services:
     restart: unless-stopped
     environment:
       NODE_ENV: production
+      HOSTNAME: 0.0.0.0 # listen everywhere; never look up the container's own name at start (kept the site down 30 Dec 2026)
       API_BASE: http://api        # directory (Rails) until it moves to Strapi
       STRAPI_URL: http://cms:1337 # server-to-server, inside the compose network
       STRAPI_PUBLIC_URL: ${CMS_PUBLIC_URL:-} # where browsers load CMS media from
