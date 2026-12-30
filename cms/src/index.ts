@@ -205,6 +205,8 @@ async function applyEditorLayouts(strapi: Core.Strapi) {
 // WordPress habits, applied whenever a story is saved through Strapi:
 // - first publish stamps `publishDate` (migrated stories keep their
 //   WordPress date; later edits keep it);
+// - publishing adds the main section to All sections, so the story is on its
+//   country page;
 // - a new story with no byline gets the writer whose profile email matches
 //   the signed-in admin;
 // - an empty standfirst is filled from the opening of the story.
@@ -265,6 +267,13 @@ function newsroomDefaults(strapi: Core.Strapi) {
       const draft = await docs.findOne({ documentId: params.documentId, status: 'draft', fields: ['publishDate'] });
       if (draft && !draft.publishDate) {
         await docs.update({ documentId: params.documentId, data: { publishDate: new Date().toISOString() } as never });
+      }
+      // The main section always counts as one of the story's sections: country
+      // pages list a story by All sections, which sits behind "More options".
+      const filed: any = await docs.findOne({ documentId: params.documentId, status: 'draft', fields: ['documentId'], populate: { primaryCategory: { fields: ['name'] }, categories: { fields: ['name'] } } } as never);
+      const main = filed?.primaryCategory?.documentId;
+      if (main && !filed.categories?.some((c: any) => c.documentId === main)) {
+        await docs.update({ documentId: params.documentId, data: { categories: { connect: [{ documentId: main }] } } as never });
       }
       // Our team's stories go out as Harnesslink Media, whoever's name is on the draft.
       const named: any = await docs.findOne({ documentId: params.documentId, status: 'draft', fields: ['documentId'], populate: { authors: { fields: ['name'] } } } as never);
