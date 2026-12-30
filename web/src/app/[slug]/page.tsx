@@ -176,7 +176,9 @@ export default async function ArticlePage({ params }: Params) {
     ? [...(article.featured_image?.src && !(article.body_html ?? "").includes(article.featured_image.src) ? [article.featured_image] : []), ...article.gallery]
         .filter((p, i, all) => all.findIndex((q) => q.src === p.src) === i)
     : [];
-  const single = carousel.length === 1 ? carousel[0] : lead;
+  // On a race map the map is the picture: its main photo is only for lists and
+  // shares. A gallery the editor added still shows.
+  const single = article.race_map ? null : carousel.length === 1 ? carousel[0] : lead;
 
   // A race map fills the page, so its headline and text line up with it.
   const column = article.race_map ? "" : "mx-auto max-w-[720px]";
@@ -245,7 +247,7 @@ export default async function ArticlePage({ params }: Params) {
                   <img
                     src={single.src}
                     srcSet={single.srcset}
-                    sizes={`(max-width: 768px) 100vw, ${article.race_map ? 1070 : 720}px`}
+                    sizes="(max-width: 768px) 100vw, 720px"
                     alt={single.alt || article.title}
                     width={single.width ?? undefined}
                     height={single.height ?? undefined}
