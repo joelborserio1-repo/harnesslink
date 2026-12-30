@@ -25,9 +25,13 @@ import {
 // On phones the month is shown as a day-by-day agenda, which reads better
 // than a seven-column grid.
 //
-// Once a race is run its 1st, 2nd and 3rd show with it (they come from the
-// newsroom's Race calendar, cms/src/race-calendar). A race links to our report
-// when there is one, else to its race page.
+// Once a race is run its winner shows with it (results come from the newsroom's
+// Race calendar, cms/src/race-calendar). Clicking a race opens a pop-up summary:
+// 1st, 2nd and 3rd, the details, our report and the race page. The pop-ups are
+// the browser's own (the popover attribute), so there is still no JavaScript.
+// They sit once at the end of the page because the month grid and the phone
+// agenda are both in the HTML. The list view and Latest results
+// show everything in place.
 
 const PER_PAGE = 60;
 const PER_CELL = 4;
@@ -116,14 +120,14 @@ function Name({ r, className }: { r: Race; className: string }) {
   return href ? <Link href={href} prefetch={false} className={`${className} hover:text-blue hover:underline`}>{r.race}</Link> : <span className={className}>{r.race}</span>;
 }
 
-// 1st, 2nd and 3rd. "small" fits a day of the month view.
-function Placings({ r, small = false, stacked = false }: { r: Race; small?: boolean; stacked?: boolean }) {
+// 1st, 2nd and 3rd.
+function Placings({ r, stacked = false }: { r: Race; stacked?: boolean }) {
   if (!r.result) return null;
   return (
-    <ol className={small ? "mt-0.5 text-[11.5px] leading-[1.35]" : `mt-1.5 flex gap-x-4 gap-y-0.5 text-[14px] ${stacked ? "flex-col" : "flex-wrap"}`}>
+    <ol className={`mt-1.5 flex gap-x-4 gap-y-0.5 text-[14px] ${stacked ? "flex-col" : "flex-wrap"}`}>
       {PLACES.map(([place, k]) =>
         r.result![k] ? (
-          <li key={k} className={small ? "flex gap-1" : "flex gap-1.5"}>
+          <li key={k} className="flex gap-1.5">
             <span className="shrink-0 tabular-nums text-[#5B6B85]">{place}</span>
             <span className={`min-w-0 ${k === "winner" ? "font-bold text-navy" : "text-[#33415A]"}`}>{r.result![k]}</span>
           </li>
@@ -152,24 +156,61 @@ function ResultDetails({ r }: { r: Race }) {
   );
 }
 
-function RaceLine({ r, showCountry }: { r: Race; showCountry: boolean }) {
+// The winner alone, for a day on the calendar.
+function Winner({ r, className }: { r: Race; className: string }) {
+  if (r.result) return <span className={`block ${className}`}><span className="text-[#5B6B85]">1st</span> <b className="font-bold text-navy">{r.result.winner}</b></span>;
+  return r.last ? <span className={`block text-[#5B6B85] ${className}`}>{r.last.year} winner: <b className="font-semibold text-[#33415A]">{r.last.winner}</b></span> : null;
+}
+
+const OPENS = "w-full cursor-pointer text-left hover:[&_.race]:text-blue hover:[&_.race]:underline focus-visible:outline-2 focus-visible:outline-navy";
+
+// The pop-up summary a race opens.
+function Summary({ r, id }: { r: Race; id: string }) {
+  const facts = [NAMES[r.grade] ?? r.grade, r.klass, r.gait, r.distance && (/^\d+$/.test(String(r.distance)) ? `${r.distance}m` : r.distance), formatStakes(r)].filter(Boolean);
   return (
-    <li className={`flex gap-1.5 rounded-[8px] p-1.5 ${r.grade === "G1" ? "bg-[#FBF3E0]" : ""}`}>
-      <Grade grade={r.grade} />
-      <span className="min-w-0">
-        <Name r={r} className="block text-[13px] font-semibold leading-snug text-ink" />
-        <span className="block truncate text-[11.5px] leading-snug text-[#5B6B85]">
-          {r.track}
-          {showCountry ? ` · ${r.country}` : ""}
+    <div id={id} popover="auto" role="dialog" aria-labelledby={`${id}-t`} className="fixed inset-0 m-auto h-fit max-h-[85dvh] w-[min(440px,calc(100vw-32px))] overflow-y-auto rounded-[14px] border border-line bg-white p-5 text-ink shadow-[0_20px_60px_rgba(0,32,94,0.3)] backdrop:bg-navy/50">
+      <div className="flex items-start justify-between gap-3">
+        <p className="pt-1.5 text-[14px] text-[#5B6B85]">{r.date ? formatRaceDate(r.date) : "Date to be confirmed"} · {r.track}, {r.region || COUNTRY_NAMES[r.country]}</p>
+        <button type="button" popoverTarget={id} popoverTargetAction="hide" aria-label="Close" className="-mr-1.5 -mt-1 grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full bg-[#EEF1F6] text-[22px] leading-none text-navy hover:bg-[#DCE7FB]">×</button>
+      </div>
+      <h3 id={`${id}-t`} className="mt-1 font-display text-[26px] font-bold uppercase leading-[1.1] text-navy">{r.race}</h3>
+      <p className="mt-1.5 text-[14px] text-[#33415A]">{facts.join(" · ")}</p>
+      {r.rescheduled && <p className="mt-1 text-[14px] font-semibold text-red">Rescheduled</p>}
+      {r.summary && <p className="mt-3 text-[15px] leading-snug text-[#33415A]">{r.summary}</p>}
+      {r.result ? (
+        <div className="mt-3 border-t border-line pt-2">
+          <Placings r={r} stacked />
+          <ResultDetails r={r} />
+        </div>
+      ) : (
+        <div className="mt-3 empty:hidden">
+          <Winner r={r} className="text-[15px]" />
+          {r.raceId && <Link href={`/racing/race/${r.raceId}/`} prefetch={false} className="mt-1.5 inline-block text-[14px] font-semibold text-blue hover:underline">Race page</Link>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function RaceLine({ r, id, showCountry }: { r: Race; id: string; showCountry: boolean }) {
+  return (
+    <li className={`rounded-[8px] ${r.grade === "G1" ? "bg-[#FBF3E0]" : ""}`}>
+      <button type="button" popoverTarget={id} aria-haspopup="dialog" className={`flex gap-1.5 rounded-[8px] p-1.5 ${OPENS}`}>
+        <Grade grade={r.grade} />
+        <span className="min-w-0">
+          <span className="race block text-[13px] font-semibold leading-snug text-ink">{r.race}</span>
+          <span className="block truncate text-[11.5px] leading-snug text-[#5B6B85]">
+            {r.track}
+            {showCountry ? ` · ${r.country}` : ""}
+          </span>
+          <Winner r={r} className="text-[11.5px] leading-snug" />
         </span>
-        <Placings r={r} small />
-        {r.last && !r.result && <span className="block text-[11.5px] leading-snug text-[#5B6B85]">{r.last.year} winner: <b className="font-semibold text-[#33415A]">{r.last.winner}</b></span>}
-      </span>
+      </button>
     </li>
   );
 }
 
-function MonthGrid({ month, byDay, now, showCountry }: { month: string; byDay: Map<string, Race[]>; now: string; showCountry: boolean }) {
+function MonthGrid({ month, byDay, ids, now, showCountry }: { month: string; byDay: Map<string, Race[]>; ids: Map<Race, string>; now: string; showCountry: boolean }) {
   return (
     <div className="hidden overflow-hidden rounded-[14px] border border-line bg-line md:block">
       <div className="grid grid-cols-7 gap-px">
@@ -192,7 +233,7 @@ function MonthGrid({ month, byDay, now, showCountry }: { month: string; byDay: M
                 <>
                   <ul className="mt-1 space-y-0.5">
                     {races.slice(0, PER_CELL).map((r, i) => (
-                      <RaceLine key={`${r.race}-${i}`} r={r} showCountry={showCountry} />
+                      <RaceLine key={`${r.race}-${i}`} r={r} id={ids.get(r)!} showCountry={showCountry} />
                     ))}
                   </ul>
                   {races.length > PER_CELL && (
@@ -200,7 +241,7 @@ function MonthGrid({ month, byDay, now, showCountry }: { month: string; byDay: M
                       <summary className="cursor-pointer list-none px-1.5 text-[12px] font-semibold text-blue hover:underline [&::-webkit-details-marker]:hidden">+{races.length - PER_CELL} more</summary>
                       <ul className="mt-0.5 space-y-0.5">
                         {races.slice(PER_CELL).map((r, i) => (
-                          <RaceLine key={`${r.race}-m${i}`} r={r} showCountry={showCountry} />
+                          <RaceLine key={`${r.race}-m${i}`} r={r} id={ids.get(r)!} showCountry={showCountry} />
                         ))}
                       </ul>
                     </details>
@@ -215,7 +256,7 @@ function MonthGrid({ month, byDay, now, showCountry }: { month: string; byDay: M
   );
 }
 
-function Agenda({ month, byDay, now, showCountry }: { month: string; byDay: Map<string, Race[]>; now: string; showCountry: boolean }) {
+function Agenda({ month, byDay, ids, now, showCountry }: { month: string; byDay: Map<string, Race[]>; ids: Map<Race, string>; now: string; showCountry: boolean }) {
   const days = [...byDay.keys()].filter((d) => d.startsWith(month)).sort();
   return (
     <ol className="flex flex-col gap-3 md:hidden">
@@ -226,19 +267,18 @@ function Agenda({ month, byDay, now, showCountry }: { month: string; byDay: Map<
           </p>
           <ul className="divide-y divide-line">
             {byDay.get(day)!.map((r, i) => (
-              <li key={`${r.race}-${i}`} className={`flex gap-2.5 px-4 py-2.5 ${r.grade === "G1" ? "bg-[#FBF3E0]" : ""}`}>
-                <Grade grade={r.grade} />
-                <span className="min-w-0">
-                  <Name r={r} className="block text-[15px] font-semibold leading-snug text-ink" />
-                  <span className="block text-[13px] text-[#5B6B85]">
-                    {r.track}
-                    {showCountry ? `, ${COUNTRY_NAMES[r.country]}` : ""} · {formatStakes(r)}
+              <li key={`${r.race}-${i}`} className={r.grade === "G1" ? "bg-[#FBF3E0]" : ""}>
+                <button type="button" popoverTarget={ids.get(r)} aria-haspopup="dialog" className={`flex gap-2.5 px-4 py-2.5 ${OPENS}`}>
+                  <Grade grade={r.grade} />
+                  <span className="min-w-0">
+                    <span className="race block text-[15px] font-semibold leading-snug text-ink">{r.race}</span>
+                    <span className="block text-[13px] text-[#5B6B85]">
+                      {r.track}
+                      {showCountry ? `, ${COUNTRY_NAMES[r.country]}` : ""} · {formatStakes(r)}
+                    </span>
+                    <Winner r={r} className="mt-0.5 text-[14px]" />
                   </span>
-                  {r.summary && <span className="mt-1 block text-[14px] leading-snug text-[#33415A]">{r.summary}</span>}
-                  <Placings r={r} />
-                  <ResultDetails r={r} />
-                  {r.last && !r.result && <span className="mt-1 block text-[13px] text-[#5B6B85]">{r.last.year} winner: <b className="font-semibold text-[#33415A]">{r.last.winner}</b></span>}
-                </span>
+                </button>
               </li>
             ))}
           </ul>
@@ -282,6 +322,8 @@ export default async function RaceCalendar({ scope, searchParams }: { scope: Sco
   const visible = rows.slice((page - 1) * PER_PAGE, page * PER_PAGE);
   const showDistance = visible.some((r) => r.distance);
   const latest = latestResults(all, now);
+  // Each race that can be clicked, with its pop-up.
+  const ids = new Map((display === "calendar" ? rows.filter((r) => r.date) : []).map((r, i) => [r, `race-${i}`] as const));
   const groupOnes = all.filter((r) => r.grade === "G1" && r.date >= now).slice(0, 8);
 
   const href = (over: Record<string, string>) => {
@@ -467,8 +509,8 @@ export default async function RaceCalendar({ scope, searchParams }: { scope: Sco
               </p>
             ) : (
               <>
-                <MonthGrid month={month} byDay={byDay} now={now} showCountry={showCountry} />
-                <Agenda month={month} byDay={byDay} now={now} showCountry={showCountry} />
+                <MonthGrid month={month} byDay={byDay} ids={ids} now={now} showCountry={showCountry} />
+                <Agenda month={month} byDay={byDay} ids={ids} now={now} showCountry={showCountry} />
               </>
             )
           ) : rows.length === 0 ? (
@@ -524,6 +566,7 @@ export default async function RaceCalendar({ scope, searchParams }: { scope: Sco
           </p>
         </section>
       </div>
+      {[...ids].map(([r, id]) => <Summary key={id} r={r} id={id} />)}
     </div>
   );
 }
