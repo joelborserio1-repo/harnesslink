@@ -1,5 +1,7 @@
 // Reader comments (Strapi Comments plugin). Every comment waits for an
 // editor's approval in the admin (Comments → Discover) before it shows here.
+import { cmsGet } from "@/lib/cms";
+
 const STRAPI_URL = (process.env.STRAPI_URL || "http://127.0.0.1:1337").replace(/\/$/, "");
 
 export type ReaderComment = { id: number; name: string; content: string; createdAt: string };
@@ -18,12 +20,12 @@ export const relatedKey = (documentId: string) => `api::article.article:${docume
 
 export async function getComments(documentId: string): Promise<ReaderComment[]> {
   try {
-    const res = await fetch(
+    const res = await cmsGet(
       `${STRAPI_URL}/api/comments/${relatedKey(documentId)}/flat?sort=createdAt:asc&pagination[pageSize]=200`,
-      { next: { revalidate: 60, tags: [`comments:${documentId}`] }, signal: AbortSignal.timeout(2000) }
+      { timeout: 2000 }
     );
-    if (!res.ok) return [];
-    const body = (await res.json()) as Raw[] | { data?: Raw[] };
+    if (res.status !== 200) return [];
+    const body = JSON.parse(res.body) as Raw[] | { data?: Raw[] };
     const rows = Array.isArray(body) ? body : body.data || [];
     return rows
       .filter((c) => c.approvalStatus === "APPROVED" && !c.removed && !c.blocked)

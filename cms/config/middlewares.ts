@@ -5,6 +5,7 @@ const site = process.env.SITE_URL ? new URL(process.env.SITE_URL).origin : null;
 const config: Core.Config.Middlewares = [
   'strapi::logger',
   'strapi::errors',
+  'global::not-too-busy',
   {
     name: 'strapi::security',
     config: {

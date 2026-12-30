@@ -8,6 +8,7 @@ import type { RaceAnalysis } from "@/lib/analysis";
 import type { RaceResults } from "@/lib/featureHub";
 import type { Track } from "@/components/analysis/TrackGuide";
 import { blocksToHtml } from "@/lib/blocks";
+import { cmsGet } from "@/lib/cms";
 import { previewHeaders } from "@/lib/preview";
 
 import { pollFrom, type PollData, type SPoll } from "@/lib/poll";
@@ -308,13 +309,29 @@ function encode(q: Query, prefix = ""): string[] {
   return out;
 }
 
+// One read. Drafts (cache: "no-store") are asked for afresh every time; all
+// else goes through the gate in lib/cms.ts.
+async function read(url: string, init?: RequestInit): Promise<{ status: number; json: () => unknown }> {
+  if (init?.cache === "no-store") {
+    const res = await fetch(url, { signal: AbortSignal.timeout(10_000), ...init });
+    const body = await res.text();
+    return { status: res.status, json: () => JSON.parse(body) };
+  }
+  const fresh = init?.next?.revalidate;
+  const res = await cmsGet(url, {
+    fresh: typeof fresh === "number" ? fresh : REVALIDATE,
+    headers: init?.headers as Record<string, string> | undefined,
+  });
+  return { status: res.status, json: () => JSON.parse(res.body) };
+}
+
 async function fetchJson<T>(url: string, init?: RequestInit): Promise<T | null> {
   // Fail-soft: never throw. `next build` succeeds without a running CMS, and
   // the site stays up (empty sections) if the CMS blips.
   try {
-    const res = await fetch(url, { next: { revalidate: REVALIDATE }, ...init });
-    if (!res.ok) return null;
-    return (await res.json()) as T;
+    const res = await read(url, init);
+    if (res.status !== 200) return null;
+    return res.json() as T;
   } catch {
     return null;
   }
@@ -333,8 +350,8 @@ async function lookup<T>(path: string, query: Query = {}, init?: RequestInit): P
   const qs = encode(query).join("&");
   const headers: Record<string, string> = STRAPI_TOKEN ? { Authorization: `Bearer ${STRAPI_TOKEN}` } : {};
   if (process.env.NEXT_PHASE === "phase-production-build") return null; // no CMS while building
-  const res = await fetch(`${STRAPI_URL}/api${path}${qs ? `?${qs}` : ""}`, { next: { revalidate: REVALIDATE }, headers, ...init });
-  if (res.ok) return (await res.json()) as T;
+  const res = await read(`${STRAPI_URL}/api${path}${qs ? `?${qs}` : ""}`, { headers, ...init });
+  if (res.status === 200) return res.json() as T;
   if (res.status >= 500 || res.status === 429) throw new Error(`CMS unavailable (${res.status}) for ${path}`);
   return null;
 }
@@ -411,8 +428,9 @@ function embedHtml(v: SArticle["embed"]): string | null {
 
 const IMAGE_FIELDS = ["url", "width", "height", "alternativeText", "caption", "formats"];
 
+const SUMMARY_FIELDS = ["title", "slug", "subtitle", "excerpt", "publishDate", "publishedAt"];
 const SUMMARY_QUERY: Query = {
-  fields: ["title", "slug", "subtitle", "excerpt", "publishDate", "publishedAt"],
+  fields: SUMMARY_FIELDS,
   populate: {
     featuredImage: { fields: IMAGE_FIELDS },
     legacyImage: { fields: ["url", "width", "height", "alt"] },
@@ -498,17 +516,35 @@ const LISTED: Query = {
   $and: [{ $not: { slug: { $startsWith: FORM_GUIDE_PREFIX } } }, { $or: [{ insiderOnly: { $null: true } }, { insiderOnly: { $eq: false } }] }],
 };
 
-async function articleList(filters: Query | undefined, page: number, perPage: number) {
-  const data = await strapi<List<SArticle>>("/articles", {
+const articleData = (filters: Query | undefined, page: number, perPage: number) =>
+  strapi<List<SArticle>>("/articles", {
     ...SUMMARY_QUERY,
     ...NEWEST,
     filters: filters ? { $and: [filters, LISTED] } : LISTED,
-    pagination: { page, pageSize: perPage },
+    pagination: { page, pageSize: perPage, withCount: false },
   });
-  return {
-    articles: (data?.data || []).map(summary),
-    total: data?.meta?.pagination?.total ?? 0,
-  };
+
+async function articleRows(filters: Query | undefined, page: number, perPage: number): Promise<ArticleSummary[]> {
+  return ((await articleData(filters, page, perPage))?.data || []).map(summary);
+}
+
+// Counting 65,000 stories costs far more than reading one page of them, so a
+// list's total is asked for on its own and kept for ten minutes, shared by
+// every page of the list. Lists that show no page numbers use articleRows.
+async function articleList(filters: Query | undefined, page: number, perPage: number) {
+  const [data, counted] = await Promise.all([
+    articleData(filters, page, perPage),
+    strapi<List<{ id: number }>>(
+      "/articles",
+      { fields: ["slug"], filters: filters ? { $and: [filters, LISTED] } : LISTED, pagination: { page: 1, pageSize: 1 } },
+      { next: { revalidate: 600 } }
+    ),
+  ]);
+  // No answer on page 2 or deeper: a temporary error. An empty list there would
+  // look like "past the last page", which redirects for good (lib/paging.ts).
+  if ((!data || !counted) && page > 1 && process.env.NEXT_PHASE !== "phase-production-build") throw new Error("CMS unavailable for a story list");
+  const articles = (data?.data || []).map(summary);
+  return { articles, total: counted?.meta?.pagination?.total ?? articles.length };
 }
 
 // ---- Articles ----
@@ -567,16 +603,27 @@ const SLIDES = 4;
 // ("Hold at the top until"), then the newest with "Show in main slider" on or
 // the older "Slider" tag, as on the WordPress site.
 export async function getSlider(): Promise<ArticleSummary[]> {
-  // To the minute, so the answer can be cached between readers.
-  const now = new Date(Math.floor(Date.now() / 60_000) * 60_000).toISOString();
-  const [held, on, tagged] = await Promise.all([
-    articleList({ mainSlider: { $eq: true }, sliderUntil: { $gt: now } }, 1, SLIDES),
-    articleList({ mainSlider: { $eq: true } }, 1, SLIDES),
-    articleList({ tags: { slug: { $eq: "slider" } } }, 1, SLIDES),
+  // The latest "until" times, checked against the clock here: a time in the
+  // question itself would make it a new question every minute, never saved.
+  const [holds, on, tagged] = await Promise.all([
+    strapi<List<SArticle & { sliderUntil?: string | null }>>("/articles", {
+      ...SUMMARY_QUERY,
+      fields: [...SUMMARY_FIELDS, "sliderUntil"],
+      filters: { $and: [{ mainSlider: { $eq: true }, sliderUntil: { $notNull: true } }, LISTED] },
+      sort: ["sliderUntil:desc"],
+      pagination: { page: 1, pageSize: SLIDES, withCount: false },
+    }),
+    articleRows({ mainSlider: { $eq: true } }, 1, SLIDES),
+    articleRows({ tags: { slug: { $eq: "slider" } } }, 1, SLIDES),
   ]);
-  const newest = [...on.articles, ...tagged.articles].sort((a, b) => (b.published_at ?? "").localeCompare(a.published_at ?? ""));
+  const byDate = (a: ArticleSummary, b: ArticleSummary) => (b.published_at ?? "").localeCompare(a.published_at ?? "");
+  const held = (holds?.data || [])
+    .filter((a) => a.sliderUntil && Date.parse(a.sliderUntil) > Date.now())
+    .map(summary)
+    .sort(byDate);
+  const newest = [...on, ...tagged].sort(byDate);
   const slides = new Map<number, ArticleSummary>();
-  for (const a of [...held.articles, ...newest]) if (!slides.has(a.id)) slides.set(a.id, a);
+  for (const a of [...held, ...newest]) if (!slides.has(a.id)) slides.set(a.id, a);
   return [...slides.values()].slice(0, SLIDES);
 }
 
@@ -634,7 +681,7 @@ export async function getArticle(slug: string, { draft = false } = {}): Promise<
 
   const published = a.publishDate ?? a.publishedAt ?? null;
   const [related, previous, next] = await Promise.all([
-    articleList(
+    articleRows(
       {
         slug: { $ne: a.slug },
         ...(a.primaryCategory ? { primaryCategory: { slug: { $eq: a.primaryCategory.slug } } } : {}),
@@ -684,7 +731,7 @@ export async function getArticle(slug: string, { draft = false } = {}): Promise<
       twitter_description: seo.twitterDescription ?? null,
       schema_type: seo.schemaType || "NewsArticle",
     },
-    related: related.articles,
+    related,
     previous,
     next,
     race_analysis: a.raceAnalysis?.meeting?.races?.length ? a.raceAnalysis : null,
@@ -1257,9 +1304,9 @@ export async function getEventPage(key: string, { byPath = false } = {}) {
     e.showNews === false
       ? []
       : tagSlugs.length
-        ? (await articleList({ tags: { slug: { $in: tagSlugs } } }, 1, e.newsCount || 6)).articles
+        ? await articleRows({ tags: { slug: { $in: tagSlugs } } }, 1, e.newsCount || 6)
         : e.newsCategory
-          ? (await articleList({ categories: { slug: { $eq: e.newsCategory.slug } } }, 1, e.newsCount || 6)).articles
+          ? await articleRows({ categories: { slug: { $eq: e.newsCategory.slug } } }, 1, e.newsCount || 6)
           : [];
   const seo = e.seo || {};
   // A carnival (Summer of Glory) is a run of race nights: its countdown is to

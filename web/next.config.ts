@@ -66,6 +66,8 @@ const nextConfig: NextConfig = {
       { source: "/ad/:id/click", destination: `${STRAPI_URL}/api/ads/:id/click` },
       // Ad viewable-impression beacon. Callers use the trailing-slash form (trailingSlash is on).
       { source: "/ad/:id/impression", destination: `${STRAPI_URL}/api/ads/:id/impression` },
+      // An address with no page, reported by the 404 page (components/MissedPath.tsx).
+      { source: "/api/missed-path", destination: `${STRAPI_URL}/api/missed-paths/log` },
       // Free registration-wall / newsletter signup.
       { source: "/api/subscribe", destination: `${STRAPI_URL}/api/subscribers/signup` },
       // "Get listed" form on the directory pages.

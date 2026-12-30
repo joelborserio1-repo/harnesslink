@@ -1,3 +1,4 @@
+import { cmsGet } from "@/lib/cms";
 import { COUNTRIES, countryHref } from "@/lib/countries";
 import { RACING, racingPagesLive } from "@/lib/racing";
 
@@ -66,12 +67,9 @@ function toItem(n: NavItem): MenuItem {
 
 export async function getMenu(slug: "main-menu" | "footer-menu"): Promise<MenuItem[]> {
   try {
-    const res = await fetch(`${STRAPI_URL}/api/navigation/render/${slug}?type=TREE`, {
-      next: { revalidate: 60 },
-      signal: AbortSignal.timeout(2000),
-    });
-    if (res.ok) {
-      const data = (await res.json()) as NavItem[];
+    const res = await cmsGet(`${STRAPI_URL}/api/navigation/render/${slug}?type=TREE`, { timeout: 2000 });
+    if (res.status === 200) {
+      const data = JSON.parse(res.body) as NavItem[];
       if (Array.isArray(data) && data.length) return data.filter((i) => i.menuAttached !== false).map(toItem);
     }
   } catch {

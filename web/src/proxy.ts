@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { cmsGet } from "@/lib/cms";
 import { RENEW_AFTER_MS, SESSION, SESSION_AT, WP_LOGIN_COOKIE, WP_TRIED, clearSession, readerApi, setSession } from "@/lib/reader";
 
 const STRAPI_URL = (process.env.STRAPI_URL || "http://127.0.0.1:1337").replace(/\/$/, "");
@@ -49,13 +50,10 @@ export async function proxy(req: NextRequest) {
   // (503), never a false "not found" that Google would act on.
   let answered = false;
   try {
-    const res = await fetch(
-      `${STRAPI_URL}/api/redirects/resolve?path=${encodeURIComponent(pathname)}`,
-      { cache: "no-store", signal: AbortSignal.timeout(1500) }
-    );
-    if (res.ok) {
+    const res = await cmsGet(`${STRAPI_URL}/api/redirects/resolve?path=${encodeURIComponent(pathname)}`, { timeout: 1500 });
+    if (res.status === 200) {
       answered = true;
-      const data = (await res.json()) as { redirect: boolean; status?: number; location?: string };
+      const data = JSON.parse(res.body) as { redirect: boolean; status?: number; location?: string };
       if (data.redirect && data.location) {
         const dest = data.location.startsWith("http")
           ? data.location
