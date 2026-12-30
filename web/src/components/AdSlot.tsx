@@ -20,33 +20,38 @@ const FORMATS: Record<AdFormat, { w: number; h: number }> = {
 };
 
 // fill: the banner spans its column (homepage middle and bottom) instead of stopping at 800px.
-function Creative({ ad, format, track, fill }: { ad: AdCreative; format: AdFormat; track: string | null; fill?: boolean }) {
+// wide: on a full-width page (race maps) the banner spans the page with the
+// advertiser's 1360 × 150 artwork; phones keep the 800 × 120 one, which stays readable there.
+function Creative({ ad, format, track, fill, wide }: { ad: AdCreative; format: AdFormat; track: string | null; fill?: boolean; wide?: boolean }) {
   const f = FORMATS[format];
   const w = ad.width ?? f.w;
   const h = ad.height ?? f.h;
   // Boxes are a fixed 300 × 250 slot; banners keep the creative's own shape.
   const box = format === "mpu";
+  const full = wide ? ad.wide : undefined;
 
   return (
     <div
       className="relative w-full overflow-hidden"
-      style={box ? { maxWidth: f.w, aspectRatio: `${f.w} / ${f.h}` } : { maxWidth: fill ? undefined : f.w, aspectRatio: `${w} / ${h}` }}
+      style={full ? { maxWidth: FORMATS.billboard.w } : box ? { maxWidth: f.w, aspectRatio: `${f.w} / ${f.h}` } : { maxWidth: fill ? undefined : f.w, aspectRatio: `${w} / ${h}` }}
     >
       {track !== null && <AdImpression id={ad.id} query={track} />}
       {ad.html ? (
         <div className="h-full w-full" dangerouslySetInnerHTML={{ __html: ad.html }} />
       ) : ad.image_url ? (
         <a href={`${ad.click_url}${track || ""}`} target="_blank" rel="noopener sponsored" className="block h-full w-full">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={ad.image_url}
-            alt={ad.alt}
-            width={w}
-            height={h}
-            loading={format === "billboard" ? "eager" : "lazy"}
-            decoding="async"
-            className={box ? "h-full w-full object-contain" : "block h-auto w-full"}
-          />
+          <picture className="contents">
+            {full && <source media="(min-width: 768px)" srcSet={full.image_url} width={full.width} height={full.height} />}
+            <img
+              src={ad.image_url}
+              alt={ad.alt}
+              width={w}
+              height={h}
+              loading={format === "billboard" ? "eager" : "lazy"}
+              decoding="async"
+              className={box ? "h-full w-full object-contain" : "block h-auto w-full"}
+            />
+          </picture>
         </a>
       ) : null}
     </div>
@@ -57,11 +62,13 @@ export default async function AdSlot({
   zone,
   format,
   fill = false,
+  wide = false,
   className = "",
 }: {
   zone: string;
   format: AdFormat;
   fill?: boolean;
+  wide?: boolean;
   className?: string;
 }) {
   const h = await headers();
@@ -76,7 +83,7 @@ export default async function AdSlot({
   return (
     <div data-ad-zone={zone} className={`flex flex-col items-center gap-2.5 ${className}`}>
       {ads.map((ad) => (
-        <Creative key={ad.id} ad={ad} format={format} track={track} fill={fill} />
+        <Creative key={ad.id} ad={ad} format={format} track={track} fill={fill} wide={wide} />
       ))}
     </div>
   );

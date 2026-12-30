@@ -200,7 +200,7 @@ export default async function ArticlePage({ params }: Params) {
               dangerouslySetInnerHTML={{ __html: JSON.stringify(newsArticleJsonLd(article)) }}
             />
 
-            <AdSlot format="banner" zone="article-top" className="mb-7" />
+            <AdSlot format="banner" zone="article-top" wide={!!article.race_map} className="mb-7" />
 
             <div className={column}>
               <Breadcrumbs items={crumbs} />
@@ -295,7 +295,7 @@ export default async function ArticlePage({ params }: Params) {
 
               {/* Harness Analyst form guide, part of the story (components/analysis). */}
               {article.race_analysis && <RaceAnalysis data={article.race_analysis} track={article.track} />}
-              <AdSlot format="banner" zone="article-bottom" className="mt-8" />
+              <AdSlot format="banner" zone="article-bottom" wide={!!article.race_map} className="mt-8" />
 
               {/* Filed under — plain text links, as on the live site. */}
               <dl className="mt-9 grid gap-x-8 gap-y-4 border-t border-line pt-5 text-[14px] sm:grid-cols-[auto_1fr]">

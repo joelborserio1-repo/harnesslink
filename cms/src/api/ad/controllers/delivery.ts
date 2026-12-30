@@ -1,6 +1,6 @@
 import type { Core } from '@strapi/strapi';
 import type { Context } from 'koa';
-import { advertiserKey, marketOf, pickForPages, showsIn } from '../zones';
+import { ZONES, advertiserKey, marketOf, pickForPages, showsIn, widePartner, type Zone } from '../zones';
 import { isBot, recordAdEvent } from '../stats';
 
 const UID = 'api::ad.ad';
@@ -32,12 +32,15 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
     for (const [zone, list] of Object.entries(pickForPages(byZone, (ad) => advertiserKey(ad.linkUrl) || ad.documentId))) {
       out[zone] = list.map((ad) => {
         const image = ad.image as { url?: string; width?: number; height?: number } | null;
+        const wide: any = ZONES[zone as Zone]?.format === 'banner' && !ad.html ? widePartner(ad, byZone['home-billboard'] as (typeof ad)[]) : null;
+        const wideUrl = wide && !wide.html ? (wide.image?.url ?? wide.imageUrl) : null;
         return {
           id: ad.documentId,
           zone: ad.zone,
           image_url: image?.url ?? ad.imageUrl ?? null,
           width: ad.imageWidth ?? image?.width ?? null,
           height: ad.imageHeight ?? image?.height ?? null,
+          ...(wideUrl && { wide: { image_url: wideUrl, width: wide.imageWidth ?? wide.image?.width ?? 1360, height: wide.imageHeight ?? wide.image?.height ?? 150 } }),
           html: ad.html || null,
           alt: ad.alt || ad.name,
           click_url: `/ad/${ad.documentId}/click/`,

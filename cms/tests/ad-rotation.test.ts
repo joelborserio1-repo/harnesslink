@@ -1,7 +1,7 @@
 // node --test tests/ad-rotation.test.ts
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ZONES, advertiserKey, pickForPages } from '../src/api/ad/zones.ts';
+import { ZONES, advertiserKey, pickForPages, widePartner } from '../src/api/ad/zones.ts';
 
 const LINKS = { meadowlands: 'https://playmeadowlands.com/', ydf: 'https://www.yabbydamfarms.com.au/', oas: 'https://www.yabbydamfarms.com.au/ourstallions', air: 'https://www.nzb.co.nz/airfreight', sale: 'https://www.nzbstandardbred.co.nz/', irt: 'https://irt.com/', woodlands: 'https://www.woodlandsstud.co.nz/' };
 type Ad = { name: string; link: string; weight?: number };
@@ -43,4 +43,13 @@ test('same website is the same advertiser', () => {
   assert.equal(advertiserKey(LINKS.ydf), advertiserKey(LINKS.oas));
   assert.notEqual(advertiserKey(LINKS.air), advertiserKey(LINKS.sale));
   assert.equal(advertiserKey(null), '');
+});
+
+test('full-width artwork comes from the same advertiser', () => {
+  const ad = (alt: string, linkUrl: string) => ({ alt, linkUrl });
+  const wide = [ad('Yabby Dam Farms', LINKS.ydf), ad('On A Streak', LINKS.oas), ad('IRT', LINKS.irt), ad('Meadowlands & Entertainment', LINKS.meadowlands)];
+  assert.equal(widePartner(ad('On A Streak', 'https://www.yabbydamfarms.com.au/stallions/onastreak'), wide), wide[1]);
+  assert.equal(widePartner(ad('Meadowlands', LINKS.meadowlands), wide), wide[3]);
+  assert.equal(widePartner(ad('NZB', LINKS.air), wide), null);
+  assert.equal(widePartner(ad('NZB', LINKS.air)), null);
 });

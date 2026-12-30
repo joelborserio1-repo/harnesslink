@@ -54,6 +54,14 @@ export function advertiserKey(link: string | null | undefined): string {
   }
 }
 
+// The same advertiser's full-width artwork, for pages where a banner spans the
+// whole page (race maps): the ad with the same name for readers, else any of
+// that advertiser's.
+export function widePartner<T extends { alt?: string | null; linkUrl?: string | null }>(ad: T, billboards: T[] = []): T | null {
+  const key = advertiserKey(ad.linkUrl);
+  return billboards.find((b) => ad.alt && b.alt === ad.alt) || billboards.find((b) => key && advertiserKey(b.linkUrl) === key) || null;
+}
+
 // Fill every placement, page by page, without repeating an advertiser on a
 // page. Only when a placement has nobody new left does one appear again, and
 // then in another placement rather than twice in the same one if possible.

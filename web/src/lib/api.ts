@@ -298,6 +298,7 @@ export type AdCreative = {
   image_url: string | null;
   width: number | null;
   height: number | null;
+  wide?: { image_url: string; width: number; height: number }; // the advertiser's full-width artwork
   html: string | null;
   alt: string;
   click_url: string;
