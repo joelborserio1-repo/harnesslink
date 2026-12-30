@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { draftMode } from "next/headers";
+import { previewOn } from "@/lib/preview-mode";
 import { getPage } from "@/lib/api";
 import StaticPageView from "@/components/StaticPageView";
 import PreviewBanner from "@/components/PreviewBanner";
@@ -15,7 +15,7 @@ type Params = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params;
-  const { isEnabled: draft } = await draftMode();
+  const draft = await previewOn(slug);
   const page = await getPage(`podcasts/${slug}`, { draft });
   if (!page) return {};
   return {
@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 export default async function PodcastEpisode({ params }: Params) {
   const { slug } = await params;
-  const { isEnabled: draft } = await draftMode();
+  const draft = await previewOn(slug);
   const page = await getPage(`podcasts/${slug}`, { draft });
   if (!page) notFound();
   return (

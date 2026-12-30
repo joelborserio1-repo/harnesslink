@@ -68,8 +68,11 @@ const mid = (a: number[], b: number[]) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
 
 const safe = (c: string) => (/^#[0-9a-f]{3,8}$/i.test(c) || /^[a-z]+$/i.test(c) ? c : "#1d6fd8");
 
-export function rigSvg(coat: Coat, silk1: string, silk2: string, t: number) {
+// `sleeve`: sleeves in their own colour. `spotted`: a spotted, checked or
+// diamond jacket, drawn as broken lines instead of a sash.
+export function rigSvg(coat: Coat, silk1: string, silk2: string, t: number, jacket: { sleeve?: string | null; spotted?: boolean } = {}) {
   const c = COATS[coat],
+    own = jacket.sleeve ? safe(jacket.sleeve) : null,
     s1 = safe(silk1),
     s2 = safe(silk2);
   const bob = Math.sin(t * Math.PI * 4) * 0.8;
@@ -108,9 +111,9 @@ export function rigSvg(coat: Coat, silk1: string, silk2: string, t: number) {
   <path d="M32 41 L47 35.5 L57.5 39.5" stroke="#f4f5f7" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M56.5 39 L61 41" stroke="#15181d" stroke-width="3.6" stroke-linecap="round"/>
   <path d="M23 27 C23 21 30 19 34 22 L39 37 C36 41 31 43 28 42 Z" fill="${s1}" stroke="rgba(0,0,0,.25)" stroke-width=".6"/>
-  <path d="M27 23 L36.5 38" stroke="${s2}" stroke-width="3"/>
-  <path d="M31 25 L41 31 L51 29" stroke="${s1}" stroke-width="3.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M38.5 29.7 L41 31" stroke="${s2}" stroke-width="3.9" stroke-linecap="round"/>
+  ${jacket.spotted ? `<path d="M25 25 L36.5 41 M29 22.5 L37.5 36" stroke="${s2}" stroke-width="2.4" stroke-dasharray="2.4 2.4"/>` : `<path d="M27 23 L36.5 38" stroke="${s2}" stroke-width="3"/>`}
+  <path d="M31 25 L41 31 L51 29" stroke="${own || s1}" stroke-width="3.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  ${own && own !== s1 ? "" : `<path d="M38.5 29.7 L41 31" stroke="${s2}" stroke-width="3.9" stroke-linecap="round"/>`}
   <circle cx="52" cy="29" r="1.9" fill="#f4f5f7"/>
   <circle cx="27.5" cy="16" r="6.3" fill="${s1}" stroke="rgba(0,0,0,.3)" stroke-width=".6"/>
   <path d="M22 13.2 C25 11.5 30 11 33.2 12.8" stroke="${s2}" stroke-width="2.3" fill="none"/>

@@ -30,6 +30,10 @@ RUN useradd --create-home --shell /bin/bash nextjs
 COPY --from=build --chown=nextjs:nextjs /app/public ./public
 COPY --from=build --chown=nextjs:nextjs /app/.next/standalone ./
 COPY --from=build --chown=nextjs:nextjs /app/.next/static ./.next/static
+# Saved racing pages live on their own volume (docker-compose.yml), so replacing
+# the container never waits for them to be deleted (that kept the site down for
+# over a minute on 29 and 30 Dec 2026).
+RUN mkdir -p /app/.next/cache && chown nextjs:nextjs /app/.next /app/.next/cache
 USER nextjs
 EXPOSE 3000
 # API_BASE is read at runtime (server-side), set by docker-compose.

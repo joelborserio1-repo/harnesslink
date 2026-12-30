@@ -12,6 +12,8 @@
     "standfirst": { "type": "text" },
     "expectedIntro": { "type": "text" },
     "expectedAfter": { "type": "text" },
+    "interactive": { "type": "boolean", "default": false },
+    "speedAfter": { "type": "text" },
     "showAlternative": { "type": "boolean", "default": false },
     "altIntro": { "type": "text" },
     "altAfter": { "type": "text" },

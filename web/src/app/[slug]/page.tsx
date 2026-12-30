@@ -2,7 +2,7 @@ import { showsLead } from "@/lib/storyPhotos";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
-import { draftMode } from "next/headers";
+import { previewOn } from "@/lib/preview-mode";
 import { isFormGuide, getArticle, getEventOdds, getEventPage, getPage, listArticles, type ArticleFull, type EventPage } from "@/lib/api";
 import EventView from "@/components/event/EventView";
 import { sportsEventJsonLd } from "@/components/event/eventJsonLd";
@@ -35,7 +35,7 @@ type Params = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params;
-  const { isEnabled: draft } = await draftMode();
+  const draft = await previewOn(slug);
   const article = await getArticle(slug, { draft });
   if (!article) {
     // Articles and pages share the root namespace on WordPress; a slug that is
@@ -129,7 +129,7 @@ function newsArticleJsonLd(article: ArticleFull) {
 export default async function ArticlePage({ params }: Params) {
   const { slug } = await params;
   // Draft mode is switched on by the CMS's Preview button (/api/preview/).
-  const { isEnabled: draft } = await draftMode();
+  const draft = await previewOn(slug);
   const article = await getArticle(slug, { draft });
   if (!article) {
     const page = await getPage(slug, { draft });

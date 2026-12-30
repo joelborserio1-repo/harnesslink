@@ -170,6 +170,8 @@ services:
       # Cookieless Matomo page views; off unless both are set.
       MATOMO_URL: ${MATOMO_URL:-}
       MATOMO_SITE_ID: ${MATOMO_SITE_ID:-}
+    volumes:
+      - web_cache:/app/.next/cache # saved racing pages; tidied nightly (migration/edge/hl-web-cache)
     depends_on:
       - api
       - cms
@@ -209,4 +211,5 @@ services:
 volumes:
   pgdata:
   cms_uploads:
+  web_cache:
   meili_data:

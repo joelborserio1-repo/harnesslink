@@ -96,6 +96,14 @@ export type MapRunner = {
   altLane: MapLane | null;
   altPosition: number | null;
   comment: string | null;
+  speed: string | null; // barrier speed, for the barrier speed chart
+  profile: string | null; // "6yo horse (Art Major – Imaginary Bet), rated R119"
+  records: string | null; // one per line: Label | figure | small print
+  ageSex: string | null;
+  rating: string | null;
+  form: string | null;
+  career: string | null;
+  bestMile: string | null;
   barrier: string | null;
   odds: string | null;
   driver: string | null;
@@ -112,6 +120,8 @@ export type RaceMapData = {
   standfirst: string | null;
   expectedIntro: string | null;
   expectedAfter: string | null;
+  interactive: boolean; // readers can move the horses (components/article/YourMap.tsx)
+  speedAfter: string | null;
   showAlternative: boolean;
   altIntro: string | null;
   altAfter: string | null;
@@ -134,6 +144,14 @@ function raceMapFrom(m: SRaceMap | null | undefined): RaceMapData | null {
       altLane: r.altLane ?? null,
       altPosition: r.altPosition ?? null,
       comment: r.comment || null,
+      speed: r.speed || null,
+      profile: r.profile || null,
+      records: r.records || null,
+      ageSex: r.ageSex || null,
+      rating: r.rating || null,
+      form: r.form || null,
+      career: r.career || null,
+      bestMile: r.bestMile || null,
       barrier: r.barrier || null,
       odds: r.odds || null,
       driver: r.driver || null,
@@ -151,6 +169,8 @@ function raceMapFrom(m: SRaceMap | null | undefined): RaceMapData | null {
     standfirst: m?.standfirst || null,
     expectedIntro: m?.expectedIntro || null,
     expectedAfter: m?.expectedAfter || null,
+    interactive: !!m?.interactive,
+    speedAfter: m?.speedAfter || null,
     showAlternative: !!m?.showAlternative,
     altIntro: m?.altIntro || null,
     altAfter: m?.altAfter || null,

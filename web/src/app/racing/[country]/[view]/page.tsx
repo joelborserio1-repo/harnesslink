@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
-import { draftMode } from "next/headers";
+import { previewOn } from "@/lib/preview-mode";
 import StaticPageView from "@/components/StaticPageView";
 import { getPage } from "@/lib/api";
 import { pageSocial, robotsFrom } from "@/lib/seo";
@@ -13,7 +13,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!isCountry(country) || !isView(view)) {
     // Not a fields/results view: a page saved under this path (the live site's
     // /racing/australia/australian-feature-races/).
-    const { isEnabled: draft } = await draftMode();
+    const draft = await previewOn(`racing/${country}/${view}`);
     const page = await getPage(`racing/${country}/${view}`, { draft });
     if (!page) return {};
     return {
@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function RaceDayPage({ params, searchParams }: Props) {
   const { country, view } = await params;
   if (!isCountry(country) || !isView(view)) {
-    const { isEnabled: draft } = await draftMode();
+    const draft = await previewOn(`racing/${country}/${view}`);
     const page = await getPage(`racing/${country}/${view}`, { draft });
     if (!page) notFound();
     return <StaticPageView page={page} />;
