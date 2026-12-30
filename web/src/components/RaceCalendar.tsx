@@ -27,7 +27,7 @@ import {
 //
 // Once a race is run its winner shows with it (results come from the newsroom's
 // Race calendar, cms/src/race-calendar). Clicking a race opens a pop-up summary:
-// 1st, 2nd and 3rd, the details, our report and the race page. The pop-ups are
+// 1st, 2nd and 3rd, the details, related news and the replay. The pop-ups are
 // the browser's own (the popover attribute), so there is still no JavaScript.
 // They sit once at the end of the page because the month grid and the phone
 // agenda are both in the HTML. The list view and Latest results
@@ -145,10 +145,9 @@ function ResultDetails({ r }: { r: Race }) {
   return (
     <>
       {facts.length > 0 && <span className="mt-1 block text-[13px] text-[#5B6B85]">{facts.join(" · ")}</span>}
-      {(storyUrl || r.raceId || replayUrl) && (
+      {(storyUrl || replayUrl) && (
         <span className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[13.5px] font-semibold text-blue">
           {storyUrl && <Link href={storyUrl} prefetch={false} className="hover:underline">Related news</Link>}
-          {r.raceId && <Link href={`/racing/race/${r.raceId}/`} prefetch={false} className="hover:underline">Full result</Link>}
           {replayUrl && <a href={replayUrl} target="_blank" rel="noopener noreferrer" className="hover:underline">Replay</a>}
         </span>
       )}
