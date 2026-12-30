@@ -173,7 +173,7 @@ function Prose({ text, className = "" }: { text: string | null; className?: stri
   const ps = paras(text);
   if (!ps.length) return null;
   return (
-    <div className={`max-w-[68ch] space-y-4 text-[17px] leading-relaxed ${className}`}>
+    <div className={`space-y-4 text-[17px] leading-relaxed ${className}`}>
       {ps.map((p, i) =>
         p.startsWith("## ") ? (
           <KitHeading key={i} icon="list" className="!mt-8">{p.slice(3)}</KitHeading>

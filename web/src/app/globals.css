@@ -606,6 +606,7 @@ body {
    Barlow, navy, white rounded cards, silks as the only bright colour. */
 .hl-kit { font-family: Barlow, "Helvetica Neue", Arial, sans-serif; }
 .hl-rmp { container-type: inline-size; }
+.hl-rmp > header > p { max-width: none; } /* text runs the full width, as the map does */
 .hl-kit .silk { background: none; color: transparent; font-size: 0; mix-blend-mode: multiply; }
 .ra .silk { mix-blend-mode: multiply; }
 .hl-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }

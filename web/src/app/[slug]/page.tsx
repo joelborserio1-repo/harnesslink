@@ -178,6 +178,9 @@ export default async function ArticlePage({ params }: Params) {
     : [];
   const single = carousel.length === 1 ? carousel[0] : lead;
 
+  // A race map fills the page, so its headline and text line up with it.
+  const column = article.race_map ? "" : "mx-auto max-w-[720px]";
+
   return (
     <>
       {draft && <PreviewBanner path={article.url} />}
@@ -199,7 +202,7 @@ export default async function ArticlePage({ params }: Params) {
 
             <AdSlot format="banner" zone="article-top" className="mb-7" />
 
-            <div className="mx-auto max-w-[720px]">
+            <div className={column}>
               <Breadcrumbs items={crumbs} />
 
               <h1 id="story" className="font-headline mt-4 text-[34px] font-bold leading-[1.1] text-navy-deep [text-wrap:balance] sm:text-[46px]">
@@ -222,7 +225,7 @@ export default async function ArticlePage({ params }: Params) {
                           </Link>
                         </span>
                       ))}
-                      {" · "}
+                      {article.published_at && " · "}
                     </>
                   )}
                   {article.published_at && (
@@ -242,7 +245,7 @@ export default async function ArticlePage({ params }: Params) {
                   <img
                     src={single.src}
                     srcSet={single.srcset}
-                    sizes="(max-width: 768px) 100vw, 720px"
+                    sizes={`(max-width: 768px) 100vw, ${article.race_map ? 1070 : 720}px`}
                     alt={single.alt || article.title}
                     width={single.width ?? undefined}
                     height={single.height ?? undefined}
@@ -288,7 +291,7 @@ export default async function ArticlePage({ params }: Params) {
             {article.race_map && <RaceMap data={article.race_map} />}
             {article.runner_guide && <RunnerGuide guide={article.runner_guide} />}
 
-            <div className="mx-auto max-w-[720px]">
+            <div className={column}>
 
               {/* Harness Analyst form guide, part of the story (components/analysis). */}
               {article.race_analysis && <RaceAnalysis data={article.race_analysis} track={article.track} />}
