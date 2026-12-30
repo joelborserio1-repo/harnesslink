@@ -18,6 +18,9 @@ COPY . .
 # service name; override with --build-arg STRAPI_URL=… for other topologies.
 ARG STRAPI_URL=http://cms:1337
 ENV STRAPI_URL=$STRAPI_URL
+# "Continue with Google" on the Insider pop-up; public, not a secret. Empty = no button.
+ARG NEXT_PUBLIC_GOOGLE_CLIENT_ID=
+ENV NEXT_PUBLIC_GOOGLE_CLIENT_ID=$NEXT_PUBLIC_GOOGLE_CLIENT_ID
 RUN npm run build
 
 FROM node:22-slim AS run

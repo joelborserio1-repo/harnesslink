@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { rememberMe } from "@/lib/my-details";
 
 // "Get listed" / "add details to this listing". Goes to Directory enquiries in
 // the CMS admin. `listing` fixes the name when the form sits on a profile.
@@ -32,6 +33,7 @@ export default function ListingForm({
         }),
       });
       if (!res.ok) throw new Error();
+      rememberMe({ name: f.name, email: f.email });
       setState("done");
     } catch {
       setState("error");

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { rememberMe } from "@/lib/my-details";
 
 // "Send an enquiry" on a listing. The CMS keeps it and emails the business.
 export default function LeadForm({ listing, placeholder, reachable }: { listing: { id: number; name: string }; placeholder: string; reachable: boolean }) {
@@ -18,7 +19,10 @@ export default function LeadForm({ listing, placeholder, reachable }: { listing:
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...f, listing_id: listing.id }),
     }).catch(() => null);
-    if (res?.ok) return setState("done");
+    if (res?.ok) {
+      rememberMe({ name: f.name, email: f.email });
+      return setState("done");
+    }
     const d = await res?.json().catch(() => null);
     setError(typeof d?.error === "string" ? d.error : "That didn't go through. Please try again.");
     setState("idle");

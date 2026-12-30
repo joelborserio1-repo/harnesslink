@@ -1,26 +1,52 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import GoogleFill from "@/components/GoogleFill";
+import { forgetMe, myDetails, rememberMe } from "@/lib/my-details";
 
 // Reusable free-signup form (The Insider panel/page + the registration wall).
 // POSTs first name, last name and email to /api/subscribe (the Mailchimp
 // audience requires all three) and shows a success state. `onDone` lets
 // the wall dismiss itself after a successful signup.
+// The boxes start filled in when this browser remembers the reader, and carry
+// the name + autocomplete a browser needs to offer its own saved details.
 export default function SubscribeForm({
   dark = false,
   cta = "Subscribe free",
   source = "insider-form",
+  google = false,
   onDone,
 }: {
   dark?: boolean;
   cta?: string;
   source?: string;
+  google?: boolean;
   onDone?: () => void;
 }) {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"idle" | "loading" | "done" | "error">("idle");
+  const [filled, setFilled] = useState<"" | "remembered" | "google">("");
+
+  useEffect(() => {
+    const d = myDetails();
+    if (!d) return;
+    // Browser storage only exists after load, so this can't be computed during render.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setFirstName((v) => v || d.firstName);
+    setLastName((v) => v || d.lastName);
+    setEmail((v) => v || d.email);
+    setFilled("remembered");
+  }, []);
+
+  function clear() {
+    forgetMe();
+    setFirstName("");
+    setLastName("");
+    setEmail("");
+    setFilled("");
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -33,6 +59,7 @@ export default function SubscribeForm({
       });
       if (!res.ok) throw new Error();
       setState("done");
+      rememberMe({ firstName, lastName, email, insider: true });
       window.dataLayer?.push({ event: "sign_up" });
       onDone?.();
     } catch {
@@ -49,15 +76,34 @@ export default function SubscribeForm({
   }
 
   return (
-    <form onSubmit={submit}>
+    <form onSubmit={submit} method="post">
+      {google && (
+        <GoogleFill
+          onDetails={(d) => {
+            setFirstName(d.firstName);
+            setLastName(d.lastName);
+            setEmail(d.email);
+            setFilled("google");
+          }}
+        />
+      )}
+      {filled && (
+        <p role="status" className={`mb-2 text-[13px] ${dark ? "text-white/85" : "text-muted"}`}>
+          {filled === "google" ? "Filled in from Google." : "We’ve filled this in for you."}{" "}
+          <button type="button" onClick={clear} className="underline underline-offset-2">
+            Not you?
+          </button>
+        </p>
+      )}
       <div className={`mb-2 grid grid-cols-2 gap-2`}>
         {([
-          ["First name", firstName, setFirstName, "given-name"],
-          ["Last name", lastName, setLastName, "family-name"],
-        ] as const).map(([label, value, set, auto]) => (
+          ["First name", firstName, setFirstName, "given-name", "firstName"],
+          ["Last name", lastName, setLastName, "family-name", "lastName"],
+        ] as const).map(([label, value, set, auto, name]) => (
           <input
             key={label}
             type="text"
+            name={name}
             required
             maxLength={60}
             autoComplete={auto}
@@ -72,6 +118,7 @@ export default function SubscribeForm({
       <div className="flex flex-wrap gap-2">
         <input
           type="email"
+          name="email"
           required
           autoComplete="email"
           value={email}

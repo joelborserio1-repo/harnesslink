@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { rememberMe } from "@/lib/my-details";
 
 // Reader sign-in, create-account, forgot- and reset-password forms. Used on
 // the registration wall and on /login/, /register/ and /password-reset/.
@@ -88,6 +89,7 @@ export function RegisterForm({ onDone, source, cta = "Create free account" }: { 
         });
         setBusy(false);
         setResult(r);
+        if (r.ok) rememberMe({ firstName: f.get("firstName"), lastName: f.get("lastName"), email: f.get("email"), insider: f.get("insider") === "on" });
         if (r.ok) onDone();
       }}
     >

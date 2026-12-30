@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { rememberMe } from "@/lib/my-details";
 
 // Emails the office (cms/src/api/contact). method="post" keeps what people
 // type out of the address bar if they press Send before the page is ready.
@@ -14,12 +15,16 @@ export default function ContactForm() {
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const body = JSON.stringify(Object.fromEntries(new FormData(e.currentTarget)));
+    const sent = Object.fromEntries(new FormData(e.currentTarget));
+    const body = JSON.stringify(sent);
     setState("loading");
     setError("");
     try {
       const res = await fetch("/api/contact/", { method: "POST", headers: { "Content-Type": "application/json" }, body });
-      if (res.ok) return setState("done");
+      if (res.ok) {
+        rememberMe({ name: sent.name, email: sent.email });
+        return setState("done");
+      }
       const d = await res.json().catch(() => null);
       setError(typeof d?.error === "string" ? d.error : FAILED);
     } catch {

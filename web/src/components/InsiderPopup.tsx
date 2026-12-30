@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import SubscribeForm from "@/components/SubscribeForm";
+import { myDetails } from "@/lib/my-details";
 
 // "The Insider" sign-up pop-up, site wide. Signs readers up through the same
 // form as the Insider page (reader list + Mailchimp audience, tagged "popup").
@@ -57,7 +58,7 @@ export default function InsiderPopup() {
     }
     m.views = (m.views || 0) + 1;
     write(m);
-    if (m.joined || (m.closedAt && Date.now() - m.closedAt < SNOOZE_MS) || m.views < 2 || shown.current) return;
+    if (m.joined || myDetails()?.insider || (m.closedAt && Date.now() - m.closedAt < SNOOZE_MS) || m.views < 2 || shown.current) return;
 
     const show = () => {
       if (shown.current || wallOpen()) return;
@@ -90,12 +91,13 @@ export default function InsiderPopup() {
     if (!joined) write({ ...read(), closedAt: Date.now() });
   }, [joined]);
 
-  // Escape closes it; focus the first field when it opens.
+  // Escape closes it; focus the first empty field when it opens, or the
+  // button when everything is already filled in.
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
     document.addEventListener("keydown", onKey);
-    const t = window.setTimeout(() => dialogRef.current?.querySelector<HTMLInputElement>("input")?.focus(), 50);
+    const t = window.setTimeout(() => dialogRef.current?.querySelector<HTMLElement>("input:invalid, button[type=submit]")?.focus(), 50);
     return () => {
       document.removeEventListener("keydown", onKey);
       window.clearTimeout(t);
@@ -127,7 +129,7 @@ export default function InsiderPopup() {
             <li>Exclusive stories and interviews you won&rsquo;t find anywhere else</li>
             <li>The week&rsquo;s big races, results and talking points from around the harness racing world</li>
           </ul>
-          <SubscribeForm cta="Sign me up" source="popup" onDone={done} />
+          <SubscribeForm cta="Sign me up" source="popup" google onDone={done} />
           <p className="insider-pop-small">Free. Unsubscribe any time.</p>
           {!joined && (
             <button type="button" className="insider-pop-no" onClick={close}>

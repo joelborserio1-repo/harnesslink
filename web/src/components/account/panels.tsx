@@ -1,5 +1,6 @@
 "use client";
 
+import { forgetMe } from "@/lib/my-details";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -162,6 +163,7 @@ export function AccountPanel({ reader }: { reader: Reader }) {
           className="text-navy underline underline-offset-2"
           onClick={async () => {
             await fetch("/api/account/logout/", { method: "POST" });
+            forgetMe();
             router.push("/");
             router.refresh();
           }}
