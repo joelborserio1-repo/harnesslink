@@ -19,7 +19,7 @@ const MARQUEE: { name: string; match: RegExp; news: string }[] = [
   { name: "Miracle Mile", match: /^miracle mile/i, news: "/tag/miracle-mile/" },
   { name: "Hunter Cup", match: /^a\.? ?g\.? hunter cup/i, news: "/tag/hunter-cup/" },
   { name: "Chariots of Fire", match: /^chariots of fire/i, news: "/tag/chariots-of-fire/" },
-  { name: "Inter Dominion", match: /inter ?dominion (pacing )?final/i, news: "/tag/inter-dominion/" },
+  { name: "Inter Dominion", match: /inter ?dominion (pacing )?final|^ID\d\d pacing championship grand final/i, news: "/tag/inter-dominion/" },
   { name: "WA Pacing Cup", match: /^wa pacing cup/i, news: "/racing/australia/australian-feature-races/wa-pacing-cup/" },
   { name: "Tasmania Cup", match: /^tasmania cup/i, news: "/racing/australia/australian-feature-races/tasmania-cup/" },
   { name: "Auckland Cup", match: /^auckland (trotting )?cup/i, news: "/racing/new-zealand/new-zealand-feature-races/auckland-cup/" },
@@ -56,6 +56,7 @@ export function upcomingFeatures(today: string, limit = 6): Upcoming[] {
   // Group 1s in the next four months.
   for (const r of rows.filter((r) => r.grade === "G1" && r.date >= today && days(r.date) <= 120)) {
     const k = norm(r.race);
+    if (MARQUEE.some((m) => m.match.test(r.race) && out.get(norm(m.name))?.date === r.date)) continue;
     if ([...out.keys()].some((x) => k.includes(x) || x.includes(k))) continue;
     out.set(k, { ...r, name: r.race.replace(/\s*\(Grand Circuit\)/i, ""), expected: false, news: null, days: days(r.date), futures: null, tabDate: false });
   }
