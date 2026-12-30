@@ -19,7 +19,7 @@ type Layout = {
   fields: Record<string, FieldMeta>;
 };
 
-export const LAYOUT_VERSION = '2026-12-30.2';
+export const LAYOUT_VERSION = '2026-12-31.1';
 
 const SEO_HELP = 'Search and social-media title/description. Leave blank to use the headline and standfirst.';
 
@@ -368,8 +368,10 @@ export const LAYOUTS: Layout[] = [
       [['raceClass', 4], ['gait', 4], ['distance', 4]],
       [['stakes', 6], ['stakesNote', 6]],
       [['summary', 12]],
-      [['winner', 4], ['second', 4], ['third', 4]],
-      [['driver', 4], ['trainer', 4], ['mileRate', 2], ['odds', 2]],
+      [['winner', 3], ['trainer', 3], ['driver', 3], ['breeding', 3]],
+      [['second', 3], ['secondTrainer', 3], ['secondDriver', 3], ['secondBreeding', 3]],
+      [['third', 3], ['thirdTrainer', 3], ['thirdDriver', 3], ['thirdBreeding', 3]],
+      [['mileRate', 6], ['odds', 6]],
       [['storyUrl', 6], ['replayUrl', 6]],
       [['raceId', 4], ['raceStart', 4], ['resultSource', 4]],
       [['country', 4], ['age', 4], ['sex', 4]],
@@ -390,8 +392,15 @@ export const LAYOUTS: Layout[] = [
       winner: { label: '1st', description: 'Fills in about an hour after the race. If you type a winner, nothing here is changed.' },
       second: { label: '2nd' },
       third: { label: '3rd' },
-      driver: { label: 'Winning driver' },
-      trainer: { label: 'Winning trainer' },
+      driver: { label: '1st: driver' },
+      trainer: { label: '1st: trainer' },
+      breeding: { label: '1st: breeding', description: 'Sire & Dam' },
+      secondDriver: { label: '2nd: driver' },
+      secondTrainer: { label: '2nd: trainer' },
+      secondBreeding: { label: '2nd: breeding' },
+      thirdDriver: { label: '3rd: driver' },
+      thirdTrainer: { label: '3rd: trainer' },
+      thirdBreeding: { label: '3rd: breeding' },
       mileRate: { label: 'Mile rate' },
       odds: { label: 'Winner’s odds' },
       storyUrl: { label: 'Our report', description: 'Fills in when the report is published. e.g. /story-address/' },

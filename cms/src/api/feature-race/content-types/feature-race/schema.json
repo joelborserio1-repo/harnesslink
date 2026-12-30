@@ -83,6 +83,27 @@
     "trainer": {
       "type": "string"
     },
+    "breeding": {
+      "type": "string"
+    },
+    "secondDriver": {
+      "type": "string"
+    },
+    "secondTrainer": {
+      "type": "string"
+    },
+    "secondBreeding": {
+      "type": "string"
+    },
+    "thirdDriver": {
+      "type": "string"
+    },
+    "thirdTrainer": {
+      "type": "string"
+    },
+    "thirdBreeding": {
+      "type": "string"
+    },
     "mileRate": {
       "type": "string"
     },

@@ -27,7 +27,7 @@ import {
 //
 // Once a race is run its winner shows with it (results come from the newsroom's
 // Race calendar, cms/src/race-calendar). Clicking a race opens a pop-up summary:
-// 1st, 2nd and 3rd, the details, and related news. The pop-ups are
+// 1st, 2nd and 3rd with trainer, driver and breeding, and related news. The pop-ups are
 // the browser's own (the popover attribute), so there is still no JavaScript.
 // They sit once at the end of the page because the month grid and the phone
 // agenda are both in the HTML. The list view and Latest results
@@ -111,7 +111,7 @@ const dayLabel = (iso: string) => {
 
 const rank = (r: Race) => ({ G1: 0, G2: 1, G3: 2, Listed: 3 })[r.grade] ?? 4;
 
-const PLACES = [["1st", "winner"], ["2nd", "second"], ["3rd", "third"]] as const;
+const PLACES = ["1st", "2nd", "3rd"];
 const linkFor = (r: Race) => r.result?.storyUrl || (r.raceId ? `/racing/race/${r.raceId}/` : null);
 
 // The race's name, linked to our report or the race page when there is one.
@@ -120,16 +120,25 @@ function Name({ r, className }: { r: Race; className: string }) {
   return href ? <Link href={href} prefetch={false} className={`${className} hover:text-blue hover:underline`}>{r.race}</Link> : <span className={className}>{r.race}</span>;
 }
 
-// 1st, 2nd and 3rd.
-function Placings({ r, stacked = false }: { r: Race; stacked?: boolean }) {
+// 1st, 2nd and 3rd, each with its trainer, driver and breeding.
+function Placings({ r }: { r: Race }) {
   if (!r.result) return null;
   return (
-    <ol className={`mt-1.5 flex gap-x-4 gap-y-0.5 text-[14px] ${stacked ? "flex-col" : "flex-wrap"}`}>
-      {PLACES.map(([place, k]) =>
-        r.result![k] ? (
-          <li key={k} className="flex gap-1.5">
-            <span className="shrink-0 tabular-nums text-[#5B6B85]">{place}</span>
-            <span className={`min-w-0 ${k === "winner" ? "font-bold text-navy" : "text-[#33415A]"}`}>{r.result![k]}</span>
+    <ol className="mt-1.5 flex flex-col gap-y-2 text-[14px]">
+      {r.result.placed.map((p, i) =>
+        p.horse ? (
+          <li key={i} className="flex gap-1.5">
+            <span className="w-7 shrink-0 tabular-nums text-[#5B6B85]">{PLACES[i]}</span>
+            <span className="min-w-0">
+              <span className={`block ${i === 0 ? "font-bold text-navy" : "font-semibold text-[#33415A]"}`}>{p.horse}</span>
+              {(p.trainer || p.driver) && (
+                <span className="block text-[13px] leading-snug text-[#5B6B85]">
+                  {p.trainer && <span className="inline-block">Trainer {p.trainer}{p.driver && " //"}</span>}{" "}
+                  {p.driver && <span className="inline-block">Driver {p.driver}</span>}
+                </span>
+              )}
+              {p.breeding && <span className="block text-[13px] leading-snug text-[#5B6B85]">Breeding {p.breeding}</span>}
+            </span>
           </li>
         ) : null
       )}
@@ -137,14 +146,14 @@ function Placings({ r, stacked = false }: { r: Race; stacked?: boolean }) {
   );
 }
 
-// Who drove and trained the winner, the mile rate, and where to read more.
+// The winner's mile rate and odds, and where to read more.
 function ResultDetails({ r }: { r: Race }) {
   if (!r.result) return null;
-  const { driver, trainer, mileRate, odds, storyUrl } = r.result;
-  const facts = [driver && `Driver ${driver}`, trainer && `Trainer ${trainer}`, mileRate && `Mile rate ${mileRate}`, odds && `Odds ${odds}`].filter(Boolean);
+  const { mileRate, odds, storyUrl } = r.result;
+  const facts = [mileRate && `Mile rate ${mileRate}`, odds && `Odds ${odds}`].filter(Boolean);
   return (
     <>
-      {facts.length > 0 && <span className="mt-1 block text-[13px] text-[#5B6B85]">{facts.join(" · ")}</span>}
+      {facts.length > 0 && <span className="mt-2 block text-[13px] text-[#5B6B85]">{facts.join(" · ")}</span>}
       {storyUrl && (
         <span className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[13.5px] font-semibold text-blue">
           <Link href={storyUrl} prefetch={false} className="hover:underline">Related news</Link>
@@ -177,7 +186,7 @@ function Summary({ r, id }: { r: Race; id: string }) {
       {r.summary && <p className="mt-3 text-[15px] leading-snug text-[#33415A]">{r.summary}</p>}
       {r.result ? (
         <div className="mt-3 border-t border-line pt-2">
-          <Placings r={r} stacked />
+          <Placings r={r} />
           <ResultDetails r={r} />
         </div>
       ) : (
@@ -413,7 +422,7 @@ export default async function RaceCalendar({ scope, searchParams }: { scope: Sco
                   <span className="text-[13px] text-[#5B6B85]">{formatRaceDate(r.date)} · {r.track}</span>
                   <span className="mb-1 mt-1 flex items-start gap-1.5"><Grade grade={r.grade} /><Name r={r} className="text-[16px] font-bold leading-snug text-ink" /></span>
                   {r.klass && <span className="text-[13px] text-[#5B6B85]">{r.klass}</span>}
-                  <Placings r={r} stacked />
+                  <Placings r={r} />
                   <ResultDetails r={r} />
                 </li>
               ))}

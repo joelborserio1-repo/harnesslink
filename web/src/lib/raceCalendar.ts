@@ -38,7 +38,8 @@ export type Race = {
   result: Result | null;
   last: { year: string; winner: string } | null; // last year's winner, for a race still to run
 };
-export type Result = { winner: string; second: string; third: string; driver: string; trainer: string; mileRate: string; odds: string; storyUrl: string };
+export type Placed = { horse: string; trainer: string; driver: string; breeding: string }; // breeding: "Sire & Dam"
+export type Result = { winner: string; placed: Placed[]; mileRate: string; odds: string; storyUrl: string };
 
 type Raw = Record<string, unknown>;
 const str = (v: unknown) => (v === null || v === undefined ? "" : String(v));
@@ -66,7 +67,12 @@ function normalise(raw: Raw, fallback: CountryCode): Race {
     raceId: typeof raw.raceId === "number" ? raw.raceId : null,
     result: raw.winner
       ? {
-          winner: str(raw.winner), second: str(raw.second), third: str(raw.third), driver: str(raw.driver), trainer: str(raw.trainer),
+          winner: str(raw.winner),
+          placed: [
+            { horse: str(raw.winner), trainer: str(raw.trainer), driver: str(raw.driver), breeding: str(raw.breeding) },
+            { horse: str(raw.second), trainer: str(raw.secondTrainer), driver: str(raw.secondDriver), breeding: str(raw.secondBreeding) },
+            { horse: str(raw.third), trainer: str(raw.thirdTrainer), driver: str(raw.thirdDriver), breeding: str(raw.thirdBreeding) },
+          ],
           mileRate: str(raw.mileRate), odds: str(raw.odds),
           storyUrl: /^(\/(?!\/)|https:\/\/)/.test(str(raw.storyUrl)) ? str(raw.storyUrl) : "",
         }

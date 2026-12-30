@@ -32,7 +32,7 @@ const words = (s: string) => s.toLowerCase().replace(/['’]/g, '').split(/[^a-z
 export const horseKey = (s?: string | null) => (s || '').toLowerCase().replace(/\s*\(?\b(nz|usa|aus|us|im)\b\)?\s*$/, '').replace(/[^a-z0-9]/g, '');
 
 // The feed gives some names in capitals or as initials.
-const FULL: Record<string, string> = { 'g w dixon': 'Grant Dixon', 'g f j bond, s a bond': 'GJ Bond, Skye A Bond' };
+const FULL: Record<string, string> = { 'g w dixon': 'Grant Dixon', 'g f j bond, s a bond': 'GJ Bond, Skye A Bond', 'dylan egerton-gree': 'Dylan Egerton-Green' };
 export function personName(raw?: string | null): string {
   const s = (raw || '').trim();
   if (FULL[s.toLowerCase()]) return FULL[s.toLowerCase()];
@@ -74,18 +74,34 @@ async function officialResult(title: string, venue: string, date: string, tz: st
   return race ? readResult(await api(`/races/${(race as any).id}`)) : null;
 }
 
+/** The runners given a place (two in a dead heat), each once. */
+function placedAt(r: any, place: number): any[] {
+  const seen = new Map<string, any>();
+  for (const e of r?.entries || []) {
+    const k = horseKey(e.horse_name);
+    if (!e.scratched && Number(e.placing) === place && k && !(seen.get(k)?.latest_prices?.length)) seen.set(k, e);
+  }
+  return [...seen.values()];
+}
+
+/** Driver, trainer and breeding ("Sire & Dam") of 1st, 2nd and 3rd. In a dead heat the horses keep their order, split by " / ". */
+export function placegetters(r: any): { horse: string; driver: string; trainer: string; breeding: string }[] {
+  const plain = (s: unknown) => String(s || '').replace(/\s*\([a-z]{2,3}\)\s*$|\s+(?:usa|nz)\s*$/i, '').replace(/\bMc([a-z])/g, (_m, c: string) => `Mc${c.toUpperCase()}`).trim();
+  return [1, 2, 3].map((place) => {
+    const list = placedAt(r, place);
+    const each = (f: (e: any) => string) => { const all = list.map(f); return all.every(Boolean) ? all.join(' / ') : ''; };
+    return {
+      horse: list.map((e) => String(e.horse_name).trim()).join(' / '),
+      driver: each((e) => personName(e.driver_name)), trainer: each((e) => personName(e.trainer_name)),
+      breeding: each((e) => (plain(e.sire) && plain(e.dam) ? `${plain(e.sire)} & ${plain(e.dam)}` : '')),
+    };
+  });
+}
+
 export function readResult(r: any, now = Date.now()): Result | null {
   const startsAt = Date.parse(r?.start_time || '');
   if (!/^result/.test(r?.status || '') || !(startsAt + SETTLE < now)) return null;
-  const at = (place: number) => {
-    const seen = new Map<string, any>();
-    for (const e of r.entries || []) {
-      const k = horseKey(e.horse_name);
-      if (!e.scratched && Number(e.placing) === place && k && !(seen.get(k)?.latest_prices?.length)) seen.set(k, e);
-    }
-    return [...seen.values()];
-  };
-  const [first, second, third] = [at(1), at(2), at(3)];
+  const [first, second, third] = [placedAt(r, 1), placedAt(r, 2), placedAt(r, 3)];
   // A dead heat for first is for a person to write up. One for second has no third.
   if (first.length !== 1 || !second.length || (!third.length && second.length < 2)) return null;
   const w = first[0];
