@@ -72,6 +72,12 @@ export default {
         intlDescription: { id: 'hl.video.description', defaultMessage: 'Used by the story page' },
         components: { Input: async () => import('./VideoInput') },
       },
+      {
+        name: 'hl-archive', type: 'json', icon: Images,
+        intlLabel: { id: 'hl.archive.label', defaultMessage: 'Photo archive (story page)' },
+        intlDescription: { id: 'hl.archive.description', defaultMessage: 'Used by the story page' },
+        components: { Input: async () => import('./ArchiveInput') },
+      },
     ] as never);
     // Story editor: "Code" button first in the toolbar (./ckeditor).
     configureEditor();

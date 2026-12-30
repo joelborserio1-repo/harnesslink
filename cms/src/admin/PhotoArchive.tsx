@@ -27,9 +27,9 @@ export type { Photo };
 
 // compact: the narrow version for a story's side panel. actions: extra buttons
 // for the opened photo (e.g. "Make lead photo").
-export function PhotoSearch({ compact, actions }: { compact?: boolean; actions?: (p: Photo) => React.ReactNode }) {
+export function PhotoSearch({ compact, pageSize, actions }: { compact?: boolean; pageSize?: number; actions?: (p: Photo) => React.ReactNode }) {
   const { get } = useFetchClient();
-  const size = compact ? 12 : 30;
+  const size = pageSize ?? (compact ? 12 : 30);
   const [q, setQ] = useState('');
   const [page, setPage] = useState(1);
   const [res, setRes] = useState<Result | null>(null);

@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Box, Button, Flex, TextInput, Typography } from '@strapi/design-system';
 import { useFetchClient, useForm, useNotification } from '@strapi/strapi/admin';
-import { PhotoSearch, type Photo } from './PhotoArchive';
+import type { Photo } from './PhotoArchive';
 import { AMBER } from './simple-story';
 
-// "Photos" in a story's side panel: find a photo in the archive (every photo
-// from the old site, src/photos.ts) or upload a new one, then make it the lead
-// photo or put it in the story where the cursor is — without leaving the story.
+// "Photos" in a story's side panel: where photos go and how big, the photos that
+// came by email, and upload. The archive (every photo from the old site,
+// src/photos.ts) is on the page itself, under the story (./ArchiveInput).
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -75,18 +75,15 @@ type EmailPhoto = { id: number; url: string; width?: number; height?: number; ca
 
 type Uploaded = { id: number; url: string; width?: number; height?: number; alternativeText?: string; caption?: string };
 
-function Photos() {
-  const { get, post } = useFetchClient();
-  const { toggleNotification } = useNotification();
-  const values = useForm('PhotosPanel', (s: any) => s.values) as Record<string, any>;
-  const onChange = useForm('PhotosPanel', (s: any) => s.onChange) as (name: string, value: unknown) => void;
-  const [caption, setCaption] = useState('');
-  const [place, setPlace] = useState<Place>('above');
-  const [size, setSize] = useState<Size>('full');
-  const [uploading, setUploading] = useState(false);
-  const [uploaded, setUploaded] = useState<Uploaded | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
+// Where and how big the next photo goes, as chosen in the panel. The photo
+// archive under the story (./ArchiveInput) follows it too.
+const next: { place: Place; size: Size } = { place: 'above', size: 'full' };
 
+export function usePhotoActions() {
+  const { get } = useFetchClient();
+  const { toggleNotification } = useNotification();
+  const values = useForm('PhotoActions', (s: any) => s.values) as Record<string, any>;
+  const onChange = useForm('PhotoActions', (s: any) => s.onChange) as (name: string, value: unknown) => void;
   const ok = (message: string) => toggleNotification({ type: 'success', message });
 
   // Puts the photo where the writer chose, next to the paragraph the cursor is in.
@@ -103,14 +100,61 @@ function Photos() {
       const photo = editor.data.toModel(editor.data.processor.toView(html)).getChild(0);
       const block = currentBlock(editor);
       if (!photo || !block) return;
-      if (STYLE[place]) writer.setAttribute('imageStyle', STYLE[place], photo);
-      if (WIDTH[size]) writer.setAttribute('resizedWidth', WIDTH[size], photo);
-      writer.insert(photo, block, place === 'below' ? 'after' : 'before');
+      if (STYLE[next.place]) writer.setAttribute('imageStyle', STYLE[next.place], photo);
+      if (WIDTH[next.size]) writer.setAttribute('resizedWidth', WIDTH[next.size], photo);
+      writer.insert(photo, block, next.place === 'below' ? 'after' : 'before');
       writer.setSelection(photo, 'on');
     });
     editor.editing.view.scrollToTheSelection();
-    ok(`Photo added ${WHERE[place]}`);
+    ok(`Photo added ${WHERE[next.place]}`);
   };
+
+  const leadFromArchive = async (p: Photo) => {
+    // A photo uploaded in the newsroom is a media-library file: use it as is.
+    if (p.fileId) {
+      try {
+        const { data } = await get<Uploaded>(`/upload/files/${p.fileId}`);
+        onChange('featuredImage', data);
+        ok('Lead photo set — save the story to keep it');
+      } catch {
+        toggleNotification({ type: 'danger', message: 'Could not load that photo' });
+      }
+      return;
+    }
+    onChange('legacyImage', {
+      ...(values.legacyImage?.id ? { id: values.legacyImage.id } : {}),
+      url: p.url,
+      width: p.width,
+      height: p.height,
+      alt: p.alt || p.caption || p.title,
+      caption: p.caption || null,
+      credit: null,
+      legacyWpId: p.id,
+    });
+    // An uploaded lead photo would take precedence on the site.
+    if (values.featuredImage) onChange('featuredImage', null);
+    ok('Lead photo set — save the story to keep it');
+  };
+
+  return { insert, leadFromArchive };
+}
+
+function Photos() {
+  const { get, post } = useFetchClient();
+  const { toggleNotification } = useNotification();
+  const values = useForm('PhotosPanel', (s: any) => s.values) as Record<string, any>;
+  const onChange = useForm('PhotosPanel', (s: any) => s.onChange) as (name: string, value: unknown) => void;
+  const [caption, setCaption] = useState('');
+  const [place, setPlace] = useState<Place>('above');
+  const [size, setSize] = useState<Size>('full');
+  const [uploading, setUploading] = useState(false);
+  const [uploaded, setUploaded] = useState<Uploaded | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const { insert } = usePhotoActions();
+  next.place = place;
+  next.size = size;
+
+  const ok = (message: string) => toggleNotification({ type: 'success', message });
 
   // With a photo in the story clicked, the same choices change that photo.
   const choose = (nextPlace: Place, nextSize: Size) => {
@@ -160,33 +204,6 @@ function Photos() {
       editor?.model.document.off('change', read);
     };
   }, []);
-
-  const leadFromArchive = async (p: Photo) => {
-    // A photo uploaded in the newsroom is a media-library file: use it as is.
-    if (p.fileId) {
-      try {
-        const { data } = await get<Uploaded>(`/upload/files/${p.fileId}`);
-        onChange('featuredImage', data);
-        ok('Lead photo set — save the story to keep it');
-      } catch {
-        toggleNotification({ type: 'danger', message: 'Could not load that photo' });
-      }
-      return;
-    }
-    onChange('legacyImage', {
-      ...(values.legacyImage?.id ? { id: values.legacyImage.id } : {}),
-      url: p.url,
-      width: p.width,
-      height: p.height,
-      alt: p.alt || p.caption || p.title,
-      caption: p.caption || null,
-      credit: null,
-      legacyWpId: p.id,
-    });
-    // An uploaded lead photo would take precedence on the site.
-    if (values.featuredImage) onChange('featuredImage', null);
-    ok('Lead photo set — save the story to keep it');
-  };
 
   const upload = async (file: File) => {
     setUploading(true);
@@ -350,24 +367,9 @@ function Photos() {
         </Flex>
       </Box>
 
-      <Box>
-        <Typography variant="sigma" textColor="neutral600">
-          Or find one in the archive
-        </Typography>
-        <Box paddingTop={1}>
-          <PhotoSearch
-            compact
-            actions={(p) => (
-              <>
-                <Button onClick={() => leadFromArchive(p)}>Make lead photo</Button>
-                <Button variant="secondary" onClick={() => insert({ url: p.url, alt: p.alt || p.caption || p.title, caption: p.caption, width: p.width, height: p.height })}>
-                  Insert in story
-                </Button>
-              </>
-            )}
-          />
-        </Box>
-      </Box>
+      <Button variant="tertiary" onClick={() => document.querySelector('[data-hl-archive]')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+        Find one in the photo archive
+      </Button>
     </Flex>
   );
 }

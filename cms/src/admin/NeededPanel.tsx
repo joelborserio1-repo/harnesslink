@@ -59,7 +59,7 @@ function Needed({ savedAuthors, simple, draft }: { savedAuthors: number; simple:
 
   // A field that stopped the save must not be out of sight.
   useEffect(() => {
-    if (errors.split(' ').some((e) => e && !['title', 'slug', 'bodyHtml', 'authors'].includes(e))) setMoreOptions(true);
+    if (errors.split(' ').some((e) => e && !['title', 'slug', 'bodyHtml', 'authors', 'tags'].includes(e))) setMoreOptions(true);
   }, [errors]);
 
   return (
@@ -96,7 +96,7 @@ function Needed({ savedAuthors, simple, draft }: { savedAuthors: number; simple:
       </Button>
       {!on && (
         <Typography variant="pi" textColor="neutral600">
-          Subheading, video, poll, tags, dates, search and social are under More options.
+          Subheading, video, poll, dates, search and social are under More options.
         </Typography>
       )}
     </Flex>

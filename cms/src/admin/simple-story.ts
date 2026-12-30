@@ -1,5 +1,5 @@
 // The simple story page. A writer sees what a basic story needs (headline,
-// web address, author, section, story, slider switch); everything else sits
+// web address, author, section, story, photo archive, tags, slider switch); everything else sits
 // behind "More options" in the side panel (./NeededPanel). What the story still
 // needs is coloured amber until it is there.
 //
@@ -13,6 +13,8 @@ const BASIC: [name: string, size: number][][] = [
   [['slug', 12]],
   [['authors', 6], ['primaryCategory', 6]],
   [['bodyHtml', 12]],
+  [['archive', 12]],
+  [['tags', 12]],
   [['mainSlider', 6], ['sliderUntil', 6]],
 ];
 
@@ -31,11 +33,15 @@ const WORDS: Record<string, { label?: string; hint?: string }> = {
 const OWN_BOX: Record<string, string> = { tags: 'global::hl-tags', embed: 'global::hl-video' };
 const ours = (f: any) => (f && (OWN_BOX[f.name] || WORDS[f.name]) ? { ...f, ...WORDS[f.name], ...(OWN_BOX[f.name] ? { attribute: { ...f.attribute, customField: OWN_BOX[f.name] } } : {}) } : f);
 
+// The photo archive is not a field of its own: it borrows the archive lead photo's
+// (legacyImage), which it can fill, so whoever may edit that sees it.
+const archiveBox = (f: any) => f && { ...f, attribute: { ...f.attribute, customField: 'global::hl-archive' } };
+
 /** Edit-view hook: the basic fields as the first box, the rest as the second. */
 export function simpleLayout(args: any) {
   const panels: any[][][] = args?.layout?.layout ?? [];
   const fields = panels.flat(2);
-  const find = (name: string) => fields.find((f) => f?.name === name);
+  const find = (name: string) => (name === 'archive' ? archiveBox(fields.find((f) => f?.name === 'legacyImage')) : ours(fields.find((f) => f?.name === name)));
   if (!['title', 'bodyHtml', 'mainSlider', 'authors'].every(find)) return args; // not a story
   const names = new Set(BASIC.flat().map(([n]) => n));
   const basic = BASIC.map((row) => row.flatMap(([n, size]) => (find(n) ? [{ ...find(n), ...WORDS[n], size }] : []))).filter((r) => r.length);
