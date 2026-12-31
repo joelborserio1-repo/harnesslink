@@ -54,6 +54,7 @@ How important is it (importance)
 - major: Group/Grade 1 races and championships, features worth $100,000 or more, records, deaths or retirements of notable horses or people, big industry news (rules, integrity rulings, track openings or closures, major sales).
 - standard: Group/Grade 2-3 and stakes races, previews and reviews of good horses, interesting human-interest features, notable results at major tracks.
 - minor: overnight, conditioned, claiming or small-purse races, weekly results at small tracks, routine entries and fields without a feature race, carryovers and jackpots, routine announcements and short notes.
+- Our regular contributors' own columns, such as Trent Orwin's "Australian Analyst" best bets, are always at least standard, whatever the races: they are dated and can't wait for the wrap.
 - Give a one-line importance_reason.
 - Always write roundup_html: the story in two or three sentences as one <p>, keeping the key names, race, track, time and prize money, for use in a daily roundup.
 

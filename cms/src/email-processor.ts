@@ -581,7 +581,11 @@ export async function processEmail(strapi: Core.Strapi, id: number) {
       err instanceof Anthropic.RateLimitError ||
       err instanceof Anthropic.InternalServerError ||
       err instanceof Anthropic.APIConnectionError;
-    if (retryable && row.attempts < MAX_ATTEMPTS) {
+    if (/credit balance is too low/i.test(message)) {
+      // Out of Anthropic credit: the email waits, and is drafted within 5 minutes of a top-up.
+      await db('hl_email_intake').where({ id }).update({ status: 'received', attempts: row.attempts - 1, note: 'Waiting: the Anthropic credit has run out' });
+      strapi.log.warn(`[email-intake] #${id} waiting: the Anthropic credit has run out`);
+    } else if (retryable && row.attempts < MAX_ATTEMPTS) {
       await db('hl_email_intake').where({ id }).update({ status: 'received', note: `Will retry: ${message}` });
       strapi.log.warn(`[email-intake] #${id} will retry: ${message}`);
     } else {
