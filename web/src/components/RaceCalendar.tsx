@@ -30,8 +30,8 @@ import {
 // 1st, 2nd and 3rd with age, breeding, trainer, driver and odds, and related news. The pop-ups are
 // the browser's own (the popover attribute), so there is still no JavaScript.
 // They sit once at the end of the page because the month grid and the phone
-// agenda are both in the HTML. The list view and Latest results
-// show everything in place.
+// agenda are both in the HTML. The list view shows
+// everything in place; Latest results opens each race with the browser's own <details>.
 
 const PER_PAGE = 60;
 const PER_CELL = 4;
@@ -434,14 +434,23 @@ export default async function RaceCalendar({ scope, searchParams }: { scope: Sco
               <h2 id="latest" className="flex items-center gap-2 font-display text-[24px] font-bold uppercase text-navy"><Icon name="list" size={22} />Latest results</h2>
               <Link href={`${meta.path}?display=list&view=results`} className="text-[14px] font-bold text-blue hover:underline">All results</Link>
             </div>
-            <ol className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-2 md:overflow-visible md:px-0 lg:grid-cols-4">
+            <ol className="grid items-start gap-3 md:grid-cols-2 lg:grid-cols-4">
               {latest.map((r, i) => (
-                <li key={`${r.date}-${r.race}-${i}`} className="flex w-[80%] shrink-0 snap-start flex-col rounded-[14px] border border-line bg-white p-4 md:w-auto">
-                  <span className="text-[13px] text-[#5B6B85]">{formatRaceDate(r.date)} · {r.track}</span>
-                  <span className="mb-1 mt-1 flex items-start gap-1.5"><Grade grade={r.grade} /><Name r={r} className="text-[16px] font-bold leading-snug text-ink" /></span>
-                  {r.klass && <span className="text-[13px] text-[#5B6B85]">{r.klass}</span>}
-                  <Placings r={r} />
-                  <ResultDetails r={r} />
+                <li key={`${r.date}-${r.race}-${i}`} className="rounded-[14px] border border-line bg-white">
+                  <details className="group">
+                    <summary className="flex cursor-pointer list-none md:min-h-[100px] items-center justify-between gap-3 rounded-[14px] p-4 hover:[&_.race]:text-blue focus-visible:outline-2 focus-visible:outline-navy [&::-webkit-details-marker]:hidden">
+                      <span className="min-w-0">
+                        <span className="block text-[13px] text-[#5B6B85]">{formatRaceDate(r.date)} · {r.track}</span>
+                        <span className="mt-1 flex items-start gap-1.5"><Grade grade={r.grade} /><span className="race text-[16px] font-bold leading-snug text-ink">{r.race}</span></span>
+                      </span>
+                      <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-navy transition-transform group-open:rotate-180"><path d="m6 9 6 6 6-6" /></svg>
+                    </summary>
+                    <div className="border-t border-line px-4 pb-4">
+                      {r.klass && <p className="pt-3 text-[13px] text-[#5B6B85]">{r.klass}</p>}
+                      <Placings r={r} />
+                      <ResultDetails r={r} />
+                    </div>
+                  </details>
                 </li>
               ))}
             </ol>
