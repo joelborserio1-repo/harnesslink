@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { CATEGORIES, HOUSE_STYLE } from './house-style';
 import { absoluteUrl, searchPhotos } from './photos';
+import { contributorTitle } from './contributors';
 
 // Emailed stories, step 2: a stored email (hl_email_intake, src/email-intake.ts)
 // becomes a draft story.
@@ -555,6 +556,12 @@ export async function processEmail(strapi: Core.Strapi, id: number) {
 
     const photos = mail.attachments.filter(isPhoto);
     const result = await format(mail, photos);
+    // A regular contributor's column: always a story of its own, under the title they gave it.
+    const ownTitle = contributorTitle(mail.subject, `From: ${mail.from?.text || ''}\n${mail.text || ''}`);
+    if (ownTitle) {
+      Object.assign(result, { is_story: true, title: ownTitle });
+      if (result.importance === 'minor') Object.assign(result, { importance: 'standard', importance_reason: 'Regular contributor' });
+    }
     if (!result.is_story) return await finish(strapi, id, 'skipped', result.skip_reason || 'Not a story');
 
     // Minor news waits for Wednesday's Weekly Wrap instead of its own draft.
