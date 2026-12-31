@@ -1,6 +1,7 @@
 import type { Core } from '@strapi/strapi';
 import { api } from '../race-analysis';
-import { findStory, horseKey, placegetters, readResult, venueKey } from '../feature-results';
+import { findStory, readResult, venueKey } from '../feature-results';
+import { ageSexOf, horseKey, marginsOf, placegetters, sameHorse } from '../placings';
 import { matchCard, sameName, withLastWinners } from './match';
 import seedRows from './australia.json';
 
@@ -12,7 +13,7 @@ import seedRows from './australia.json';
 //    newsroom are never put back.
 //  - Every 30 minutes (cron-tasks.ts) races due are looked up in the racing API:
 //    an hour after the start, 1st, 2nd and 3rd go in by themselves, each with
-//    trainer, driver and breeding, and the winner's mile rate, odds and replay. ./match.ts decides which race it is.
+//    age and sex, breeding, trainer, driver and odds, and the margins, mile rate and replay. ./match.ts decides which race it is.
 //  - An entry with a winner typed in is left alone. One we can't be sure of stays
 //    blank: type the result, or the Race ID and the rest is filled in.
 //  - "Write the result story" on an entry starts a draft (src/story-builder.ts);
@@ -87,32 +88,64 @@ async function fromRacePages(strapi: Core.Strapi, today: string) {
   return filled;
 }
 
-// Added 31 Dec 2026, beside the winner's driver and trainer.
-const DETAILS = ['breeding', 'secondDriver', 'secondTrainer', 'secondBreeding', 'thirdDriver', 'thirdTrainer', 'thirdBreeding'];
+// Added 31 Dec 2026, beside the winner's driver, trainer and odds.
+const DETAILS = ['ageSex', 'breeding', 'secondDriver', 'secondTrainer', 'secondBreeding', 'secondAgeSex', 'secondOdds', 'thirdDriver', 'thirdTrainer', 'thirdBreeding', 'thirdAgeSex', 'thirdOdds', 'margins'];
+const PAUSE = 300;
+const pause = () => new Promise((ok) => setTimeout(ok, PAUSE));
 
-/** Trainer, driver and breeding still blank on a result, for each place where the horse is the one we show. */
-function missingDetails(r: any, raw: any): Record<string, string> {
-  const [a, b, c] = placegetters(raw);
-  const all: [string, string, string][] = [
-    ...(['driver', 'trainer', 'breeding'] as const).map((k): [string, string, string] => [k, r.winner, horseKey(a.horse) === horseKey(r.winner) ? a[k] : '']),
-    ...(['Driver', 'Trainer', 'Breeding'] as const).flatMap((k): [string, string, string][] => {
-      const f = k.toLowerCase() as 'driver' | 'trainer' | 'breeding';
-      return [[`second${k}`, r.second, horseKey(b.horse) === horseKey(r.second) ? b[f] : ''], [`third${k}`, r.third, horseKey(c.horse) === horseKey(r.third) ? c[f] : '']];
-    }),
-  ];
-  return Object.fromEntries(all.filter(([k, horse, v]) => horse && v && !r[k]).map(([k, , v]) => [k, v]));
+/**
+ * Age and sex, from the horse's own record. Horses known only from TAB have no
+ * foaling date, so another record of the same name and dam is tried, then the
+ * race's own age when it is for one age only. Placegetters only, one at a time.
+ */
+async function ageAndSex(runner: { id: number; name: string; dam: string }, r: any): Promise<string> {
+  const raceAge = Number(/^(\d)YO$/i.exec(r.age || '')?.[1]) || null;
+  if (!runner.id) return '';
+  await pause();
+  const own = await api(`/horses/${runner.id}`);
+  if (!own.foal_date && runner.dam) {
+    await pause();
+    const found = await api(`/search?q=${encodeURIComponent(runner.name)}`);
+    const twins = (found?.horses || []).filter((h: any) => h.id !== runner.id && sameHorse(h.name, runner.name) && horseKey(h.dam) === horseKey(runner.dam));
+    for (const t of twins.slice(0, 2)) {
+      await pause();
+      const h = await api(`/horses/${t.id}`);
+      if (h.foal_date) return ageSexOf({ sex: own.sex || h.sex, foal_date: h.foal_date }, r.date, raceAge);
+    }
+  }
+  return ageSexOf(own, r.date, raceAge);
 }
 
-/** Once: trainer, driver and breeding for results that were in before we kept them. One race at a time. */
+/** What is still blank on a result, for each place where the horse is the one we show. */
+async function missingDetails(r: any, raw: any): Promise<Record<string, string>> {
+  const out: Record<string, string> = {};
+  const got = placegetters(raw);
+  const shown = [r.winner, r.second, r.third];
+  const same = got.map((p, i) => sameHorse(shown[i], p.horse));
+  const put = (field: string, v: string) => { if (v && !r[field]) out[field] = v; };
+  for (const [i, p] of got.entries()) {
+    if (!same[i]) continue;
+    const name = (k: string) => (i ? `${['', 'second', 'third'][i]}${k[0].toUpperCase()}${k.slice(1)}` : k);
+    for (const k of ['driver', 'trainer', 'breeding', 'odds'] as const) put(name(k), p[k]);
+    if (r[name('ageSex')]) continue;
+    const each: string[] = [];
+    for (const h of p.runners) each.push(await ageAndSex(h, r));
+    if (each.every(Boolean)) put(name('ageSex'), each.join(' / '));
+  }
+  if (same.every((ok, i) => ok || (i === 2 && !shown[2] && !got[2].horse))) put('margins', marginsOf(raw));
+  return out;
+}
+
+/** Once: these details for results that were in before we kept them. One race at a time. */
 async function fillPastDetails(strapi: Core.Strapi) {
-  if (!process.env.HARNESSLINK_API_KEY || (await store(strapi).get({ key: 'race_calendar_details' }))) return;
-  const rows: any[] = await strapi.db.query(FEATURE_RACE).findMany({ where: { winner: { $notNull: true }, raceId: { $notNull: true }, breeding: { $null: true } } });
+  if (!process.env.HARNESSLINK_API_KEY || (await store(strapi).get({ key: 'race_calendar_details_2' }))) return;
+  const rows: any[] = await strapi.db.query(FEATURE_RACE).findMany({ where: { winner: { $notNull: true }, raceId: { $notNull: true }, ageSex: { $null: true } } });
   let filled = 0;
   let failures = 0;
   for (const r of rows) {
     if (failures >= 3) break;
     try {
-      const data = missingDetails(r, await api(`/races/${r.raceId}`));
+      const data = await missingDetails(r, await api(`/races/${r.raceId}`));
       if (Object.keys(data).length) {
         await strapi.documents(FEATURE_RACE as any).update({ documentId: r.documentId, data } as any);
         filled++;
@@ -120,10 +153,10 @@ async function fillPastDetails(strapi: Core.Strapi) {
     } catch (e) {
       if ((e as any).status !== 404) failures++;
     }
-    await new Promise((ok) => setTimeout(ok, 500));
+    await pause();
   }
-  if (!failures && (filled || !rows.length)) await store(strapi).set({ key: 'race_calendar_details', value: true });
-  strapi.log.info(`[race-calendar] trainer, driver and breeding: ${filled} past results filled in${failures ? ' (the racing API was not answering: tried again at the next start)' : ''}`);
+  if (!failures && (filled || !rows.length)) await store(strapi).set({ key: 'race_calendar_details_2', value: true });
+  strapi.log.info(`[race-calendar] age, sex, odds and margins: ${filled} past results filled in${failures ? ' (the racing API was not answering: tried again at the next start)' : ''}`);
 }
 
 const PUBLIC = ['race', 'date', 'track', 'state', 'country', 'raceClass', 'age', 'sex', 'gait', 'grade', 'stakes', 'stakesNote', 'distance', 'summary', 'winner', 'second', 'third', 'driver', 'trainer', ...DETAILS, 'mileRate', 'odds', 'replayUrl', 'storyUrl', 'raceId'];
@@ -149,17 +182,17 @@ export async function grantRaceCalendar(strapi: Core.Strapi) {
     await strapi.db.query('admin::permission').create({ data: { action, actionParameters: {}, subject: FEATURE_RACE, properties: what === 'delete' ? {} : { fields }, conditions: [], role: role.id } });
   }
   await store(strapi).set({ key: 'race_calendar_granted', value: true });
-  await store(strapi).set({ key: 'race_calendar_granted_details', value: true });
+  await store(strapi).set({ key: 'race_calendar_granted_details_2', value: true });
 }
 
 /** The boxes added later, for editors who already had the calendar. Once. */
 async function grantDetails(strapi: Core.Strapi) {
-  if (await store(strapi).get({ key: 'race_calendar_granted_details' })) return;
+  if (await store(strapi).get({ key: 'race_calendar_granted_details_2' })) return;
   const role = await strapi.db.query('admin::role').findOne({ where: { code: 'strapi-editor' } });
   if (!role) return;
   for (const p of await strapi.db.query('admin::permission').findMany({ where: { subject: FEATURE_RACE, role: role.id } }))
     if (p.properties?.fields?.includes('trainer')) await strapi.db.query('admin::permission').update({ where: { id: p.id }, data: { properties: { ...p.properties, fields: [...new Set([...p.properties.fields, ...DETAILS])] } } });
-  await store(strapi).set({ key: 'race_calendar_granted_details', value: true });
+  await store(strapi).set({ key: 'race_calendar_granted_details_2', value: true });
 }
 
 // ---------- results ----------
@@ -232,10 +265,20 @@ export async function fillCalendarResults(strapi: Core.Strapi, { days = 0, now =
       if (raw && !r.raceStart && raw.start_time) await save(r, { raceStart: raw.start_time });
       const res = raw && readResult(raw, now.getTime());
       if (!res) continue;
-      const [, b, c] = placegetters(raw);
-      await save(r, { ...missingDetails({ winner: res.winner, second: b.horse, third: c.horse }, raw), winner: res.winner, second: res.second, third: res.third, driver: res.driver, trainer: res.trainer, mileRate: res.mileRate, odds: res.odds, replayUrl: res.replayUrl || null, resultSource: 'automatic' });
+      // The result goes in even if a horse's record can't be read; the rest is tried again below.
+      const details = await missingDetails({ ...r, winner: res.winner, second: res.second, third: res.third }, raw).catch(() => ({}));
+      await save(r, { ...details, winner: res.winner, second: res.second, third: res.third, driver: res.driver, trainer: res.trainer, mileRate: res.mileRate, odds: res.odds, replayUrl: res.replayUrl || null, resultSource: 'automatic' });
       filled++;
       strapi.log.info(`[race-calendar] ${r.date} ${r.race}: ${res.winner}, ${res.second}, ${res.third}`);
+    }
+
+    // Once a day: details that weren't there yet for the last few days' results.
+    if (daily) {
+      for (const r of rows.filter((x) => x.winner && x.raceId && x.date >= addDays(today, -3) && (!x.ageSex || !x.secondAgeSex || !x.thirdAgeSex || !x.margins))) {
+        const raw = await ask(`/races/${r.raceId}`);
+        const more = raw ? await missingDetails(r, raw).catch(() => ({})) : {};
+        if (Object.keys(more).length) await save(r, more);
+      }
     }
 
     // 3. Our report, once it is published.

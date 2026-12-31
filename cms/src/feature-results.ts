@@ -1,4 +1,5 @@
 import type { Core } from '@strapi/strapi';
+import { horseKey, oddsOf, personName, placedAt } from './placings';
 import { api } from './race-analysis';
 
 // Feature race pages fill themselves in after the race. Every 30 minutes
@@ -28,17 +29,7 @@ type Field = 'driver' | 'trainer' | 'prizeMoney' | 'slotHolder' | 'barrier' | 'o
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const words = (s: string) => s.toLowerCase().replace(/['’]/g, '').split(/[^a-z0-9]+/).filter(Boolean);
-/** "Minstrel NZ", "Dynamite Dan" and "Dynamitedan" compare equal to themselves without spaces or country. */
-export const horseKey = (s?: string | null) => (s || '').toLowerCase().replace(/\s*\(?\b(nz|usa|aus|us|im)\b\)?\s*$/, '').replace(/[^a-z0-9]/g, '');
 
-// The feed gives some names in capitals or as initials.
-const FULL: Record<string, string> = { 'g w dixon': 'Grant Dixon', 'g f j bond, s a bond': 'GJ Bond, Skye A Bond', 'dylan egerton-gree': 'Dylan Egerton-Green' };
-export function personName(raw?: string | null): string {
-  const s = (raw || '').trim();
-  if (FULL[s.toLowerCase()]) return FULL[s.toLowerCase()];
-  if (!s || s !== s.toUpperCase()) return s.replace(/\bMc([a-z])/g, (_m, c: string) => `Mc${c.toUpperCase()}`);
-  return s.toLowerCase().replace(/(^|[\s'’&,-])([a-z])/g, (_m, a: string, b: string) => a + b.toUpperCase()).replace(/\bMc([a-z])/g, (_m, c: string) => `Mc${c.toUpperCase()}`);
-}
 /** Seconds ("118.7") as a clock ("1:58.7"). */
 export const clock = (v: unknown) => {
   const n = Number(v);
@@ -74,30 +65,6 @@ async function officialResult(title: string, venue: string, date: string, tz: st
   return race ? readResult(await api(`/races/${(race as any).id}`)) : null;
 }
 
-/** The runners given a place (two in a dead heat), each once. */
-function placedAt(r: any, place: number): any[] {
-  const seen = new Map<string, any>();
-  for (const e of r?.entries || []) {
-    const k = horseKey(e.horse_name);
-    if (!e.scratched && Number(e.placing) === place && k && !(seen.get(k)?.latest_prices?.length)) seen.set(k, e);
-  }
-  return [...seen.values()];
-}
-
-/** Driver, trainer and breeding ("Sire & Dam") of 1st, 2nd and 3rd. In a dead heat the horses keep their order, split by " / ". */
-export function placegetters(r: any): { horse: string; driver: string; trainer: string; breeding: string }[] {
-  const plain = (s: unknown) => String(s || '').replace(/\s*\([a-z]{2,3}\)\s*$|\s+(?:usa|nz)\s*$/i, '').replace(/\bMc([a-z])/g, (_m, c: string) => `Mc${c.toUpperCase()}`).trim();
-  return [1, 2, 3].map((place) => {
-    const list = placedAt(r, place);
-    const each = (f: (e: any) => string) => { const all = list.map(f); return all.every(Boolean) ? all.join(' / ') : ''; };
-    return {
-      horse: list.map((e) => String(e.horse_name).trim()).join(' / '),
-      driver: each((e) => personName(e.driver_name)), trainer: each((e) => personName(e.trainer_name)),
-      breeding: each((e) => (plain(e.sire) && plain(e.dam) ? `${plain(e.sire)} & ${plain(e.dam)}` : '')),
-    };
-  });
-}
-
 export function readResult(r: any, now = Date.now()): Result | null {
   const startsAt = Date.parse(r?.start_time || '');
   if (!/^result/.test(r?.status || '') || !(startsAt + SETTLE < now)) return null;
@@ -105,12 +72,10 @@ export function readResult(r: any, now = Date.now()): Result | null {
   // A dead heat for first is for a person to write up. One for second has no third.
   if (first.length !== 1 || !second.length || (!third.length && second.length < 2)) return null;
   const w = first[0];
-  const price = (t: string) => Number((w.latest_prices || []).find((p: any) => p.market_type === t)?.price);
-  const odds = [price('win'), price('tote_win')].find((n) => Number.isFinite(n) && n > 1.01);
   const names = (list: any[]) => list.map((e) => String(e.horse_name).trim()).join(' / ');
   return {
     winner: names(first), driver: personName(w.driver_name), trainer: personName(w.trainer_name),
-    barrier: String(w.barrier || '').replace(/^Fr(?=\d)/, ''), odds: odds ? `$${odds.toFixed(2)}` : '',
+    barrier: String(w.barrier || '').replace(/^Fr(?=\d)/, ''), odds: oddsOf(w),
     time: clock(r.win_time), mileRate: clock(r.mile_rate), second: names(second), third: names(third),
     replayUrl: /^https:\/\//.test(r.replay_video || '') ? r.replay_video : '', startsAt,
   };

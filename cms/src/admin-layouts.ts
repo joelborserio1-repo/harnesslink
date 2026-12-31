@@ -19,7 +19,7 @@ type Layout = {
   fields: Record<string, FieldMeta>;
 };
 
-export const LAYOUT_VERSION = '2026-12-31.1';
+export const LAYOUT_VERSION = '2026-12-31.2';
 
 const SEO_HELP = 'Search and social-media title/description. Leave blank to use the headline and standfirst.';
 
@@ -368,10 +368,13 @@ export const LAYOUTS: Layout[] = [
       [['raceClass', 4], ['gait', 4], ['distance', 4]],
       [['stakes', 6], ['stakesNote', 6]],
       [['summary', 12]],
-      [['winner', 3], ['trainer', 3], ['driver', 3], ['breeding', 3]],
-      [['second', 3], ['secondTrainer', 3], ['secondDriver', 3], ['secondBreeding', 3]],
-      [['third', 3], ['thirdTrainer', 3], ['thirdDriver', 3], ['thirdBreeding', 3]],
-      [['mileRate', 6], ['odds', 6]],
+      [['winner', 6], ['ageSex', 3], ['odds', 3]],
+      [['trainer', 4], ['driver', 4], ['breeding', 4]],
+      [['second', 6], ['secondAgeSex', 3], ['secondOdds', 3]],
+      [['secondTrainer', 4], ['secondDriver', 4], ['secondBreeding', 4]],
+      [['third', 6], ['thirdAgeSex', 3], ['thirdOdds', 3]],
+      [['thirdTrainer', 4], ['thirdDriver', 4], ['thirdBreeding', 4]],
+      [['mileRate', 6], ['margins', 6]],
       [['storyUrl', 6], ['replayUrl', 6]],
       [['raceId', 4], ['raceStart', 4], ['resultSource', 4]],
       [['country', 4], ['age', 4], ['sex', 4]],
@@ -394,15 +397,21 @@ export const LAYOUTS: Layout[] = [
       third: { label: '3rd' },
       driver: { label: '1st: driver' },
       trainer: { label: '1st: trainer' },
+      ageSex: { label: '1st: age and sex', description: 'e.g. 4m, 5g, 3f, 3c, 6h' },
       breeding: { label: '1st: breeding', description: 'Sire & Dam' },
+      secondAgeSex: { label: '2nd: age and sex' },
+      secondOdds: { label: '2nd: odds' },
       secondDriver: { label: '2nd: driver' },
       secondTrainer: { label: '2nd: trainer' },
       secondBreeding: { label: '2nd: breeding' },
+      thirdAgeSex: { label: '3rd: age and sex' },
+      thirdOdds: { label: '3rd: odds' },
       thirdDriver: { label: '3rd: driver' },
       thirdTrainer: { label: '3rd: trainer' },
       thirdBreeding: { label: '3rd: breeding' },
       mileRate: { label: 'Mile rate' },
-      odds: { label: 'Winner’s odds' },
+      margins: { label: 'Margins', description: '1st to 2nd, then 2nd to 3rd, e.g. 7.9m x 16.5m' },
+      odds: { label: '1st: odds' },
       storyUrl: { label: 'Our report', description: 'Fills in when the report is published. e.g. /story-address/' },
       replayUrl: { label: 'Replay' },
       raceId: { label: 'Race ID', description: 'The number at the end of the race page address (/racing/race/4352/). Found automatically; type it if a result is not coming through.' },

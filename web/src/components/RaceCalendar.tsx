@@ -27,7 +27,7 @@ import {
 //
 // Once a race is run its winner shows with it (results come from the newsroom's
 // Race calendar, cms/src/race-calendar). Clicking a race opens a pop-up summary:
-// 1st, 2nd and 3rd with trainer, driver and breeding, and related news. The pop-ups are
+// 1st, 2nd and 3rd with age, breeding, trainer, driver and odds, and related news. The pop-ups are
 // the browser's own (the popover attribute), so there is still no JavaScript.
 // They sit once at the end of the page because the month grid and the phone
 // agenda are both in the HTML. The list view and Latest results
@@ -120,8 +120,8 @@ function Name({ r, className }: { r: Race; className: string }) {
   return href ? <Link href={href} prefetch={false} className={`${className} hover:text-blue hover:underline`}>{r.race}</Link> : <span className={className}>{r.race}</span>;
 }
 
-// 1st, 2nd and 3rd: the horse with its sire and dam under it, then who trained
-// and drove it. One under another, or side by side where there is room.
+// 1st, 2nd and 3rd: the horse and its odds, its age, sex, sire and dam under it,
+// then who trained and drove it. One under another, or side by side where there is room.
 function Placings({ r }: { r: Race }) {
   if (!r.result) return null;
   return (
@@ -134,8 +134,11 @@ function Placings({ r }: { r: Race }) {
             <li key={i} className="flex gap-3 py-3">
               <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-[12px] font-bold ${i === 0 ? "bg-navy text-white" : "bg-[#EEF1F6] text-navy"}`}>{PLACES[i]}</span>
               <div className="min-w-0 flex-1">
-                <p className={`leading-tight text-navy ${i === 0 ? "text-[18px] font-bold" : "text-[16px] font-semibold"}`}>{p.horse}</p>
-                {p.breeding && <p className="mt-0.5 text-[13px] leading-snug text-[#5B6B85]">{p.breeding}</p>}
+                <div className={`flex items-baseline justify-between gap-3 leading-tight text-navy ${i === 0 ? "text-[18px] font-bold" : "text-[16px] font-semibold"}`}>
+                  <p className="min-w-0">{p.horse}</p>
+                  {p.odds && <p className="relative shrink-0 font-bold tabular-nums"><span className="sr-only">Odds </span>{p.odds}</p>}
+                </div>
+                {(p.ageSex || p.breeding) && <p className="mt-0.5 text-[13px] leading-snug text-[#5B6B85]">{[p.ageSex, p.breeding].filter(Boolean).join(" ")}</p>}
                 {people.length > 0 && (
                   <dl className="mt-2 grid grid-cols-2 gap-x-3">
                     {people.map(([label, name]) => (
@@ -155,11 +158,11 @@ function Placings({ r }: { r: Race }) {
   );
 }
 
-// The winner's mile rate and odds, and where to read more.
+// The mile rate and margins, and where to read more.
 function ResultDetails({ r }: { r: Race }) {
   if (!r.result) return null;
-  const { mileRate, odds, storyUrl } = r.result;
-  const facts = [["Mile rate", mileRate], ["Winner’s odds", odds]].filter(([, v]) => v);
+  const { mileRate, margins, storyUrl } = r.result;
+  const facts = [["Mile rate", mileRate], ["Margins", margins]].filter(([, v]) => v);
   if (!facts.length && !storyUrl) return null;
   return (
     <div className="mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-line pt-3">

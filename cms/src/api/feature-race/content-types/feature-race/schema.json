@@ -83,6 +83,9 @@
     "trainer": {
       "type": "string"
     },
+    "ageSex": {
+      "type": "string"
+    },
     "breeding": {
       "type": "string"
     },
@@ -95,6 +98,12 @@
     "secondBreeding": {
       "type": "string"
     },
+    "secondAgeSex": {
+      "type": "string"
+    },
+    "secondOdds": {
+      "type": "string"
+    },
     "thirdDriver": {
       "type": "string"
     },
@@ -104,7 +113,16 @@
     "thirdBreeding": {
       "type": "string"
     },
+    "thirdAgeSex": {
+      "type": "string"
+    },
+    "thirdOdds": {
+      "type": "string"
+    },
     "mileRate": {
+      "type": "string"
+    },
+    "margins": {
       "type": "string"
     },
     "odds": {

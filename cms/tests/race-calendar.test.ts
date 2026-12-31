@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { matchCard, nameWords, sameName, withLastWinners } from '../src/race-calendar/match.ts';
+import { ageSexOf, marginsOf, placegetters, sameHorse } from '../src/placings.ts';
 
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
 
@@ -77,4 +78,37 @@ test('last year on a race still to run, and our race pages by name', () => {
   assert.ok(sameName(row('A. G Hunter Cup (Grand Circuit)', 'Open', 1), 'A G Hunter Cup'));
   assert.ok(!sameName(row('Cranbourne Trotters Cup', 'Open', 1, 'G1', 'Trot'), 'Cranbourne Gold Cup'));
   assert.ok(!sameName(row('Kilmore Pacing Cup', 'Open', 1), 'Cranbourne Gold Cup'));
+});
+
+test('age and sex as a race book has them', () => {
+  assert.equal(ageSexOf({ sex: 'Mare', foal_date: '2021-10-25' }, '2026-12-26'), '4m'); // Captains Mistress
+  assert.equal(ageSexOf({ sex: 'GELDING', foal_date: '2020-10-22' }, '2026-12-26'), '5g'); // Minos
+  assert.equal(ageSexOf({ sex: 'Horse', foal_date: '2018-11-05' }, '2026-12-05'), '7h'); // Leap To Fame
+  assert.equal(ageSexOf({ sex: 'Mare', foal_date: '2022-11-05' }, '2026-12-05'), '3f');
+  assert.equal(ageSexOf({ sex: 'Horse', foal_date: '2022-11-05' }, '2026-12-05'), '3c');
+  assert.equal(ageSexOf({ sex: 'Horse', foal_date: '2022-11-05' }, '2027-01-01'), '4h'); // a year older on 1 January
+  assert.equal(ageSexOf({ sex: 'Gelding', foal_date: null }, '2026-10-30', 3), '3g'); // a 3yo race
+  assert.equal(ageSexOf({ sex: 'Gelding', foal_date: null }, '2026-10-30'), '');
+  assert.equal(ageSexOf({ sex: null, foal_date: '2021-10-25' }, '2026-12-26'), '');
+});
+
+const run = (horse_name: string, placing: string, margin_lengths: string | null, price: string | null = '5.00') => ({ horse_id: 1, horse_name, placing, margin_lengths, latest_prices: price ? [{ market_type: 'win', price }] : [] });
+
+test('margins: to second, then second to third', () => {
+  assert.equal(marginsOf({ entries: [run('A', '1', null), run('B', '2', '7.90'), run('C', '3', '24.40')] }), '7.9m x 16.5m');
+  assert.equal(marginsOf({ entries: [run('A', '1', null), run('B', '2', null), run('C', '3', null)] }), '');
+  assert.equal(marginsOf({ entries: [run('A', '1', null), run('B', '2', '2.00'), run('C', '2', '2.00')] }), '2m');
+});
+
+test("another race's runner in the feed is not a dead heat; a real one is", () => {
+  const stray = placegetters({ entries: [run('Double Lou', '1', null), run('Forever Onthe Punt', '2', null, '3.90'), run('Wicked Confession', '2', '1.30', null), run('Heeza Malteeza', '3', null)] });
+  assert.deepEqual(stray.map((p) => [p.horse, p.odds]), [['Double Lou', '$5.00'], ['Forever Onthe Punt', '$3.90'], ['Heeza Malteeza', '$5.00']]);
+  assert.equal(placegetters({ entries: [run('A', '1', null), run('B', '2', '1'), run('C', '2', '1', '6.00')] })[1].odds, '$5.00 / $6.00');
+});
+
+test('a name the feed cuts short', () => {
+  assert.ok(sameHorse('Jacks Ultimate Fury', 'Jacks Ultimate Fur'));
+  assert.ok(sameHorse('Minstrel', 'Minstrel NZ'));
+  assert.ok(!sameHorse('Double Lou Two', 'Double Lou'));
+  assert.ok(!sameHorse('', ''));
 });

@@ -38,11 +38,13 @@ export type Race = {
   result: Result | null;
   last: { year: string; winner: string } | null; // last year's winner, for a race still to run
 };
-export type Placed = { horse: string; trainer: string; driver: string; breeding: string }; // breeding: "Sire & Dam"
-export type Result = { winner: string; placed: Placed[]; mileRate: string; odds: string; storyUrl: string };
+export type Placed = { horse: string; trainer: string; driver: string; ageSex: string; breeding: string; odds: string }; // ageSex: "4m"; breeding: "Sire x Dam"
+export type Result = { winner: string; placed: Placed[]; mileRate: string; margins: string; storyUrl: string };
 
 type Raw = Record<string, unknown>;
 const str = (v: unknown) => (v === null || v === undefined ? "" : String(v));
+
+const cross = (v: unknown) => str(v).replace(/ & /g, " x "); // the newsroom keeps "Sire & Dam"
 
 function normalise(raw: Raw, fallback: CountryCode): Race {
   const country = (str(raw.country) as CountryCode) || fallback;
@@ -69,11 +71,11 @@ function normalise(raw: Raw, fallback: CountryCode): Race {
       ? {
           winner: str(raw.winner),
           placed: [
-            { horse: str(raw.winner), trainer: str(raw.trainer), driver: str(raw.driver), breeding: str(raw.breeding) },
-            { horse: str(raw.second), trainer: str(raw.secondTrainer), driver: str(raw.secondDriver), breeding: str(raw.secondBreeding) },
-            { horse: str(raw.third), trainer: str(raw.thirdTrainer), driver: str(raw.thirdDriver), breeding: str(raw.thirdBreeding) },
+            { horse: str(raw.winner), trainer: str(raw.trainer), driver: str(raw.driver), ageSex: str(raw.ageSex), breeding: cross(raw.breeding), odds: str(raw.odds) },
+            { horse: str(raw.second), trainer: str(raw.secondTrainer), driver: str(raw.secondDriver), ageSex: str(raw.secondAgeSex), breeding: cross(raw.secondBreeding), odds: str(raw.secondOdds) },
+            { horse: str(raw.third), trainer: str(raw.thirdTrainer), driver: str(raw.thirdDriver), ageSex: str(raw.thirdAgeSex), breeding: cross(raw.thirdBreeding), odds: str(raw.thirdOdds) },
           ],
-          mileRate: str(raw.mileRate), odds: str(raw.odds),
+          mileRate: str(raw.mileRate), margins: str(raw.margins),
           storyUrl: /^(\/(?!\/)|https:\/\/)/.test(str(raw.storyUrl)) ? str(raw.storyUrl) : "",
         }
       : null,
@@ -165,7 +167,7 @@ export function applyFilters(rows: Race[], f: Filters, now: string): Race[] {
     if (f.gait && r.gait !== f.gait) return false;
     if (f.grade && r.grade !== f.grade) return false;
     if (f.month && !r.date.startsWith(f.month)) return false;
-    if (q && !`${r.race} ${r.track} ${r.klass} ${r.result ? Object.values(r.result).slice(0, 5).join(" ") : ""}`.toLowerCase().includes(q)) return false;
+    if (q && !`${r.race} ${r.track} ${r.klass} ${r.result ? r.result.placed.flatMap((p) => [p.horse, p.trainer, p.driver]).join(" ") : ""}`.toLowerCase().includes(q)) return false;
     return true;
   });
 }

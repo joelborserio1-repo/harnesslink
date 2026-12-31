@@ -1,6 +1,7 @@
 import type { Core } from '@strapi/strapi';
 import { api, normRace, type Entry, type Race } from '../race-analysis';
-import { clock, personName } from '../feature-results';
+import { clock } from '../feature-results';
+import { personName } from '../placings';
 import { FEATURE_RACE } from '.';
 
 // The start of a race report, from a race calendar entry with a result
