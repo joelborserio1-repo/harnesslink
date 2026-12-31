@@ -50,6 +50,7 @@ function Needed({ savedAuthors, simple, draft }: { savedAuthors: number; simple:
     return stillNeeded(v, authors).join(' ');
   }) as string;
   const errors = useForm('NeededPanel', (s: any) => Object.keys(s.errors || {}).join(' ')) as string;
+  const plain = useForm('NeededPanel', (s: any) => s.values.importFlags?.plain) as { reason: string; sender?: string; cover?: string; files?: { name: string; url: string }[] } | undefined;
   const needs = (missing ? missing.split(' ') : []) as Need[];
 
   useEffect(() => {
@@ -64,6 +65,17 @@ function Needed({ savedAuthors, simple, draft }: { savedAuthors: number; simple:
 
   return (
     <Flex direction="column" alignItems="stretch" gap={2} width="100%">
+      {draft && plain && (
+        <div style={{ background: AMBER.background, border: `1px solid ${AMBER.border}`, borderRadius: 4, padding: '10px 12px', fontSize: 13, lineHeight: 1.45, color: AMBER.text }}>
+          <strong>Plain draft.</strong> This came in by email{plain.sender ? ` from ${plain.sender}` : ''}, but {plain.reason}. The words are as sent: check the headline, author and section{plain.cover ? '' : ', and take out any covering note'}.
+          {plain.cover && <div style={{ marginTop: 6 }}>Their note: “{plain.cover}”</div>}
+          {plain.files?.map((f) => (
+            <div key={f.url} style={{ marginTop: 6 }}>
+              <a href={f.url} target="_blank" rel="noreferrer" style={{ color: '#00205E', textDecoration: 'underline', wordBreak: 'break-word' }}>Open {f.name}</a>
+            </div>
+          ))}
+        </div>
+      )}
       {simple && (
         <ul style={{ display: 'grid', gap: 4 }}>
           {ORDER.map((n) => {

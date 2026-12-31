@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { CATEGORIES, HOUSE_STYLE } from './house-style';
 import { absoluteUrl, searchPhotos } from './photos';
 import { contributorTitle } from './contributors';
+import { alertEmail, failureOf, isOutage, originalSender, PHOTOS_MISSING, plainBody, plainTitle, textToHtml, type Failure } from './plain-draft';
 
 // Emailed stories, step 2: a stored email (hl_email_intake, src/email-intake.ts)
 // becomes a draft story.
@@ -20,9 +21,13 @@ import { contributorTitle } from './contributors';
 //   3. Every photo goes into the media library. The best is the lead photo, others go
 //      where the sender put them; all are listed beside the draft (Photos panel).
 //   4. A draft is created, marked needs review, credited "Courtesy of …".
+//   5. If Claude can't be used (no credit, a rejected key, an outage), the email
+//      still becomes a draft, in its own words (src/plain-draft.ts), and the
+//      office is told by email.
 //
 // Settings (cms environment):
-//   ANTHROPIC_API_KEY        Claude. Unset: emails wait, nothing is lost.
+//   ANTHROPIC_API_KEY        Claude. Unset: every email becomes a plain draft.
+//   EMAIL_INTAKE_ALERT_TO    who is told when that happens (default: the site's reply-to address)
 //   EMAIL_INTAKE_SENDERS     approved senders: addresses or @domains, comma separated
 //   EMAIL_INTAKE_STAFF       staff domains whose forwards are accepted (default harnesslink.com)
 
@@ -384,7 +389,10 @@ export async function freeSlug(strapi: Core.Strapi, base: string, table: string,
 export async function uploadPhoto(strapi: Core.Strapi, a: Attachment, caption: string, alt: string) {
   const dir = await mkdtemp(join(tmpdir(), 'hl-intake-'));
   try {
-    const name = (a.filename || `photo.${a.contentType.split('/')[1]}`).replace(/[^\w.-]+/g, '-');
+    // Long names are cut (the ending kept): the server refuses names over 255 letters, resized copies included.
+    const full = (a.filename || `photo.${a.contentType.split('/')[1]}`).replace(/[^\w.-]+/g, '-');
+    const ending = /\.[a-z0-9]{2,5}$/i.exec(full)?.[0] || '';
+    const name = full.length > 120 ? full.slice(0, 120 - ending.length) + ending : full;
     const filepath = join(dir, name);
     await writeFile(filepath, a.content);
     const [file] = await strapi.plugin('upload').service('upload').upload({
@@ -431,7 +439,10 @@ export async function findOrCreateAuthor(strapi: Core.Strapi, name: string) {
   return created.documentId;
 }
 
-async function createDraft(strapi: Core.Strapi, row: Row, mail: ParsedMail, from: string, photos: Attachment[], r: Result) {
+// Our words for the "What this story needs" panel (src/admin/NeededPanel.tsx).
+type Plain = { reason: string; sender: string; cover: string; files: { name: string; url: string }[] };
+
+async function createDraft(strapi: Core.Strapi, row: Row, mail: ParsedMail, from: string, photos: Attachment[], r: Result, plain: Plain | null = null, keepGoing = false) {
   const db = strapi.db.connection;
   const uploaded = new Map<number, { id: number; url: string; width?: number; height?: number; caption: string; alt: string }>();
   // Every photo is kept, also any that was left out of r.photos: the editor decides.
@@ -444,7 +455,7 @@ async function createDraft(strapi: Core.Strapi, row: Row, mail: ParsedMail, from
       // No caption from the email: the one stored in the photo file, if any (src/photo-credit.ts).
       uploaded.set(p.photo, { ...file, caption: p.caption || file.caption || '', alt: p.alt || file.alternativeText || '' });
     } catch (err) {
-      if (r.lead_photo === p.photo || r.body_html.includes(`[[PHOTO ${p.photo}]]`)) throw err;
+      if (!keepGoing && (r.lead_photo === p.photo || r.body_html.includes(`[[PHOTO ${p.photo}]]`))) throw err;
       strapi.log.warn(`[email-intake] #${row.id} photo ${p.photo} could not be saved: ${(err as Error).message}`);
     }
   }
@@ -465,7 +476,7 @@ async function createDraft(strapi: Core.Strapi, row: Row, mail: ParsedMail, from
   const category = await db('categories').where('name', r.category).whereNotNull('published_at').first('document_id');
   const author = await findOrCreateAuthor(strapi, r.author_name);
   const lead = uploaded.get(r.lead_photo);
-  const suggested = lead ? null : await archivePhoto(strapi, r.photo_search_terms || []);
+  const suggested = lead || plain ? null : await archivePhoto(strapi, r.photo_search_terms || []);
 
   const doc = await strapi.documents('api::article.article').create({
     data: {
@@ -494,7 +505,9 @@ async function createDraft(strapi: Core.Strapi, row: Row, mail: ParsedMail, from
         importance: `${r.importance}: ${r.importance_reason}`,
         // For "Photos from the email" in the story's side panel (src/admin/PhotosPanel.tsx).
         emailPhotos: [...uploaded.entries()].sort(([a], [b]) => a - b).map(([, f]) => ({ id: f.id, url: f.url, width: f.width, height: f.height, caption: f.caption, alt: f.alt })),
-        ...(suggested
+        ...(plain
+          ? { plain, editorNote: `Plain draft: ${plain.reason}. The words are as emailed: check the headline, author, section, photos and any covering note before publishing.` }
+          : suggested
           ? {
               editorNote: `No photo was attached. The lead photo was picked from our archive by searching "${suggested.term}". Check it shows the right horse or person before publishing.`,
               suggestedPhoto: suggested.url,
@@ -506,6 +519,73 @@ async function createDraft(strapi: Core.Strapi, row: Row, mail: ParsedMail, from
     } as never,
   });
   return doc.documentId;
+}
+
+// ---------- the backup ----------
+
+// The email as it came, as a Result, so it is saved the same way.
+async function plainResult(strapi: Core.Strapi, mail: ParsedMail, photos: Attachment[], reason: string): Promise<{ result: Result; plain: Plain }> {
+  const text = `From: ${mail.from?.text || ''}\n${mail.text || ''}`;
+  const sender = originalSender(text);
+  let body = plainBody(mail.html ? bodyForClaude(mail, photos) : textToHtml(mail.text || ''));
+  const files: Plain['files'] = [];
+  let attached = '';
+  for (const a of mail.attachments) {
+    if (isDocx(a)) {
+      const words = docxText(a.content, (media) => photos.findIndex((p: WordPhoto) => p.wordDoc === a && p.wordMedia === media) + 1);
+      if (words) {
+        attached += `${attached ? '\n' : ''}${textToHtml(words)}`;
+        continue;
+      }
+    }
+    // A PDF can't be read without the AI, so it is kept for the editor to open.
+    if (!isPdf(a) && !isDocx(a)) continue;
+    try {
+      const file = await uploadPhoto(strapi, a, '', '');
+      files.push({ name: a.filename || 'attachment', url: absoluteUrl(file.url) });
+    } catch (err) {
+      strapi.log.warn(`[email-intake] ${a.filename} could not be saved: ${(err as Error).message}`);
+    }
+  }
+  // With the story attached, a short email is only a covering note: it goes beside the draft, not in it.
+  let cover = '';
+  const note = body.replace(/<\/p>/g, ' ').replace(/<[^>]+>/g, '').replace(/\[\[PHOTO \d+\]\]/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+  if ((attached || files.length) && note.length < 600) {
+    cover = note;
+    body = '';
+  }
+  body = [body, attached].filter(Boolean).join('\n');
+  // The first photo leads, so it isn't shown again in the story.
+  if (photos.length) body = body.replace(/<p>\s*\[\[PHOTO 1\]\]\s*<\/p>|\[\[PHOTO 1\]\]/g, '');
+  // Only a writer we already know: never a new profile from an email address.
+  const known = sender.name && (await strapi.db.connection('authors').whereRaw('lower(name) = lower(?)', [sender.name]).first('id'));
+  return {
+    plain: { reason, sender: sender.name, cover, files },
+    result: {
+      is_story: true, skip_reason: '', title: contributorTitle(mail.subject, text) || plainTitle(mail.subject, sender.name), excerpt: '', seo_title: '', seo_description: '',
+      body_html: body, author_name: sender.team ? 'Harnesslink Media' : known ? sender.name : '', outlet_name: '', outlet_url: '', category: '',
+      lead_photo: photos.length ? 1 : 0, photos: [], photo_search_terms: [], importance: 'standard', importance_reason: 'Plain draft, not rated', roundup_html: '',
+    },
+  };
+}
+
+// Tells the office. In an outage once every 12 hours, not once per story; a
+// story formatted normally clears that (see processEmail). Never stops a draft.
+const ALERT_KEY = { type: 'plugin', name: 'harnesslink', key: 'email_intake_alert' } as const;
+async function alertOffice(strapi: Core.Strapi, f: Failure, title: string, documentId: string | null, id: number) {
+  try {
+    if (documentId && isOutage(f)) {
+      const last = (await strapi.store(ALERT_KEY).get()) as { kind: string; at: number } | null;
+      if (last?.kind === f.kind && Date.now() - last.at < 12 * 3600_000) return;
+    }
+    const to = list(process.env.EMAIL_INTAKE_ALERT_TO || String(strapi.config.get('plugin::email.settings.defaultReplyTo') || 'office@harnesslink.com'));
+    const admin = `${(process.env.PUBLIC_URL || '').replace(/\/$/, '')}/admin`;
+    const link = documentId ? `${admin}/content-manager/collection-types/api::article.article/${documentId}` : null;
+    await strapi.plugin('email').service('email').send({ to, ...alertEmail(f, title, link, id) });
+    if (documentId && isOutage(f)) await strapi.store(ALERT_KEY).set({ value: { kind: f.kind, at: Date.now() } });
+  } catch (err) {
+    strapi.log.error(`[email-intake] #${id} the alert could not be sent: ${(err as Error).message}`);
+  }
 }
 
 // ---------- the step ----------
@@ -522,7 +602,6 @@ async function finish(strapi: Core.Strapi, id: number, status: string, note: str
 
 export async function processEmail(strapi: Core.Strapi, id: number) {
   const db = strapi.db.connection;
-  if (!process.env.ANTHROPIC_API_KEY) return; // waits in 'received' until the key is set
   // Claim the row, so two runs never work on the same email.
   const [row] = (await db('hl_email_intake')
     .where({ id })
@@ -535,6 +614,9 @@ export async function processEmail(strapi: Core.Strapi, id: number) {
     .returning(['id', 'raw', 'envelope_from', 'attempts'])) as Row[];
   if (!row) return;
 
+  let backup: { mail: ParsedMail; from: string; photos: Attachment[] } | null = null;
+  let result: Result | null = null;
+  let documentId: string | null = null;
   try {
     const mail = await simpleParser(row.raw, { skipImageLinks: true }); // keeps cid: links, see bodyForClaude
     unzipAttachments(mail);
@@ -555,7 +637,10 @@ export async function processEmail(strapi: Core.Strapi, id: number) {
     }
 
     const photos = mail.attachments.filter(isPhoto);
-    const result = await format(mail, photos);
+    backup = { mail, from: sender.from, photos };
+    if (!process.env.ANTHROPIC_API_KEY) throw new Error('No AI key is set');
+    result = await format(mail, photos);
+    await strapi.store(ALERT_KEY).delete({}).catch(() => {}); // working again: the next outage is told at once
     // A regular contributor's column: always a story of its own, under the title they gave it.
     const ownTitle = contributorTitle(mail.subject, `From: ${mail.from?.text || ''}\n${mail.text || ''}`);
     if (ownTitle) {
@@ -580,7 +665,7 @@ export async function processEmail(strapi: Core.Strapi, id: number) {
       return await finish(strapi, id, 'roundup', `Minor: ${result.importance_reason}`);
     }
 
-    const documentId = await createDraft(strapi, row, mail, sender.from, photos, result);
+    documentId = await createDraft(strapi, row, mail, sender.from, photos, result);
     await finish(strapi, id, 'drafted', null, documentId);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
@@ -588,22 +673,31 @@ export async function processEmail(strapi: Core.Strapi, id: number) {
       err instanceof Anthropic.RateLimitError ||
       err instanceof Anthropic.InternalServerError ||
       err instanceof Anthropic.APIConnectionError;
-    if (/credit balance is too low/i.test(message)) {
-      // Out of Anthropic credit: the email waits, and is drafted within 5 minutes of a top-up.
-      await db('hl_email_intake').where({ id }).update({ status: 'received', attempts: row.attempts - 1, note: 'Waiting: the Anthropic credit has run out' });
-      strapi.log.warn(`[email-intake] #${id} waiting: the Anthropic credit has run out`);
-    } else if (retryable && row.attempts < MAX_ATTEMPTS) {
+    if (retryable && row.attempts < MAX_ATTEMPTS) {
       await db('hl_email_intake').where({ id }).update({ status: 'received', note: `Will retry: ${message}` });
       strapi.log.warn(`[email-intake] #${id} will retry: ${message}`);
+    } else if (documentId) {
+      await finish(strapi, id, 'drafted', null, documentId); // the story is safe, only the note about it failed
     } else {
-      await finish(strapi, id, 'failed', message.slice(0, 500));
+      const failure = failureOf(message);
+      let title = String(backup?.mail.subject || `email #${id}`);
+      try {
+        if (!backup) throw err;
+        // Formatted, but not saved: try again without the photo that stopped it. Otherwise the email as it came.
+        const made = result ? { result, plain: null } : await plainResult(strapi, backup.mail, backup.photos, failure.reason);
+        title = made.result.title;
+        documentId = await createDraft(strapi, row, backup.mail, backup.from, backup.photos, made.result, made.plain, true);
+        await finish(strapi, id, 'drafted', `${made.plain ? 'Plain draft' : 'Drafted without every photo'}: ${message}`.slice(0, 500), documentId);
+      } catch (second) {
+        if (!documentId) await finish(strapi, id, 'failed', `${message.slice(0, 240)} | plain draft: ${(second as Error).message.slice(0, 240)}`);
+      }
+      await alertOffice(strapi, documentId && result ? PHOTOS_MISSING : failure, title, documentId, id);
     }
   }
 }
 
 // Cron: anything still waiting (CMS restarted, Claude busy, key added later).
 export async function processWaiting(strapi: Core.Strapi) {
-  if (!process.env.ANTHROPIC_API_KEY) return;
   const db = strapi.db.connection;
   const rows = await db('hl_email_intake')
     .where((q) =>
