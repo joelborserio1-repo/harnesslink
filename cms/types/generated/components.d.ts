@@ -330,6 +330,7 @@ export interface StoryMapRunner extends Struct.ComponentSchema {
     icon: 'pin';
   };
   attributes: {
+    ageSex: Schema.Attribute.String;
     altLane: Schema.Attribute.Enumeration<['rail', 'outside', 'off']>;
     altPosition: Schema.Attribute.Integer &
       Schema.Attribute.SetMinMax<
@@ -340,12 +341,15 @@ export interface StoryMapRunner extends Struct.ComponentSchema {
         number
       >;
     barrier: Schema.Attribute.String;
+    bestMile: Schema.Attribute.String;
+    career: Schema.Attribute.String;
     coat: Schema.Attribute.Enumeration<
       ['bay', 'baybrown', 'brown', 'chestnut', 'black', 'grey']
     >;
     colours: Schema.Attribute.String;
     comment: Schema.Attribute.Text;
     driver: Schema.Attribute.String;
+    form: Schema.Attribute.String;
     horse: Schema.Attribute.String;
     lane: Schema.Attribute.Enumeration<['rail', 'outside', 'off']>;
     odds: Schema.Attribute.String;
@@ -357,6 +361,9 @@ export interface StoryMapRunner extends Struct.ComponentSchema {
         },
         number
       >;
+    profile: Schema.Attribute.String;
+    rating: Schema.Attribute.String;
+    records: Schema.Attribute.Text;
     saddlecloth: Schema.Attribute.Integer &
       Schema.Attribute.SetMinMax<
         {
@@ -370,6 +377,18 @@ export interface StoryMapRunner extends Struct.ComponentSchema {
     silk: Schema.Attribute.String;
     silkMain: Schema.Attribute.String;
     silkTrim: Schema.Attribute.String;
+    speed: Schema.Attribute.Enumeration<
+      [
+        'very fast',
+        'fast / very fast',
+        'fast',
+        'moderate / fast',
+        'moderate',
+        'moderate / restrained',
+        'restrained / moderate',
+        'restrained',
+      ]
+    >;
     trainer: Schema.Attribute.String;
   };
 }
@@ -428,6 +447,7 @@ export interface StoryRaceMap extends Struct.ComponentSchema {
     expectedIntro: Schema.Attribute.Text;
     footnote: Schema.Attribute.Text;
     heading: Schema.Attribute.String;
+    interactive: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
     race: Schema.Attribute.JSON;
     raceDate: Schema.Attribute.Date;
     raceId: Schema.Attribute.Integer;
@@ -442,6 +462,7 @@ export interface StoryRaceMap extends Struct.ComponentSchema {
     runners: Schema.Attribute.Component<'story.map-runner', true>;
     showAlternative: Schema.Attribute.Boolean &
       Schema.Attribute.DefaultTo<false>;
+    speedAfter: Schema.Attribute.Text;
     standfirst: Schema.Attribute.Text;
     status: Schema.Attribute.Text;
     tabLink: Schema.Attribute.String;

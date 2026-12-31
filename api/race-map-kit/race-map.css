@@ -1,0 +1,71 @@
+/* Harnesslink race map. Everything is scoped to .hl-rmp, so nothing else on the
+   page changes. Colours are the variables on the first .hl-rmp rule.
+   Font: Barlow Condensed 600 and 700, Barlow 400 (Google Fonts; load them in the page). */
+.hl-rmp{font-family:Barlow,"Helvetica Neue",Arial,sans-serif;font-size:16px;line-height:1.5;text-align:left}
+.hl-rmp *,.hl-rmp *::before,.hl-rmp *::after{box-sizing:border-box}
+.hl-rmp img,.hl-rmp svg,.hl-rmp object{display:block;max-width:100%}
+/* Race map: the track scene of the live race maps (Len Smith Mile, Christian
+   Cullen), in the brand's navy and pale blue. */
+.hl-rmp{--hl-1:#00205E;--hl-2:#0E3A8C;--hl-glow:#F3CF86;--infield:#00205E;--track:#E6ECF7;--track-2:#CBD7EC;--lane-line:rgba(0,32,94,.28);--rail:#fff;--surface:#fff;--text:#00205E;--line:#dcdde2;--muted:#666b76}
+.hl-rmp .sc{--sc-size:1.45rem;container-type:inline-size;display:inline-grid;place-items:center;flex:none;width:var(--sc-size);aspect-ratio:1;border-radius:5px;background:var(--hl-1);color:#fff;font:700 1rem/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.hl-rmp .sc>span{font-size:68cqw}
+.hl-rmp .rmap{margin:1.75rem 0 .75rem}
+.hl-rmp .rmap .band{position:relative;overflow:hidden;background:linear-gradient(115deg,var(--hl-1) 0%,#062A6E 55%,var(--hl-2) 100%);color:#fff;border-radius:14px 14px 0 0;padding:clamp(.8rem,2.4vw,1.2rem) clamp(1rem,3vw,1.6rem);display:flex;flex-wrap:wrap;align-items:center;gap:.75rem 1.5rem}
+.hl-rmp .rmap .band::after{content:"";position:absolute;right:-6%;top:-60%;width:45%;height:220%;background:radial-gradient(closest-side,rgba(90,130,220,.28),transparent);pointer-events:none}
+.hl-rmp .rmap .logo{width:clamp(3.4rem,8vw,4.6rem);aspect-ratio:1;border-radius:12%;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.25)}
+.hl-rmp .rmap .title{flex:1 1 24rem;min-width:0}
+.hl-rmp .rmap .band h3{font:700 clamp(1.5rem,4.2vw,2.6rem)/.92 "Barlow Condensed",sans-serif;margin:0;letter-spacing:-.005em;text-transform:uppercase}
+.hl-rmp .rmap .band h3 small{display:block;font:600 clamp(.8rem,1.6vw,.95rem) "Barlow Condensed",sans-serif;color:var(--hl-glow);letter-spacing:.14em;margin-bottom:.3rem;text-transform:uppercase}
+.hl-rmp .rmap .meta{position:relative;z-index:1;display:flex;gap:1.6rem;font:600 1rem "Barlow Condensed",sans-serif;color:#DCE4F6;line-height:1.3}
+.hl-rmp .rmap .meta b{display:block;font:700 1.7rem/1 "Barlow Condensed",sans-serif;color:#fff}
+
+.hl-rmp .rmap .track-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;background:var(--track);border:1px solid var(--line);border-top:0;border-radius:0 0 14px 14px}
+.hl-rmp .rmap .track{--cols:6;--unit:clamp(7.2rem,10.5vw,8.6rem);position:relative;min-width:calc(var(--cols) * var(--unit) + 5rem);padding:0 1rem .7rem 4rem;
+  background:repeating-linear-gradient(90deg,transparent 0 3px,rgba(255,255,255,.035) 3px 6px),linear-gradient(var(--track),var(--track-2))}
+.hl-rmp .rmap .infield{margin:0 -1rem 0 -4rem;padding:.9rem 1rem .55rem 4rem;background:var(--infield);display:flex;gap:1.1rem;justify-content:space-between}
+.hl-rmp .rmap .board{position:relative;flex:1 1 0;min-width:0;height:3.6rem;border-radius:4px;background:linear-gradient(115deg,var(--hl-1),var(--hl-2));display:flex;align-items:center;justify-content:center;gap:.8rem;padding:0 .9rem;overflow:hidden;box-shadow:0 3px 0 rgba(0,0,0,.25),inset 0 0 0 2px rgba(255,255,255,.12)}
+.hl-rmp .rmap .board::before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.13) 45%,transparent 60%)}
+.hl-rmp .rmap .board .mark{height:2.9rem;width:auto;flex:none}
+.hl-rmp .rmap .board .word{height:1.05rem;width:auto;max-width:60%;flex:0 1 auto}
+.hl-rmp .rmap .board .tag-line{font:700 1.35rem/1 "Barlow Condensed",sans-serif;color:#fff;text-transform:uppercase;letter-spacing:.02em;white-space:nowrap}
+.hl-rmp .rmap .board .tag-line em{font-style:inherit;color:var(--hl-glow)}
+.hl-rmp .rmap .board.wide{flex:1.5 1 0}
+.hl-rmp .rmap .rail{height:9px;margin:0 -1rem 0 -4rem;background:var(--rail);box-shadow:0 2px 0 rgba(0,0,0,.18)}
+.hl-rmp .rmap .finish{position:absolute;top:5.05rem;bottom:0;width:4px;right:.4rem;background:repeating-linear-gradient(#fff 0 8px,#00205E 8px 16px);opacity:.75}
+.hl-rmp .rmap .cols-head{display:grid;grid-template-columns:repeat(var(--cols),1fr);margin:.6rem 0 .3rem}
+.hl-rmp .rmap .cols-head span{font:700 .95rem "Barlow Condensed",sans-serif;color:rgba(0,32,94,.7);padding-left:.4rem;border-left:3px solid #fff;line-height:1.1;text-transform:uppercase;letter-spacing:.04em}
+.hl-rmp .rmap .lane{position:relative;display:grid;grid-template-columns:repeat(var(--cols),1fr);border-top:1.5px dashed var(--lane-line)}
+.hl-rmp .rmap .lane-label{position:absolute;right:calc(100% + .5rem);top:50%;transform:translateY(-50%);font:700 .9rem/1.05 "Barlow Condensed",sans-serif;color:rgba(0,32,94,.75);text-align:right;width:3.3rem;text-transform:uppercase}
+.hl-rmp .rmap .slot{position:relative;min-height:calc(var(--unit) * .74);display:flex;align-items:flex-end;justify-content:center;padding:.2rem .1rem .35rem}
+.hl-rmp .rmap .slot .pos{position:absolute;left:.4rem;top:.3rem;font:600 .78rem "Barlow Condensed",sans-serif;color:rgba(0,32,94,.5)}
+.hl-rmp .rmap .slot.filled .pos{display:none}
+.hl-rmp .rmap .horse{position:relative;width:100%;max-width:var(--unit)}
+.hl-rmp .rmap .rig{display:block;width:100%;height:auto;overflow:visible}
+.hl-rmp .rmap .tag{display:flex;align-items:center;gap:.35rem;width:fit-content;max-width:100%;margin:.1rem auto 0;padding:.15rem .55rem .15rem .15rem;background:var(--surface);border-radius:7px;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.hl-rmp .rmap .tag .sc{--sc-size:1.45rem;border-radius:5px}
+.hl-rmp .rmap .name{font:700 clamp(.92rem,1.3vw,1.06rem)/1 "Barlow Condensed",sans-serif;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hl-rmp .map-cap{margin:0 0 2rem;font-size:.9rem;color:var(--muted)}
+.hl-rmp .rmap .tag-silk{display:block;flex:none;width:20px;height:24px;object-fit:contain}
+.hl-rmp .rmap object.tag-silk img{width:20px;height:24px}
+/* Race map fits its width: no sideways scrolling. The track scales with the
+   page; on narrow screens the name tags show the saddlecloth only. */
+.hl-rmp .rmap .track-wrap{direction:ltr;overflow:hidden;container-type:inline-size}
+.hl-rmp .rmap .track{direction:ltr;min-width:0;--unit:calc((100cqw - 5rem) / var(--cols))}
+.hl-rmp .rmap .horse{max-width:min(var(--unit),9rem)}
+.hl-rmp .rmap .slot{min-height:calc(min(var(--unit),9rem) * .74)}
+.hl-rmp .rmap .name{max-width:calc(var(--unit) - 3.2rem)}
+@container (max-width:760px){
+  .hl-rmp .rmap .tag .name,.hl-rmp .rmap .tag-silk{display:none}
+  .hl-rmp .rmap .tag{padding:.15rem}
+  .hl-rmp .rmap .infield .board:not(.wide){display:none}
+  .hl-rmp .rmap .slot .pos{display:none}
+}
+@container (max-width:440px){
+  .hl-rmp .rmap .track{padding-left:2.6rem;--unit:calc((100cqw - 3.4rem) / var(--cols))}
+  .hl-rmp .rmap .infield,.hl-rmp .rmap .rail{margin-left:-2.6rem;padding-left:2.6rem}
+  .hl-rmp .rmap .lane-label{width:2.2rem;font-size:.62rem}
+  .hl-rmp .rmap .tag .sc{--sc-size:1.1rem}
+  .hl-rmp .rmap .board .tag-line{font-size:1rem}
+  .hl-rmp .rmap .cols-head span{font-size:.7rem}
+}
+.hl-rmp .rmap .meta{text-transform:uppercase;letter-spacing:0.08em}

@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IRT ad mockups for Harnesslink</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{--navy:#00205E;--navy2:#0b3a8f;--amber:#d9a53a;--ink:#14181f;--muted:#667085;--line:#dce2ea;--bg:#f3f5f8}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Barlow,system-ui,sans-serif}
+  .wrap{max-width:1440px;margin:0 auto;padding:32px 40px 60px}
+  h1{font:700 34px/1.1 "Barlow Condensed",sans-serif;text-transform:uppercase;color:var(--navy);margin:0 0 6px}
+  .lede{color:var(--muted);margin:0 0 28px;max-width:70ch}
+  .note{display:inline-block;background:#fff4dc;border:1px solid #f0d79a;color:#7a5a12;border-radius:8px;padding:6px 12px;font-size:13px;margin-bottom:28px}
+  h2{font:700 22px/1.2 "Barlow Condensed",sans-serif;text-transform:uppercase;color:var(--navy);margin:40px 0 14px;padding-bottom:8px;border-bottom:3px solid var(--navy)}
+  .spec{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start;margin-bottom:18px}
+  .spec .label{font:600 12px/1 Barlow;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px}
+
+  /* ---------- the creatives ---------- */
+  .ad{position:relative;overflow:hidden;color:#fff;background:linear-gradient(115deg,var(--navy) 0%,var(--navy2) 62%,#1557c0 100%);text-decoration:none;display:block}
+  .ad::after{content:"";position:absolute;right:-60px;top:-60px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(217,165,58,.35),rgba(217,165,58,0) 70%)}
+  .ad .stripe{position:absolute;left:0;top:0;bottom:0;width:8px;background:var(--amber)}
+  .logo{font:800 44px/1 "Barlow Condensed",sans-serif;letter-spacing:.04em;color:#fff}
+  .logo span{color:var(--amber)}
+  .head{font:700 30px/1.05 "Barlow Condensed",sans-serif;text-transform:uppercase}
+  .sub{font:500 15px/1.3 Barlow;color:rgba(255,255,255,.85)}
+  .cta{display:inline-block;background:var(--amber);color:var(--navy);font:700 14px/1 Barlow;letter-spacing:.08em;text-transform:uppercase;padding:11px 18px;border-radius:999px;white-space:nowrap}
+  .sample{position:absolute;right:8px;bottom:6px;font:600 9px/1 Barlow;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.45);z-index:2}
+
+  .ad-1360{width:1360px;height:150px;display:flex;align-items:center;gap:40px;padding:0 48px 0 56px}
+  .ad-1360 .logo{font-size:64px}
+  .ad-1360 .divider{width:2px;height:80px;background:rgba(255,255,255,.25)}
+  .ad-1360 .copy{flex:1}
+  .ad-1360 .head{font-size:40px}
+  .ad-1360 .sub{font-size:17px;margin-top:4px}
+  .ad-1360 .cta{font-size:16px;padding:14px 26px;position:relative;z-index:1}
+
+  .ad-800{width:800px;height:120px;display:flex;align-items:center;gap:24px;padding:0 26px 0 34px}
+  .ad-800 .logo{font-size:48px}
+  .ad-800 .divider{width:2px;height:62px;background:rgba(255,255,255,.25)}
+  .ad-800 .copy{flex:1}
+  .ad-800 .head{font-size:28px}
+  .ad-800 .sub{font-size:14px}
+  .ad-800 .cta{position:relative;z-index:1}
+
+  .ad-300{width:300px;height:250px;display:flex;flex-direction:column;justify-content:space-between;padding:24px 22px 22px 28px}
+  .ad-300 .logo{font-size:52px}
+  .ad-300 .head{font-size:28px;margin-top:6px}
+  .ad-300 .sub{font-size:14px;margin-top:6px}
+  .ad-300 .cta{align-self:flex-start;position:relative;z-index:1}
+
+  /* scaled wrappers for the in-page mockups */
+  .scale{transform-origin:top left}
+
+  /* ---------- page mockups ---------- */
+  .site{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 8px 30px rgba(0,32,94,.08)}
+  .bar{background:var(--navy);height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;color:#fff}
+  .bar b{font:800 24px/1 "Barlow Condensed",sans-serif;letter-spacing:.02em}
+  .bar nav{display:flex;gap:22px;font:600 13px Barlow;text-transform:uppercase;letter-spacing:.08em;opacity:.9}
+  .ph{background:#e6ebf2;border-radius:8px}
+  .ph.dark{background:#cfd7e3}
+  .line{height:10px;border-radius:5px;background:#e3e8ef;margin:8px 0}
+  .tag{position:absolute;left:-1px;top:-24px;background:var(--amber);color:var(--navy);font:700 11px/1 Barlow;letter-spacing:.1em;text-transform:uppercase;padding:5px 9px;border-radius:6px 6px 0 0;white-space:nowrap}
+  .slot{position:relative;outline:3px dashed var(--amber);outline-offset:4px}
+  .other{background:#eef1f6;border:1px solid var(--line);display:grid;place-items:center;color:#9aa4b2;font:600 12px Barlow;letter-spacing:.1em;text-transform:uppercase}
+
+  .phone{width:390px;background:#fff;border:10px solid #111;border-radius:42px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.15)}
+  .phone .bar{height:50px;padding:0 16px}
+  .phone .bar b{font-size:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>IRT ad mockups</h1>
+  <p class="lede">Sample artwork for the three spaces on offer: the main page banner, the in-article banner and the side stack. Each is shown at its real size, then in place on the homepage, a story page and a phone.</p>
+  <div class="note">Placeholder artwork only. IRT's own logo, message and link replace the "IRT" text, headline and button.</div>
+
+  <h2>1 · Main page banner · 1360 × 150</h2>
+  <div class="spec"><div>
+    <p class="label">Actual size · homepage, full width under the top stories</p>
+    <a class="ad ad-1360" href="#"><i class="stripe"></i><span class="logo">IR<span>T</span></span><i class="divider"></i><div class="copy"><div class="head">Your headline goes here</div><div class="sub">One short line of supporting copy for the IRT message</div></div><span class="cta">Find out more</span><span class="sample">Sample</span></a>
+  </div></div>
+
+  <h2>2 · In-article banner · 800 × 120</h2>
+  <div class="spec"><div>
+    <p class="label">Actual size · top of every story, above the headline</p>
+    <a class="ad ad-800" href="#"><i class="stripe"></i><span class="logo">IR<span>T</span></span><i class="divider"></i><div class="copy"><div class="head">Your headline goes here</div><div class="sub">One short supporting line</div></div><span class="cta">Find out more</span><span class="sample">Sample</span></a>
+  </div></div>
+
+  <h2>3 · Side stack · 300 × 250</h2>
+  <div class="spec"><div>
+    <p class="label">Actual size · sidebar on desktop, under the story on phones</p>
+    <a class="ad ad-300" href="#"><i class="stripe"></i><div><span class="logo">IR<span>T</span></span><div class="head">Your headline goes here</div><div class="sub">One short supporting line</div></div><span class="cta">Find out more</span><span class="sample">Sample</span></a>
+  </div></div>
+
+  <h2>In place · homepage</h2>
+  <div class="site" id="home">
+    <div class="bar"><b>HARNESSLINK</b><nav><span>Home</span><span>News</span><span>Racing</span><span>The Insider</span><span>Directory</span></nav></div>
+    <div style="padding:24px 28px 32px">
+      <div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:16px;height:300px">
+        <div class="ph dark"></div><div style="display:grid;gap:16px"><div class="ph"></div><div class="ph"></div></div><div style="display:grid;gap:16px"><div class="ph"></div><div class="ph"></div></div>
+      </div>
+      <div style="margin:44px 0 30px" class="slot" data-fit="1360"><span class="tag">IRT · main page banner 1360 × 150</span><div class="fit"></div></div>
+      <div style="display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:32px">
+        <div>
+          <div class="line" style="width:30%;height:14px;background:#cfd7e3"></div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:14px">
+            <div><div class="ph" style="height:120px"></div><div class="line"></div><div class="line" style="width:70%"></div></div>
+            <div><div class="ph" style="height:120px"></div><div class="line"></div><div class="line" style="width:70%"></div></div>
+            <div><div class="ph" style="height:120px"></div><div class="line"></div><div class="line" style="width:70%"></div></div>
+          </div>
+        </div>
+        <div style="display:grid;gap:34px;padding-top:24px">
+          <div class="slot"><span class="tag">IRT · side stack 300 × 250</span><div class="clone300"></div></div>
+          <div class="other" style="height:250px">Other advertiser</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h2>In place · story page</h2>
+  <div class="site">
+    <div class="bar"><b>HARNESSLINK</b><nav><span>Home</span><span>News</span><span>Racing</span><span>The Insider</span><span>Directory</span></nav></div>
+    <div style="padding:40px 28px 36px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:40px">
+      <div>
+        <div class="slot" style="width:800px;max-width:100%"><span class="tag">IRT · in-article banner 800 × 120</span><div class="clone800"></div></div>
+        <div style="margin-top:26px;font:700 34px/1.1 'Barlow Condensed',sans-serif;color:var(--ink)">The final chapter for Leap To Fame</div>
+        <div class="line" style="width:28%;margin-top:12px"></div>
+        <div class="ph" style="height:260px;margin:18px 0"></div>
+        <div class="line"></div><div class="line"></div><div class="line" style="width:85%"></div><div class="line"></div><div class="line" style="width:60%"></div>
+      </div>
+      <div style="display:grid;gap:34px;align-content:start;padding-top:24px">
+        <div class="slot"><span class="tag">IRT · side stack 300 × 250</span><div class="clone300"></div></div>
+        <div class="other" style="height:250px">Other advertiser</div>
+      </div>
+    </div>
+  </div>
+
+  <h2>In place · phone (story page)</h2>
+  <div style="display:flex;gap:40px;flex-wrap:wrap;align-items:flex-start">
+    <div class="phone">
+      <div class="bar"><b>HARNESSLINK</b><span style="font-size:20px">☰</span></div>
+      <div style="padding:16px">
+        <div class="slot" data-fit="800" style="margin-top:22px"><span class="tag">IRT · 800 × 120</span><div class="fit"></div></div>
+        <div style="margin-top:16px;font:700 24px/1.1 'Barlow Condensed',sans-serif">The final chapter for Leap To Fame</div>
+        <div class="ph" style="height:170px;margin:12px 0"></div>
+        <div class="line"></div><div class="line"></div><div class="line" style="width:70%"></div>
+        <p style="font:600 11px Barlow;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:22px 0 30px">End of story · ad stack</p>
+        <div style="display:grid;gap:34px;justify-items:center">
+          <div class="slot"><span class="tag">IRT · side stack 300 × 250</span><div class="clone300"></div></div>
+          <div class="other" style="width:300px;height:250px">Other advertiser</div>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="max-width:420px">
+      <p class="label" style="font:600 12px/1 Barlow;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 10px">Artwork IRT needs to supply</p>
+      <ul style="margin:0;padding-left:18px">
+        <li><b>1360 × 150</b> main page banner</li>
+        <li><b>800 × 120</b> in-article banner</li>
+        <li><b>300 × 250</b> side stack</li>
+        <li>Double size if possible (2720 × 300, 1600 × 240, 600 × 500) for sharp phone and retina screens</li>
+        <li>JPG, PNG or GIF, under 300 KB each</li>
+        <li>The link each ad should go to</li>
+      </ul>
+      <p style="color:var(--muted);font-size:13px;margin:12px 0 0">Keep the logo and button clear of the edges. On phones the banners shrink to the screen width, so text under about 20 px at full size gets hard to read.</p>
+    </div>
+  </div>
+</div>
+<script>
+  // Copy the real-size creatives into the mockups, scaling banners to fit their column.
+  const src = { 1360: document.querySelector('.ad-1360'), 800: document.querySelector('.ad-800'), 300: document.querySelector('.ad-300') };
+  document.querySelectorAll('.clone300').forEach(el => el.appendChild(src[300].cloneNode(true)));
+  document.querySelectorAll('.clone800').forEach(el => el.appendChild(src[800].cloneNode(true)));
+  function fit() {
+    document.querySelectorAll('[data-fit]').forEach(slot => {
+      const w = +slot.dataset.fit, h = w === 1360 ? 150 : 120, box = slot.querySelector('.fit');
+      box.innerHTML = ''; const ad = src[w].cloneNode(true); ad.classList.add('scale');
+      const s = Math.min(1, slot.clientWidth / w); ad.style.transform = `scale(${s})`;
+      box.style.height = (h * s) + 'px'; box.appendChild(ad);
+    });
+  }
+  fit(); addEventListener('resize', fit);
+</script>
+</body>
+</html>

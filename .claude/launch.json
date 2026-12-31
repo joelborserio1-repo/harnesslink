@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "web-dev",
+      "runtimeExecutable": "/bin/sh",
+      "runtimeArgs": ["-c", "cd web && exec npx next dev -p 3456"],
+      "port": 3456
+    },
+    {
+      "name": "web-staging-data",
+      "runtimeExecutable": "/bin/sh",
+      "runtimeArgs": ["-c", "cd /Users/joel/Downloads/harnesslink/web && STRAPI_URL=http://127.0.0.1:13370 exec npx next dev -p 3457"],
+      "port": 3457
+    }
+  ]
+}

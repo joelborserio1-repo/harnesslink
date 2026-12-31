@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Race map kit: demo</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="race-map.css">
+<style>
+  body { margin: 0; padding: 28px; background: #F7F6F2; color: #17191f; font: 16px/1.5 Barlow, sans-serif; }
+  main { max-width: 1180px; margin: auto; }
+  h1 { margin: 0; color: #00205E; font: 700 34px/1.1 "Barlow Condensed", sans-serif; text-transform: uppercase; }
+  .card { margin-top: 18px; padding: 16px 20px; border: 1px solid #dcdde2; border-radius: 14px; background: #fff; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; } th, td { padding: 6px 10px; text-align: left; border-top: 1px solid #e8eaf0; } th { border: 0; color: #666b76; font-size: 14px; }
+  input { width: 90px; padding: 6px 8px; border: 1px solid #c9d0de; border-radius: 8px; font: inherit; }
+  button { margin-right: 8px; padding: 9px 15px; border: 1px solid #00205E; border-radius: 9px; background: #fff; color: #00205E; font: 600 15px Barlow, sans-serif; cursor: pointer; }
+  #status { margin: 14px 0 0; font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Barrier speed to race map</h1>
+  <p>Made-up horses and figures, for testing only. Change a barrier speed and the map redraws. Clear one and the map waits until it is filled in.</p>
+  <div id="map"></div>
+  <p id="status"></p>
+  <p><button id="alt">Show alternative leader</button><button id="clear">Clear all speeds</button><button id="reset">Reset</button></p>
+  <div class="card"><table><thead><tr><th>No</th><th>Horse</th><th>Barrier</th><th>Barrier speed</th><th>Settles</th></tr></thead><tbody id="rows"></tbody></table></div>
+</main>
+<script src="race-map.js"></script>
+<script>
+  const race = { no: 1, name: "Example Pace", venue: "Example Park", date: "Tue 1 Jan", time: "7:30pm", distance: 1609, start: "Mobile", stakes: 10000, className: "Example class" };
+  const COLOURS = ["RED, WHITE STARS", "ROYAL BLUE, WHITE SASH", "WHITE, BLACK SPOTS", "PINK, BLACK YOKE", "YELLOW, GREEN STRIPES", "BLACK, BLUE YOKE", "ORANGE, WHITE STRIPES", "GREEN, GOLD DIAMONDS", "MAROON, WHITE HOOPS", "BLACK, ORANGE HOOPS"];
+  const SPEEDS = [78, 70, 84, 61, 66, 88, 90, 74, 58, 55];
+  const fresh = () => SPEEDS.map((speed, i) => ({ no: i + 1, horse: "Example " + "ABCDEFGHIJ"[i], barrier: i + 1, speed, colours: COLOURS[i] }));
+  let runners = fresh(), leader = null;
+  const $ = (id) => document.getElementById(id);
+
+  function draw() {
+    const map = RaceMap.render($("map"), { race, runners }, { assets: "img/", leader, label: leader ? "Alternative race map" : "Expected race map" });
+    $("status").textContent = map
+      ? `Leader: ${map.leader}. ${map.contested ? `The lead is contested by ${map.rival}.` : "Clear leader."}`
+      : `Waiting for barrier speeds: ${runners.filter((r) => r.speed === null).map((r) => r.no).join(", ")}`;
+    runners.forEach((r, i) => ($("s" + i).textContent = map ? map.runners[i].settle : "–"));
+    $("alt").textContent = leader ? "Show expected map" : "Show alternative leader";
+    $("alt").onclick = () => { leader = leader ? null : map && map.rival; draw(); };
+  }
+  function table() {
+    $("rows").innerHTML = runners.map((r, i) => `<tr><td>${r.no}</td><td>${r.horse}</td><td>${r.barrier}</td><td><input type="number" aria-label="Barrier speed, ${r.horse}" value="${r.speed ?? ""}" data-i="${i}"></td><td id="s${i}"></td></tr>`).join("");
+    draw();
+  }
+  $("rows").addEventListener("input", (e) => { runners[e.target.dataset.i].speed = e.target.value === "" ? null : Number(e.target.value); draw(); });
+  $("clear").onclick = () => { runners.forEach((r) => (r.speed = null)); leader = null; table(); };
+  $("reset").onclick = () => { runners = fresh(); leader = null; table(); };
+  table();
+</script>
+</body>
+</html>

@@ -1,4 +1,5 @@
 import Link from "@/components/HoverLink";
+import SocialLinks from "@/components/SocialLinks";
 import { FOOTER_COUNTRIES, countryHref } from "@/lib/countries";
 import { getMenu } from "@/lib/menu";
 
@@ -41,6 +42,8 @@ export default async function SiteFooter() {
             Harnesslink.com is the only harness racing website dedicated to covering news and
             events in the Standardbred Industry worldwide.
           </p>
+          {/* Phones: the bar at the top has no room for these. Wider screens have them there. */}
+          <SocialLinks className="-ml-2.5 mt-4 gap-1 text-white sm:hidden" size={24} link="grid h-12 w-12 place-items-center" />
         </div>
 
         <div>

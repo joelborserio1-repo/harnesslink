@@ -1098,6 +1098,8 @@ export interface ApiFeatureRaceFeatureRace extends Struct.CollectionTypeSchema {
   };
   attributes: {
     age: Schema.Attribute.String;
+    ageSex: Schema.Attribute.String;
+    breeding: Schema.Attribute.String;
     calendarKey: Schema.Attribute.String & Schema.Attribute.Unique;
     country: Schema.Attribute.String & Schema.Attribute.DefaultTo<'AU'>;
     createdAt: Schema.Attribute.DateTime;
@@ -1120,6 +1122,7 @@ export interface ApiFeatureRaceFeatureRace extends Struct.CollectionTypeSchema {
       'api::feature-race.feature-race'
     > &
       Schema.Attribute.Private;
+    margins: Schema.Attribute.String;
     mileRate: Schema.Attribute.String;
     odds: Schema.Attribute.String;
     publishedAt: Schema.Attribute.DateTime;
@@ -1130,6 +1133,11 @@ export interface ApiFeatureRaceFeatureRace extends Struct.CollectionTypeSchema {
     replayUrl: Schema.Attribute.String;
     resultSource: Schema.Attribute.String;
     second: Schema.Attribute.String;
+    secondAgeSex: Schema.Attribute.String;
+    secondBreeding: Schema.Attribute.String;
+    secondDriver: Schema.Attribute.String;
+    secondOdds: Schema.Attribute.String;
+    secondTrainer: Schema.Attribute.String;
     sex: Schema.Attribute.String;
     stakes: Schema.Attribute.Integer &
       Schema.Attribute.SetMinMax<
@@ -1147,6 +1155,11 @@ export interface ApiFeatureRaceFeatureRace extends Struct.CollectionTypeSchema {
         maxLength: 600;
       }>;
     third: Schema.Attribute.String;
+    thirdAgeSex: Schema.Attribute.String;
+    thirdBreeding: Schema.Attribute.String;
+    thirdDriver: Schema.Attribute.String;
+    thirdOdds: Schema.Attribute.String;
+    thirdTrainer: Schema.Attribute.String;
     track: Schema.Attribute.String & Schema.Attribute.Required;
     trainer: Schema.Attribute.String;
     updatedAt: Schema.Attribute.DateTime;

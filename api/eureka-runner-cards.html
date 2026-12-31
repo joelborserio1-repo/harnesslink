@@ -1,0 +1,152 @@
+<!--
+  Eureka runner cards (Harnesslink)
+  Paste everything below into a WordPress "Custom HTML" block, or into the
+  body of a story on the new site. The <style> block only needs to appear
+  once per page; copy one <article class="hl-rc"> per runner.
+
+  Per runner, change:
+    - saddlecloth: <span class="hl-rc__no hl-rc__no--1">1</span>
+        number class sets the colour (1 = red, see the list in the CSS);
+        use <span class="hl-rc__no hl-rc__no--tbc">?</span> before the barrier draw
+    - horse, age/sex, odds, driver, trainer, slot holder
+    - silks image (src and alt), For, Against, HL comment
+-->
+<style>
+.hl-rc{--hl-navy:#0b1f3a;--hl-line:#c9ced6;--hl-mute:#5b6472;max-width:780px;margin:0 0 2.5em;font-family:inherit;color:inherit;border:1px solid var(--hl-line);border-top:3px solid var(--hl-navy);background:#fff}
+.hl-rc *{box-sizing:border-box}
+.hl-rc__head{display:grid;grid-template-columns:minmax(0,1fr) 112px}
+.hl-rc__head>div{min-width:0}
+.hl-rc__facts{display:grid;grid-template-columns:1.6fr 1fr 1fr}
+.hl-rc__cell{padding:10px 14px;border-right:1px solid var(--hl-line);border-bottom:1px solid var(--hl-line);min-width:0}
+.hl-rc__label{display:block;font-size:11px;line-height:1.2;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--hl-mute);margin:0 0 3px}
+.hl-rc__value{display:block;font-size:16px;line-height:1.35;margin:0}
+.hl-rc__horse{display:flex;align-items:center;gap:9px;font-size:20px;font-weight:700;line-height:1.2}
+.hl-rc__odds{font-size:20px;font-weight:700}
+.hl-rc__no{display:inline-grid;place-items:center;flex:0 0 auto;width:28px;height:28px;font-size:15px;font-weight:700;line-height:1;background:#d71920;color:#fff}
+.hl-rc__no--1{background:#d71920;color:#fff}
+.hl-rc__no--2{background:#000;color:#fff}
+.hl-rc__no--3{background:#fff;color:#000;box-shadow:inset 0 0 0 1px #000}
+.hl-rc__no--4{background:#1e4fb5;color:#fff}
+.hl-rc__no--5{background:#ffd200;color:#000}
+.hl-rc__no--6{background:#0a8a3a;color:#fff}
+.hl-rc__no--7{background:#6a2c91;color:#fff}
+.hl-rc__no--8{background:#e85a9b;color:#fff}
+.hl-rc__no--9{background:#00a3ad;color:#fff}
+.hl-rc__no--10{background:#8a8d91;color:#fff}
+.hl-rc__no--11{background:#f47b20;color:#fff}
+.hl-rc__no--12{background:#7b4a26;color:#fff}
+.hl-rc__no--tbc{background:transparent;color:var(--hl-mute);box-shadow:inset 0 0 0 1px var(--hl-line);font-size:13px}
+.hl-rc__silks{grid-row:1/3;grid-column:2;display:flex;align-items:center;justify-content:center;overflow:hidden;border-bottom:1px solid var(--hl-line);background:#fff}
+.hl-rc__silks img{display:block;width:96px;height:96px;object-fit:contain;margin:0;border:0;transform:scale(1.3)}
+.hl-rc__case{width:100%;border-collapse:collapse;margin:0;font-size:16px;line-height:1.45}
+.hl-rc__case th,.hl-rc__case td{border:0;border-bottom:1px solid var(--hl-line);padding:10px 14px;text-align:left;vertical-align:top;background:none}
+.hl-rc__case th{width:104px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding-top:13px}
+.hl-rc__case tr.hl-rc__for th{color:#0a7a35}
+.hl-rc__case tr.hl-rc__against th{color:#b3261e}
+.hl-rc__comment{padding:14px;margin:0;font-size:16px;line-height:1.6}
+.hl-rc__comment p{margin:0 0 .8em}
+.hl-rc__comment p:last-child{margin-bottom:0}
+.hl-rc__comment strong:first-child{color:var(--hl-navy)}
+@media (max-width:600px){
+  .hl-rc__head{grid-template-columns:minmax(0,1fr) 84px}
+  .hl-rc__facts{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .hl-rc__facts .hl-rc__cell--horse,.hl-rc__facts:last-child .hl-rc__cell:last-child{grid-column:1/3}
+  .hl-rc__silks img{width:72px;height:72px}
+  .hl-rc__horse{font-size:18px}
+  .hl-rc__case th{width:84px;padding-left:12px;padding-right:8px}
+}
+</style>
+
+<!-- Runner: Bettor Beach -->
+<article class="hl-rc">
+  <div class="hl-rc__head">
+    <div>
+      <div class="hl-rc__facts">
+        <div class="hl-rc__cell hl-rc__cell--horse">
+          <span class="hl-rc__label">Horse</span>
+          <span class="hl-rc__horse"><span class="hl-rc__no hl-rc__no--1" aria-label="Number 1">1</span>Bettor Beach</span>
+        </div>
+        <div class="hl-rc__cell">
+          <span class="hl-rc__label">Age / Sex</span>
+          <span class="hl-rc__value">3yo filly</span>
+        </div>
+        <div class="hl-rc__cell">
+          <span class="hl-rc__label">Odds</span>
+          <span class="hl-rc__value hl-rc__odds">$15</span>
+        </div>
+      </div>
+      <div class="hl-rc__facts">
+        <div class="hl-rc__cell">
+          <span class="hl-rc__label">Driver</span>
+          <span class="hl-rc__value">Mark Pitt</span>
+        </div>
+        <div class="hl-rc__cell">
+          <span class="hl-rc__label">Trainer</span>
+          <span class="hl-rc__value">Emma Stewart</span>
+        </div>
+        <div class="hl-rc__cell">
+          <span class="hl-rc__label">Slot</span>
+          <span class="hl-rc__value">Harnesslink</span>
+        </div>
+      </div>
+    </div>
+    <div class="hl-rc__silks">
+      <img src="https://harnesslink.com/wp-content/uploads/2026/08/102Bsilks_SQ-09.webp" alt="Harnesslink slot holder silks" width="96" height="96" loading="lazy">
+    </div>
+  </div>
+  <table class="hl-rc__case">
+    <tr class="hl-rc__for"><th scope="row">For</th><td>Winning form; demonstrated speed and strength; Eureka-winning stable</td></tr>
+    <tr class="hl-rc__against"><th scope="row">Against</th><td>History (albeit short) and a 3yo filly taking on the boys; Menangle debut</td></tr>
+  </table>
+  <div class="hl-rc__comment">
+    <p><strong>HL comment</strong> &ndash; Creates history as the first 3yo filly to contest the Eureka, and will create more if she wins taking on the 3yo and 4yo boys. Comes into this having won her past six starts, including two Group Ones. Critics may say she is now stepping outside her own age and sex restricted races, but she has not had to. Has demonstrated both speed and strength in her races, including an impressive recent win in the Victoria Oaks.</p>
+    <p>Encipher won this in 2023, beating Leap To Fame, as a 4yo mare and a former Victoria Oaks winner for the same stable. Makes her Menangle debut and is drawn to receive an economical run on the pegs in a race where they are expected to run hard and fast. In terms of Eureka credentials she is certainly in the right stable &ndash; they have won it twice, and last year ran 1st, 2nd, 4th and 5th.</p>
+  </div>
+</article>
+
+<!-- Runner: Loucasso (saddlecloth set after the barrier draw) -->
+<article class="hl-rc">
+  <div class="hl-rc__head">
+    <div>
+      <div class="hl-rc__facts">
+        <div class="hl-rc__cell hl-rc__cell--horse">
+          <span class="hl-rc__label">Horse</span>
+          <span class="hl-rc__horse"><span class="hl-rc__no hl-rc__no--tbc" aria-label="Number to be drawn">?</span>Loucasso</span>
+        </div>
+        <div class="hl-rc__cell">
+          <span class="hl-rc__label">Age / Sex</span>
+          <span class="hl-rc__value">3yo colt</span>
+        </div>
+        <div class="hl-rc__cell">
+          <span class="hl-rc__label">Odds</span>
+          <span class="hl-rc__value hl-rc__odds">$1.80</span>
+        </div>
+      </div>
+      <div class="hl-rc__facts">
+        <div class="hl-rc__cell">
+          <span class="hl-rc__label">Driver</span>
+          <span class="hl-rc__value">Seaton Grima</span>
+        </div>
+        <div class="hl-rc__cell">
+          <span class="hl-rc__label">Trainer</span>
+          <span class="hl-rc__value">Seaton Grima</span>
+        </div>
+        <div class="hl-rc__cell">
+          <span class="hl-rc__label">Slot</span>
+          <span class="hl-rc__value">Rampant</span>
+        </div>
+      </div>
+    </div>
+    <div class="hl-rc__silks">
+      <img src="https://harnesslink.com/wp-content/uploads/2026/08/102Bsilks_SQ-06.webp" alt="Rampant Standardbreds slot holder silks" width="96" height="96" loading="lazy">
+    </div>
+  </div>
+  <table class="hl-rc__case">
+    <tr class="hl-rc__for"><th scope="row">For</th><td>Winning form with age/class records; expected to find the front; long-time favourite</td></tr>
+    <tr class="hl-rc__against"><th scope="row">Against</th><td>Biggest challenge against hardest opposition to date; favourites&rsquo; record</td></tr>
+  </table>
+  <div class="hl-rc__comment">
+    <p><strong>HL comment</strong> &ndash; Created more excitement when he won the NSW Breeders Challenge (C&amp;G) and ran the fourth-fastest mile ever at Menangle, 1:47.6 on 24 October, bettered only by Miracle Mile and Len Smith Mile winners, so there is no doubting his speed. That was trainer-driver Seaton Grima&rsquo;s first Group One. He then came out on 7 November and ran a 1:53.0 over the 2300m track and distance to make it six straight wins this campaign, all at Menangle and in preparation for this. Expected to keep working forward in search of the lead.</p>
+    <p>This is another step up in grade and his toughest test to date, but he has won impressively everything he&rsquo;s contested.</p>
+  </div>
+</article>
