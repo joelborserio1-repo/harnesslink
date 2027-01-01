@@ -1,6 +1,6 @@
 import { findOrCreateAuthor, TEAM } from './email-processor';
 import { registerStoryAddress } from './story-address';
-import { registerAuthorCheck, registerPhotoCredits } from './photo-credit';
+import { registerAuthorCheck, registerPhotoCaptions, registerPhotoCredits } from './photo-credit';
 import type { Core } from '@strapi/strapi';
 import { registerStorySearchRoutes } from './story-search';
 import { LAYOUTS, LAYOUT_VERSION } from './admin-layouts';
@@ -297,6 +297,7 @@ function newsroomDefaults(strapi: Core.Strapi) {
 export default {
   register({ strapi }: { strapi: Core.Strapi }) {
     registerAuthorCheck(strapi); // first, so nothing changes on a story that can't be published yet
+    registerPhotoCaptions(strapi);
     newsroomDefaults(strapi);
     registerStoryAddress(strapi);
     registerRevisionCapture(strapi);

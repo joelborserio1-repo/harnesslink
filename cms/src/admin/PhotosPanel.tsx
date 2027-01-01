@@ -207,19 +207,38 @@ function Photos() {
 
   const upload = async (file: File) => {
     setUploading(true);
+    // The box may still hold the last photo's caption: only words typed since count.
+    const typed = uploaded && caption === (uploaded.caption || '') ? '' : caption.trim();
     try {
       const form = new FormData();
       form.append('files', file);
-      form.append('fileInfo', JSON.stringify({ name: file.name, alternativeText: caption || null, caption: caption || null }));
+      form.append('fileInfo', JSON.stringify({ name: file.name, alternativeText: typed || null, caption: typed || null }));
       const { data } = await post<Uploaded[]>('/upload', form);
       setUploaded(data[0]);
-      if (!caption && data[0]?.caption) setCaption(data[0].caption); // the credit stored in the file
+      setCaption(data[0]?.caption || typed); // or the credit stored in the file
     } catch {
       toggleNotification({ type: 'danger', message: 'Upload failed' });
     } finally {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = '';
     }
+  };
+
+  // A caption typed after the photo was uploaded is saved on the photo too, so it goes wherever the photo goes.
+  const withCaption = async (photo: Uploaded): Promise<Uploaded> => {
+    const typed = caption.trim();
+    if (!typed || typed === (photo.caption || '')) return photo;
+    const next = { ...photo, caption: typed, alternativeText: photo.alternativeText || typed };
+    try {
+      const form = new FormData();
+      form.append('fileInfo', JSON.stringify({ caption: next.caption, alternativeText: next.alternativeText }));
+      await post(`/upload?id=${photo.id}`, form);
+      setUploaded(next);
+      setCaption(typed);
+    } catch {
+      toggleNotification({ type: 'danger', message: 'Could not save the caption on the photo' });
+    }
+    return next;
   };
 
   const absolute = (url: string) => (url.startsWith('http') ? url : `${(window as any).strapi?.backendURL || window.location.origin}${url}`);
@@ -349,8 +368,8 @@ function Photos() {
             <Flex direction="column" alignItems="stretch" gap={2}>
               <img src={absolute(uploaded.url)} alt="" style={{ maxWidth: '100%', display: 'block' }} />
               <Button
-                onClick={() => {
-                  onChange('featuredImage', uploaded);
+                onClick={async () => {
+                  onChange('featuredImage', await withCaption(uploaded));
                   ok('Lead photo set — save the story to keep it');
                 }}
               >
@@ -358,7 +377,10 @@ function Photos() {
               </Button>
               <Button
                 variant="secondary"
-                onClick={() => insert({ url: absolute(uploaded.url), alt: uploaded.alternativeText || caption, caption: caption || uploaded.caption || '', width: uploaded.width, height: uploaded.height })}
+                onClick={() => {
+                  insert({ url: absolute(uploaded.url), alt: uploaded.alternativeText || caption, caption: caption || uploaded.caption || '', width: uploaded.width, height: uploaded.height });
+                  withCaption(uploaded);
+                }}
               >
                 Insert in story
               </Button>

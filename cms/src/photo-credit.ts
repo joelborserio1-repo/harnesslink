@@ -1,5 +1,6 @@
 import type { Core } from '@strapi/strapi';
 import { readFile } from 'node:fs/promises';
+import { addCaptions, withoutCaption } from './photo-captions';
 
 // Every photo keeps its credit:
 //   - an upload without a caption gets the one stored in the file by the
@@ -7,6 +8,8 @@ import { readFile } from 'node:fs/promises';
 //     before Strapi resizes the photo, which strips that information;
 //   - a photo without a credit never stops a story (Joel, 30 Dec 2026; it did
 //     from 27 Dec). The lead photo panel only reminds the writer;
+//   - a photo put in a story without its caption gets the one typed on the photo
+//     (src/photo-captions.ts), when the story is saved or published;
 //   - a person can't publish or schedule a story without an author.
 // Also here: text pasted from another site loses that site's fonts and colours.
 
@@ -109,6 +112,40 @@ export function registerPhotoCredits(strapi: Core.Strapi) {
     }
     return upload.call(this, args, opts);
   };
+}
+
+// ---------- captions in the story ----------
+async function captioned(strapi: Core.Strapi, html: string): Promise<string> {
+  const bare = withoutCaption(html);
+  if (!bare.length) return html;
+  const files = (await strapi.db.query('plugin::upload.file').findMany({ where: { hash: { $in: bare } }, select: ['hash', 'caption'] })) as { hash: string; caption: string | null }[];
+  const captions = new Map(files.map((f) => [f.hash, cleanCaption(f.caption)] as const).filter(([, c]) => c));
+  return captions.size ? addCaptions(html, captions) : html;
+}
+
+export function registerPhotoCaptions(strapi: Core.Strapi) {
+  strapi.documents.use(async (ctx, next) => {
+    if (ctx.uid !== ARTICLE || !['create', 'update', 'publish'].includes(ctx.action)) return next();
+    const params = ctx.params as { documentId?: string; data?: Record<string, any> };
+    try {
+      const draft = params.documentId
+        ? ((await strapi.db.query(ARTICLE).findOne({ where: { documentId: params.documentId, publishedAt: null }, select: ['id', 'bodyHtml', 'legacyWpId'] })) as { id: number; bodyHtml: string | null; legacyWpId: unknown } | null)
+        : null;
+      // Stories from WordPress stay exactly as they were.
+      if (!draft?.legacyWpId && !params.data?.legacyWpId) {
+        if (ctx.action !== 'publish') {
+          if (typeof params.data?.bodyHtml === 'string') params.data.bodyHtml = await captioned(strapi, params.data.bodyHtml);
+        } else if (draft?.bodyHtml) {
+          // The caption may have been typed on the photo after the last save.
+          const bodyHtml = await captioned(strapi, draft.bodyHtml);
+          if (bodyHtml !== draft.bodyHtml) await strapi.db.query(ARTICLE).update({ where: { id: draft.id }, data: { bodyHtml } });
+        }
+      }
+    } catch (e) {
+      strapi.log.warn(`[photo-captions] ${(e as Error).message}`); // never stops a story
+    }
+    return next();
+  });
 }
 
 // ---------- a story needs an author ----------
